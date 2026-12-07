@@ -30,10 +30,10 @@ button{cursor:pointer;border:0;background:none}
 .disp{font-family:"Secular One",Heebo,sans-serif;font-weight:400}
 
 /* ===== שער ===== */
-.hero{margin:0 -16px;padding:calc(28px + env(safe-area-inset-top)) 20px 34px;background:var(--red);color:#fff;border-radius:0 0 32px 32px;position:relative;overflow:hidden}
+.hero{margin:0 -16px;padding:calc(28px + env(safe-area-inset-top)) 20px 34px;background:linear-gradient(160deg,#4a3aa8,#2a2170);color:#fff;border-radius:0 0 32px 32px;position:relative;overflow:hidden}
 .hero h1{font:400 clamp(44px,13vw,64px)/1 "Secular One",Heebo,sans-serif;margin:0}
 .hero p{margin:8px 0 0;font-size:18px;opacity:.92;max-width:22ch}
-.hero svg{position:absolute;left:-14px;bottom:-24px;width:190px;height:190px}
+.hero svg{position:absolute;left:-6px;bottom:-14px;width:170px;height:170px}
 .hero .txt{position:relative;z-index:1;max-width:60%}
 .choose{display:grid;gap:14px;margin-top:22px}
 .mode{display:grid;grid-template-columns:72px 1fr auto;gap:14px;align-items:center;text-align:start;padding:18px;border-radius:24px;background:var(--paper);box-shadow:var(--shadow);border:2px solid transparent;transition:transform .15s}

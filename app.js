@@ -109,10 +109,7 @@ function resetDemo() {
 }
 
 /* ---------- שער ---------- */
-const heroArt = `<svg viewBox="0 0 200 200" aria-hidden="true">
-  <g transform="rotate(-18 100 110)"><rect x="40" y="40" width="96" height="134" rx="16" fill="#ffc233"/><rect x="52" y="52" width="72" height="110" rx="10" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="6 6" opacity=".7"/></g>
-  <g transform="rotate(10 110 100)"><rect x="66" y="26" width="96" height="134" rx="16" fill="#ff5d8f"/><circle cx="114" cy="93" r="22" fill="#fff" opacity=".9"/><text x="114" y="103" text-anchor="middle" font-size="30" font-family="Secular One,Heebo,sans-serif" fill="#ff5d8f">?</text></g>
-</svg>`;
+const heroArt = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" aria-hidden="true"><defs><mask id="tdf3"><rect width="200" height="200" fill="#fff"/><g transform="rotate(16 128 74)"><rect x="94.0" y="40.0" width="68" height="68" rx="16.8" fill="#000" /></g></mask><mask id="tpf3"><rect width="200" height="200" fill="#fff"/><g transform="rotate(-14 78 108)"><circle cx="59.1" cy="89.1" r="6.3" fill="#000"/><circle cx="96.9" cy="89.1" r="6.3" fill="#000"/><circle cx="78.0" cy="108.0" r="6.3" fill="#000"/><circle cx="59.1" cy="126.9" r="6.3" fill="#000"/><circle cx="96.9" cy="126.9" r="6.3" fill="#000"/></g><g transform="rotate(16 128 74)"><circle cx="112.9" cy="58.9" r="5.0" fill="#000"/><circle cx="128.0" cy="74.0" r="5.0" fill="#000"/><circle cx="143.1" cy="89.1" r="5.0" fill="#000"/></g></mask></defs><g mask="url(#tpf3)"><g mask="url(#tdf3)"><g transform="rotate(-14 78 108)"><rect x="43.0" y="73.0" width="70" height="70" rx="15.4" fill="#fff" /></g></g><g transform="rotate(16 128 74)"><rect x="100.0" y="46.0" width="56" height="56" rx="12.32" fill="#fff" /></g></g><path d="M166 139 Q168.86 147.14 177 150 Q168.86 152.86 166 161 Q163.14 152.86 155 150 Q163.14 147.14 166 139Z" fill="#FFC94A"/><path d="M36 31 Q38.34 37.66 45 40 Q38.34 42.34 36 49 Q33.66 42.34 27 40 Q33.66 37.66 36 31Z" fill="#FFC94A"/></svg>`;
 
 function home() {
   S.mode = null;
