@@ -1,0 +1,482 @@
+'use strict';
+/* יאללה ערב: אב טיפוס. טלפון אחד, מעבירים מיד ליד. */
+const C = window.CONTENT;
+const app = document.getElementById('app');
+const $ = s => document.querySelector(s);
+
+/* ---------- עזרים ---------- */
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem('ye_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('ye_' + k, JSON.stringify(v)); } catch (e) {} }
+};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const pools = {};
+function draw(key, list) { if (!pools[key] || !pools[key].length) pools[key] = shuffle(list); return pools[key].pop(); }
+const rnd = a => a[Math.floor(Math.random() * a.length)];
+
+let actx;
+function beep(f, d) {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.frequency.value = f; o.connect(g); g.connect(actx.destination);
+    g.gain.setValueAtTime(.18, actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001, actx.currentTime + d);
+    o.start(); o.stop(actx.currentTime + d);
+  } catch (e) {}
+}
+function buzz(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} }
+function toast(t) { const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 2200); }
+function shake(el) { if (!el) return; el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
+
+let T = null;
+function stopTimer() { if (T) { clearInterval(T); T = null; } }
+function timer(sec, tick, end) {
+  stopTimer(); let left = sec; tick(left, sec);
+  T = setInterval(() => {
+    left--; tick(left, sec);
+    if (left > 0 && left <= 5) beep(700, .08);
+    if (left <= 0) { stopTimer(); beep(400, .6); buzz([200, 100, 300]); end(); }
+  }, 1000);
+}
+const mmss = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+
+function render(html) { app.innerHTML = html; }
+function go(fn) { stopTimer(); closeModal(); fn(); window.scrollTo(0, 0); }
+
+/* ---------- מצב ---------- */
+const S = {
+  mode: null,
+  couple: LS.get('couple', ['', '']),
+  players: LS.get('players', []),
+  teams: [[], []]
+};
+const TEAM = ['הכחולים', 'האדומים'];
+let G = {};
+
+const PRICE = { couples: 16, groups: 24 };
+const FREE = { card: 4, round: 1 };
+const isOpen = () => LS.get('open_' + S.mode, 0) > Date.now();
+
+function gate(id, kind, cont) {
+  if (isOpen()) return cont();
+  const used = LS.get('free_' + id, 0);
+  if (used < FREE[kind]) { LS.set('free_' + id, used + 1); return cont(); }
+  paywall(cont);
+}
+
+function bar(title) {
+  const open = isOpen();
+  return `<header class="bar"><button class="icon" onclick="go(menu)" aria-label="חזרה לתפריט">→</button><h1>${title}</h1><span class="pill ${open ? 'open' : ''}">${open ? 'הערב פתוח' : 'ניסיון חינם'}</span></header>`;
+}
+
+/* ---------- חלונית תשלום (הדמיה) ---------- */
+function paywall(cont) {
+  const c = S.mode === 'couples';
+  const n = GAMES[S.mode].length;
+  G._after = cont;
+  const m = $('#modal');
+  m.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pwt">
+    <div class="ticket ${c ? 'c' : ''}">
+      <div id="pwt" class="disp" style="font-size:22px">כרטיס כניסה לערב</div>
+      <div class="price">${PRICE[S.mode]} <small>₪</small></div>
+      <div>${c ? 'לזוג, לכל הערב' : 'לכל החבר׳ה, לכל הערב'}</div>
+    </div>
+    <p class="note" style="text-align:center;margin-top:14px">הניסיון החינמי במשחק הזה נגמר. תשלום אחד פותח הכול.</p>
+    <ul class="perks">
+      <li>כל ${n} המשחקים ${c ? 'לזוגות' : 'לקבוצות'}, בלי הגבלה</li>
+      <li>פתוח ל־24 שעות מרגע התשלום</li>
+      <li>${c ? 'שניכם משחקים על טלפון אחד' : 'עד 15 משתתפים, משלם רק המארגן'}</li>
+      <li>בלי מנוי ובלי חיוב חוזר</li>
+    </ul>
+    <button class="btn ${c ? 'pink' : ''}" onclick="pay()">לפתוח את הערב ב־${PRICE[S.mode]} ₪</button>
+    <button class="btn ghost" onclick="go(menu)">אולי אחר כך</button>
+    <p class="demo">אב טיפוס: זה מסך לדוגמה, אין חיוב אמיתי.</p>
+  </div>`;
+  m.hidden = false;
+}
+function closeModal() { const m = $('#modal'); m.hidden = true; m.innerHTML = ''; }
+function pay() {
+  LS.set('open_' + S.mode, Date.now() + 24 * 3600e3);
+  closeModal(); beep(880, .15); setTimeout(() => beep(1320, .2), 150);
+  toast('הערב נפתח! תהנו');
+  const c = G._after; G._after = null; if (c) c();
+}
+function resetDemo() {
+  try { Object.keys(localStorage).filter(k => k.startsWith('ye_free_') || k.startsWith('ye_open_')).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+  toast('הניסיון החינמי אופס'); home();
+}
+
+/* ---------- שער ---------- */
+const heroArt = `<svg viewBox="0 0 200 200" aria-hidden="true">
+  <g transform="rotate(-18 100 110)"><rect x="40" y="40" width="96" height="134" rx="16" fill="#ffc233"/><rect x="52" y="52" width="72" height="110" rx="10" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="6 6" opacity=".7"/></g>
+  <g transform="rotate(10 110 100)"><rect x="66" y="26" width="96" height="134" rx="16" fill="#ff5d8f"/><circle cx="114" cy="93" r="22" fill="#fff" opacity=".9"/><text x="114" y="103" text-anchor="middle" font-size="30" font-family="Secular One,Heebo,sans-serif" fill="#ff5d8f">?</text></g>
+</svg>`;
+
+function home() {
+  S.mode = null;
+  render(`<section class="hero"><div class="txt"><h1>יאללה ערב</h1><p>משחקים לזוגות ולחבר׳ה. טלפון אחד, הרבה צחוק.</p></div>${heroArt}</section>
+  <div class="choose">
+    <button class="mode c" onclick="go(couplesSetup)"><span class="ic"><svg width="40" height="40" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.5-9.2C1 8.3 3.3 5 6.6 5c2 0 3.5 1.1 4.4 2.6h2C13.9 6.1 15.4 5 17.4 5c3.3 0 5.6 3.3 4.1 6.8C19.5 16.4 12 21 12 21z"/></svg></span><span><b>זוגות</b><small>6 משחקים לדייט בבית או בחוץ</small></span><span class="go">‹</span></button>
+    <button class="mode g" onclick="go(groupsSetup)"><span class="ic"><svg width="42" height="42" viewBox="0 0 24 24" fill="#2a1a00" aria-hidden="true"><circle cx="8" cy="8" r="3.2"/><circle cx="16.5" cy="8.5" r="2.7"/><path d="M2 19c0-3.3 2.7-6 6-6s6 2.7 6 6z"/><path d="M13.6 13.4A5 5 0 0 1 22 17v2h-6.6a7 7 0 0 0-1.8-5.6z"/></svg></span><span><b>קבוצות</b><small>8 משחקים ל־3 עד 15 איש</small></span><span class="go">‹</span></button>
+  </div>
+  <ol class="how">
+    <li><i>1</i>בוחרים מסלול ומכניסים שמות</li>
+    <li><i>2</i>מנסים כל משחק בחינם</li>
+    <li><i>3</i>אוהבים? מארגן אחד פותח את כל הערב</li>
+  </ol>
+  <p class="foot">גרסת אב טיפוס · <button onclick="resetDemo()">איפוס ניסיון חינם</button></p>`);
+}
+
+/* ---------- הרשמה ---------- */
+function couplesSetup() {
+  S.mode = 'couples';
+  const [a, b] = S.couple;
+  render(`${barHome('זוגות')}
+  <p class="note">איך קוראים לכם? השמות יופיעו בתורות ובניקוד.</p>
+  <h2 class="sec">שם ראשון</h2><input id="n1" class="inp" value="${esc(a)}" placeholder="למשל: נועה" maxlength="16" autocomplete="off">
+  <h2 class="sec">שם שני</h2><input id="n2" class="inp" value="${esc(b)}" placeholder="למשל: איתי" maxlength="16" autocomplete="off">
+  <button class="btn pink" onclick="saveCouple()">יאללה, למשחקים</button>`);
+}
+function barHome(t) { return `<header class="bar"><button class="icon" onclick="go(home)" aria-label="חזרה">→</button><h1>${t}</h1></header>`; }
+function saveCouple() {
+  const a = $('#n1').value.trim(), b = $('#n2').value.trim();
+  if (!a) return shake($('#n1')); if (!b) return shake($('#n2'));
+  if (a === b) { toast('צריך שני שמות שונים'); return shake($('#n2')); }
+  S.couple = [a, b]; LS.set('couple', S.couple); go(menu);
+}
+
+function groupsSetup() {
+  S.mode = 'groups';
+  const n = S.players.length;
+  render(`${barHome('קבוצות')}
+  <p class="note">מכניסים את כל המשתתפים, 3 עד 15. נחלק אוטומטית לשתי קבוצות.</p>
+  <form class="row" onsubmit="addPlayer(event)"><input id="pn" class="inp" placeholder="שם משתתף" maxlength="16" autocomplete="off" ${n >= 15 ? 'disabled' : ''}><button class="icon" style="width:56px;height:56px;background:var(--gold);color:#2a1a00;font-size:28px" aria-label="הוספה">+</button></form>
+  <div class="chips">${S.players.map((p, i) => `<span class="chip">${esc(p)}<button onclick="delPlayer(${i})" aria-label="הסרת ${esc(p)}">×</button></span>`).join('') || '<span class="note">עוד אין משתתפים</span>'}</div>
+  <p class="note">${n}/15 משתתפים${n < 3 ? ` · צריך עוד ${3 - n}` : ''}</p>
+  <button class="btn gold" ${n < 3 ? 'disabled' : ''} onclick="startGroups()">יאללה, למשחקים</button>`);
+  const i = $('#pn'); if (i && !('ontouchstart' in window)) i.focus();
+}
+function addPlayer(e) {
+  e.preventDefault();
+  const v = $('#pn').value.trim();
+  if (!v) return shake($('#pn'));
+  if (S.players.includes(v)) { toast('השם הזה כבר ברשימה'); return shake($('#pn')); }
+  if (S.players.length >= 15) return;
+  S.players.push(v); LS.set('players', S.players); groupsSetup();
+  const i = $('#pn'); if (i) i.focus();
+}
+function delPlayer(i) { S.players.splice(i, 1); LS.set('players', S.players); groupsSetup(); }
+function makeTeams() { const s = shuffle(S.players); S.teams = [s.filter((_, i) => i % 2 === 0), s.filter((_, i) => i % 2 === 1)]; }
+function startGroups() { makeTeams(); go(menu); }
+
+/* ---------- תפריט ---------- */
+const GAMES = {
+  couples: [
+    { id: 'knowme', n: 'כמה את/ה מכיר/ה אותי', d: 'אחד עונה בסתר, השני מנחש. מי מכיר יותר?', f: knowMe },
+    { id: 'deep', n: 'שאלות עומק', d: 'שלוש רמות, מקליל ועד הכי עמוק', f: deep },
+    { id: 'ctod', n: 'אמת או חובה זוגי', d: 'רומנטי, מצחיק וקצת מביך', f: cTod },
+    { id: 'cwyr', n: 'מה הייתם מעדיפים', d: 'בוחרים בסתר ומגלים כמה אתם מתואמים', f: cWyr },
+    { id: 'chal', n: 'אתגר ערב', d: 'משימות קטנות שעושים ביחד, עם טיימר', f: cChal },
+    { id: 'mem', n: 'הזיכרון שלנו', d: 'מי זוכר יותר את הרגעים שלכם?', f: cMem }
+  ],
+  groups: [
+    { id: 'gtod', n: 'אמת או חובה', d: 'תורות מסתובבים, בוחרים רמת חוצפה', f: gTod },
+    { id: 'whoami', n: 'מי אני?', d: 'טלפון על המצח, הקבוצה מתארת, 60 שניות', f: () => wordGame('whoami') },
+    { id: 'trivia', n: 'טריוויה ישראלית', d: 'קבוצה מול קבוצה, 4 תשובות', f: trivia },
+    { id: 'likely', n: 'מי הכי סביר ש...', d: 'בספירה של 3 כולם מצביעים', f: likely },
+    { id: 'spy', n: 'המרגל', d: 'לכולם אותו מקום, חוץ ממרגל אחד', f: spy },
+    { id: 'describe', n: 'תאר ונחש', d: 'כמה שיותר מילים נגד השעון', f: () => wordGame('describe') },
+    { id: 'tt', n: 'שתי אמיתות ושקר', d: 'מי יצליח לעבוד על כולם?', f: twoTruths },
+    { id: 'charades', n: 'פנטומימה', d: 'בלי מילים, רק תנועות, 60 שניות', f: () => wordGame('charades') }
+  ]
+};
+
+function menu() {
+  if (!S.mode) return home();
+  const c = S.mode === 'couples';
+  if (!c && S.teams[0].length + S.teams[1].length !== S.players.length) makeTeams();
+  render(`<header class="bar"><button class="icon" onclick="go(${c ? 'couplesSetup' : 'groupsSetup'})" aria-label="עריכת שמות">→</button><h1>${c ? esc(S.couple[0]) + ' ו' + esc(S.couple[1]) : 'בוחרים משחק'}</h1><span class="pill ${isOpen() ? 'open' : ''}">${isOpen() ? 'הערב פתוח' : 'ניסיון חינם'}</span></header>
+  ${c ? '' : `<div class="teams">${S.teams.map((t, i) => `<div class="team t${i}"><b>${TEAM[i]}</b>${t.map(esc).join(', ')}</div>`).join('')}</div>
+  <button class="btn ghost" style="min-height:44px;font-size:16px;margin-top:6px" onclick="makeTeams();menu()">ערבוב קבוצות</button>`}
+  <div class="games ${c ? 'c-mode' : 'g-mode'}">${GAMES[S.mode].map((g, i) => `<button class="game" onclick="startGame('${g.id}')"><span class="n">${i + 1}</span><span><b>${g.n}</b><small>${g.d}</small></span></button>`).join('')}</div>
+  ${isOpen() ? '' : `<button class="btn ${c ? 'pink' : 'gold'}" onclick="paywall(menu)">לפתוח את כל הערב ב־${PRICE[S.mode]} ₪</button>`}`);
+}
+function startGame(id) { const g = GAMES[S.mode].find(x => x.id === id); G = {}; go(g.f); }
+
+/* ---------- רכיבים משותפים ---------- */
+function coupleScores() { return `<div class="scores">${S.couple.map((n, i) => `<span class="sc">${esc(n)}<em>${G.score[i]}</em></span>`).join('')}</div>`; }
+function teamScores() { return `<div class="scores">${TEAM.map((n, i) => `<span class="sc t${i}">${n}<em>${G.score[i]}</em></span>`).join('')}</div>`; }
+function playerBoard() {
+  const top = Object.entries(G.pts).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 4);
+  return top.length ? `<div class="scores">${top.map(([n, p], i) => `<span class="sc">${i === 0 ? '👑 ' : ''}${esc(n)}<em>${p}</em></span>`).join('')}</div>` : '';
+}
+function pass(name, title, cont) {
+  G._pass = cont;
+  render(`${bar(title)}<div class="card ${S.mode === 'couples' ? 'c' : 'g'}"><p class="hint">מעבירים את הטלפון ל־</p><div class="q huge">${esc(name)}</div><p class="hint">ורק ${esc(name)} מסתכל/ת על המסך</p></div>
+  <button class="btn" onclick="G._pass()">זה אני, להמשיך</button>`);
+}
+
+/* ================= זוגות ================= */
+
+/* כמה את/ה מכיר/ה אותי */
+function knowMe() { G = { turn: 0, score: [0, 0] }; kmNext(); }
+function kmNext() { gate('knowme', 'card', () => { G.q = draw('km', C.knowMe); kmAnswer(); }); }
+function kmAnswer() {
+  const s = S.couple[G.turn], g = S.couple[1 - G.turn];
+  render(`${bar('כמה את/ה מכיר/ה אותי')}${coupleScores()}
+  <div class="card c"><span class="who">${esc(s)} עונה בסתר</span><p class="hint">${esc(g)}, לא להציץ!</p>
+  <div class="q">${esc(G.q)}</div><input id="in" class="inp" placeholder="התשובה שלך" autocomplete="off" maxlength="40"></div>
+  <button class="btn pink" onclick="kmSave()">שמרתי, להעביר ל${esc(g)}</button>`);
+}
+function kmSave() {
+  const v = $('#in').value.trim(); if (!v) return shake($('#in'));
+  G.ans = v; const s = S.couple[G.turn], g = S.couple[1 - G.turn];
+  render(`${bar('כמה את/ה מכיר/ה אותי')}${coupleScores()}
+  <div class="card c"><span class="who">${esc(g)} מנחש/ת</span><p class="hint">מה ${esc(s)} ענה/תה?</p>
+  <div class="q">${esc(G.q)}</div><input id="in" class="inp" placeholder="הניחוש שלך" autocomplete="off" maxlength="40"></div>
+  <button class="btn pink" onclick="kmReveal()">לחשוף</button>`);
+}
+function kmReveal() {
+  const v = $('#in').value.trim(); if (!v) return shake($('#in'));
+  const s = S.couple[G.turn], g = S.couple[1 - G.turn];
+  render(`${bar('כמה את/ה מכיר/ה אותי')}${coupleScores()}
+  <div class="card c"><div class="q">${esc(G.q)}</div>
+  <div class="reveal"><div><small>${esc(s)} ענה/תה</small><b>${esc(G.ans)}</b></div><div><small>${esc(g)} ניחש/ה</small><b>${esc(v)}</b></div></div>
+  <p class="hint" style="margin-top:14px">${esc(s)}, זה נחשב?</p></div>
+  <div class="two"><button class="btn ok" onclick="kmScore(1)">בול! נקודה</button><button class="btn ghost" onclick="kmScore(0)">פספוס</button></div>`);
+}
+function kmScore(ok) { if (ok) { G.score[1 - G.turn]++; beep(990, .12); } G.turn = 1 - G.turn; kmNext(); }
+
+/* שאלות עומק */
+const LV = ['קליל', 'מעמיק', 'הכי עמוק'];
+function deep() { G = { lvl: 0, turn: 0 }; dpNext(); }
+function dpLevel(l) { G.lvl = l; dpNext(); }
+function dpNext() {
+  gate('deep', 'card', () => {
+    G.q = draw('deep' + G.lvl, C.deep[G.lvl]);
+    render(`${bar('שאלות עומק')}<div class="tabs" role="tablist">${LV.map((n, i) => `<button role="tab" class="${i === G.lvl ? 'on' : ''}" onclick="dpLevel(${i})">${n}</button>`).join('')}</div>
+    <div class="card c"><span class="who">${esc(S.couple[G.turn])} עונה</span><div class="q">${esc(G.q)}</div><p class="hint">אחרי התשובה, גם השני יכול להגיב</p></div>
+    <button class="btn pink" onclick="G.turn=1-G.turn;dpNext()">השאלה הבאה</button>`);
+  });
+}
+
+/* אמת או חובה זוגי */
+function cTod() { G = { turn: 0, score: [0, 0] }; ctChoose(); }
+function ctChoose() {
+  render(`${bar('אמת או חובה זוגי')}${coupleScores()}
+  <div class="card c"><span class="who">התור של ${esc(S.couple[G.turn])}</span><div class="q">אמת או חובה?</div><p class="hint">ביצעת? נקודה. ויתרת? התור עובר.</p></div>
+  <div class="two"><button class="btn" style="background:var(--blue);box-shadow:0 6px 0 #1d5bb0" onclick="ctCard('t')">אמת</button><button class="btn pink" onclick="ctCard('d')">חובה</button></div>`);
+}
+function ctCard(t) {
+  gate('ctod', 'card', () => {
+    const q = draw('ct' + t, t === 't' ? C.cTruth : C.cDare);
+    render(`${bar('אמת או חובה זוגי')}${coupleScores()}
+    <div class="card c"><span class="tag ${t}">${t === 't' ? 'אמת' : 'חובה'}</span><p class="hint">${esc(S.couple[G.turn])}</p><div class="q">${esc(q)}</div></div>
+    <div class="two"><button class="btn ok" onclick="ctDone(1)">בוצע</button><button class="btn ghost" onclick="ctDone(0)">ויתור</button></div>`);
+  });
+}
+function ctDone(ok) { if (ok) { G.score[G.turn]++; beep(990, .12); } G.turn = 1 - G.turn; ctChoose(); }
+
+/* מה הייתם מעדיפים */
+function cWyr() { G = { match: 0, total: 0 }; cwNext(); }
+function cwNext() { gate('cwyr', 'card', () => { G.q = draw('cwyr', C.cWyr).split('|'); G.pick = []; cwPick(0); }); }
+function cwPick(i) {
+  render(`${bar('מה הייתם מעדיפים')}<div class="scores"><span class="sc">התאמות<em>${G.match}/${G.total}</em></span></div>
+  <div class="card c"><span class="who">${esc(S.couple[i])} בוחר/ת בסתר</span><div class="q">מה עדיף?</div>
+  <div class="choices"><button class="choice" onclick="cwChoose(${i},0)">${esc(G.q[0])}</button><span class="or">או</span><button class="choice" onclick="cwChoose(${i},1)">${esc(G.q[1])}</button></div></div>`);
+}
+function cwChoose(i, c) {
+  G.pick[i] = c;
+  if (i === 0) return pass(S.couple[1], 'מה הייתם מעדיפים', () => cwPick(1));
+  G.total++; const m = G.pick[0] === G.pick[1]; if (m) { G.match++; beep(990, .12); }
+  render(`${bar('מה הייתם מעדיפים')}<div class="scores"><span class="sc">התאמות<em>${G.match}/${G.total}</em></span></div>
+  <div class="card c"><div class="q">${m ? 'מתואמים!' : 'דעות שונות'}</div>
+  <div class="reveal">${S.couple.map((n, k) => `<div><small>${esc(n)}</small><b>${esc(G.q[G.pick[k]])}</b></div>`).join('')}</div>
+  <p class="hint" style="margin-top:12px">${m ? 'אתם על אותו גל.' : 'כל אחד מסביר בחצי דקה למה הוא צודק.'}</p></div>
+  <button class="btn pink" onclick="cwNext()">השאלה הבאה</button>`);
+}
+
+/* אתגר ערב */
+function cChal() { G = { done: 0 }; chNext(); }
+function chNext() {
+  gate('chal', 'card', () => {
+    G.q = draw('chal', C.cChallenge);
+    render(`${bar('אתגר ערב')}<div class="scores"><span class="sc">אתגרים שבוצעו<em>${G.done}</em></span></div>
+    <div class="card c"><span class="who">אתגר לשניכם</span><div class="q">${esc(G.q)}</div><div id="tm"></div></div>
+    <button class="btn ghost" id="tb" onclick="chTimer()">טיימר 2 דקות</button>
+    <button class="btn pink" onclick="G.done++;chNext()">בוצע! לאתגר הבא</button>`);
+  });
+}
+function chTimer() {
+  $('#tb').disabled = true;
+  timer(120, l => { const t = $('#tm'); if (t) t.innerHTML = `<div class="timer ${l <= 10 ? 'low' : ''}">${mmss(l)}</div>`; }, () => toast('נגמר הזמן!'));
+}
+
+/* הזיכרון שלנו */
+function cMem() { G = { score: [0, 0] }; mmNext(); }
+function mmNext() {
+  gate('mem', 'card', () => {
+    G.q = draw('mem', C.cMemory);
+    render(`${bar('הזיכרון שלנו')}${coupleScores()}
+    <div class="card c"><span class="who">עונים ביחד בקול</span><div class="q">${esc(G.q)}</div><p class="hint">כל אחד אומר את התשובה שלו. מי צדק?</p></div>
+    <div class="two"><button class="btn pink" onclick="mmScore(0)">${esc(S.couple[0])}</button><button class="btn pink" onclick="mmScore(1)">${esc(S.couple[1])}</button></div>
+    <div class="two"><button class="btn ok" onclick="mmScore(2)">שנינו</button><button class="btn ghost" onclick="mmScore(-1)">אף אחד</button></div>`);
+  });
+}
+function mmScore(w) { if (w === 2) { G.score[0]++; G.score[1]++; } else if (w >= 0) G.score[w]++; if (w >= 0) beep(990, .12); mmNext(); }
+
+/* ================= קבוצות ================= */
+const SPICE = ['קליל', 'חצוף', 'ממש חצוף'];
+const curPlayer = () => S.players[G.i % S.players.length];
+
+/* אמת או חובה */
+function gTod() { G = { lvl: 0, i: 0, pts: {} }; gtChoose(); }
+function gtLevel(l) { G.lvl = l; gtChoose(); }
+function gtChoose() {
+  render(`${bar('אמת או חובה')}<div class="tabs">${SPICE.map((n, i) => `<button class="${i === G.lvl ? 'on' : ''}" onclick="gtLevel(${i})">${n}</button>`).join('')}</div>${playerBoard()}
+  <div class="card g"><span class="who">התור של ${esc(curPlayer())}</span><div class="q">אמת או חובה?</div><p class="hint">ביצוע = נקודה. ויתור = הקבוצה ממציאה עונש קטן.</p></div>
+  <div class="two"><button class="btn" style="background:var(--blue);box-shadow:0 6px 0 #1d5bb0" onclick="gtCard('t')">אמת</button><button class="btn" onclick="gtCard('d')">חובה</button></div>`);
+}
+function gtCard(t) {
+  gate('gtod', 'card', () => {
+    const q = draw('gt' + t + G.lvl, (t === 't' ? C.gTruth : C.gDare)[G.lvl]);
+    render(`${bar('אמת או חובה')}${playerBoard()}
+    <div class="card g"><span class="tag ${t}">${t === 't' ? 'אמת' : 'חובה'} · ${SPICE[G.lvl]}</span><p class="hint">${esc(curPlayer())}</p><div class="q">${esc(q)}</div></div>
+    <div class="two"><button class="btn ok" onclick="gtDone(1)">בוצע</button><button class="btn ghost" onclick="gtDone(0)">ויתור</button></div>`);
+  });
+}
+function gtDone(ok) { if (ok) { const p = curPlayer(); G.pts[p] = (G.pts[p] || 0) + 1; beep(990, .12); } G.i++; gtChoose(); }
+
+/* משחקי מילים עם טיימר: מי אני, תאר ונחש, פנטומימה */
+const WG = {
+  whoami: { title: 'מי אני?', list: () => C.whoAmI, sec: 60, role: 'מחזיק/ה את הטלפון על המצח, מסך כלפי חוץ', how: 'הקבוצה מתארת בלי להגיד את השם. ניחשת? הקבוצה לוחצת "נכון".' },
+  describe: { title: 'תאר ונחש', list: () => C.describe, sec: 60, role: 'מתאר/ת, והשאר מהקבוצה מנחשים', how: 'אסור להגיד את המילה, חלק ממנה או תרגום שלה.' },
+  charades: { title: 'פנטומימה', list: () => C.charades, sec: 60, role: 'מציג/ה בפנטומימה, והקבוצה מנחשת', how: 'בלי מילים ובלי קולות. רק תנועות!' }
+};
+function wordGame(id) { G = { id, cfg: WG[id], team: 0, ptr: [0, 0], score: [0, 0] }; wgReady(); }
+function wgPlayer() { const m = S.teams[G.team]; return m.length ? m[G.ptr[G.team] % m.length] : TEAM[G.team]; }
+function wgReady() {
+  const c = G.cfg;
+  render(`${bar(c.title)}${teamScores()}
+  <div class="card t${G.team}"><span class="who">תור ${TEAM[G.team]}</span><div class="q">${esc(wgPlayer())}</div><p>${c.role}</p><p class="hint">${c.how}</p></div>
+  <button class="btn" ${G.team === 0 ? 'style="background:var(--blue);box-shadow:0 6px 0 #1d5bb0"' : ''} onclick="wgStart()">מוכנים? ${c.sec} שניות</button>`);
+}
+function wgStart() {
+  gate(G.id, 'round', () => {
+    G.got = []; G.word = draw(G.id, G.cfg.list());
+    render(`${bar(G.cfg.title)}<div class="meter"><i id="mt" style="width:100%"></i></div><div class="timer" id="tm">${G.cfg.sec}</div>
+    <div class="card t${G.team}"><span class="who">${esc(wgPlayer())}</span><div class="q huge" id="wd">${esc(G.word)}</div></div>
+    <div class="two"><button class="btn ghost" onclick="wgMark(0)">דלג</button><button class="btn ok" onclick="wgMark(1)">נכון!</button></div>`);
+    timer(G.cfg.sec, (l, s) => { const t = $('#tm'), m = $('#mt'); if (t) { t.textContent = l; t.className = 'timer' + (l <= 10 ? ' low' : ''); } if (m) m.style.width = (l / s * 100) + '%'; }, wgEnd);
+  });
+}
+function wgMark(ok) {
+  G.got.push([G.word, ok]); ok ? beep(990, .1) : beep(260, .12); buzz(30);
+  G.word = draw(G.id, G.cfg.list()); const w = $('#wd'); if (w) { w.textContent = G.word; w.style.animation = 'none'; void w.offsetWidth; w.style.animation = ''; }
+}
+function wgEnd() {
+  const pts = G.got.filter(x => x[1]).length; G.score[G.team] += pts;
+  const other = 1 - G.team;
+  render(`${bar(G.cfg.title)}${teamScores()}
+  <div class="card t${G.team}"><span class="who">נגמר הזמן</span><div class="q">${TEAM[G.team]}: ${pts} ${pts === 1 ? 'נקודה' : 'נקודות'}</div>
+  <ul class="list">${G.got.map(([w, ok]) => `<li class="${ok ? 'y' : 'n'}"><span>${esc(w)}</span><span>${ok ? '✓' : '✗'}</span></li>`).join('') || '<li><span>לא היו מילים בסיבוב</span><span></span></li>'}</ul></div>
+  <button class="btn" ${other === 0 ? 'style="background:var(--blue);box-shadow:0 6px 0 #1d5bb0"' : ''} onclick="G.ptr[G.team]++;G.team=${other};wgReady()">התור של ${TEAM[other]}</button>`);
+}
+
+/* טריוויה */
+function trivia() { G = { team: 0, score: [0, 0] }; trNext(); }
+function trNext() {
+  gate('trivia', 'card', () => {
+    const [q, ...o] = draw('trivia', C.trivia).split('|');
+    G.q = q; G.correct = o[0]; G.opts = shuffle(o); G.ans = null; trRender();
+  });
+}
+function trRender() {
+  const a = G.ans != null;
+  render(`${bar('טריוויה ישראלית')}${teamScores()}
+  <div class="card t${G.team}"><span class="who">שאלה ל${TEAM[G.team]}</span><div class="q">${esc(G.q)}</div>
+  <div class="choices">${G.opts.map((o, i) => `<button class="choice ${a && o === G.correct ? 'right' : ''} ${a && i === G.ans && o !== G.correct ? 'wrong' : ''}" ${a ? 'disabled' : ''} onclick="trAns(${i})">${esc(o)}</button>`).join('')}</div></div>
+  ${a ? `<button class="btn" onclick="G.team=1-G.team;trNext()">שאלה ל${TEAM[1 - G.team]}</button>` : ''}`);
+}
+function trAns(i) {
+  G.ans = i; const ok = G.opts[i] === G.correct;
+  if (ok) { G.score[G.team]++; beep(990, .15); } else { beep(220, .3); buzz(200); }
+  trRender();
+}
+
+/* מי הכי סביר ש... */
+function likely() { G = {}; lkNext(); }
+function lkNext() {
+  gate('likely', 'card', () => {
+    G.q = draw('likely', C.mostLikely);
+    render(`${bar('מי הכי סביר ש...')}<div class="card g"><span class="who">מי הכי סביר ש...</span><div class="q">${esc(G.q)}</div><div id="cd"><p class="hint">בספירה של 3 כולם מצביעים על מישהו בבת אחת</p></div></div>
+    <button class="btn gold" id="cb" onclick="lkCount()">3, 2, 1...</button>
+    <button class="btn ghost" onclick="lkNext()">השאלה הבאה</button>`);
+  });
+}
+function lkCount() {
+  $('#cb').disabled = true; let n = 3;
+  const show = () => { const el = $('#cd'); if (!el) return; el.innerHTML = n > 0 ? `<div class="big-n">${n}</div>` : `<div class="big-n">מצביעים!</div><p class="hint">מי שקיבל הכי הרבה אצבעות מסביר למה זה לא נכון</p>`; };
+  show(); beep(600, .1);
+  T = setInterval(() => { n--; show(); if (n > 0) beep(600, .1); else { beep(1000, .3); buzz(150); stopTimer(); } }, 900);
+}
+
+/* המרגל */
+function spy() { G = { spies: 1, min: 5 }; spSettings(); }
+function spSettings() {
+  const n = S.players.length;
+  render(`${bar('המרגל')}<div class="card g"><span class="who">איך משחקים</span>
+  <p>כל אחד מקבל בסתר את אותו מקום. המרגל לא יודע מה המקום.</p><p class="hint">שואלים אחד את השני שאלות על המקום. המרגל מנסה לא להיחשף ולנחש את המקום, והשאר מנסים לתפוס אותו.</p>
+  <h2 class="sec">כמה מרגלים?</h2><div class="opts">${[1, 2].map(k => `<button class="${G.spies === k ? 'on' : ''}" ${k === 2 && n < 6 ? 'disabled style="opacity:.4"' : ''} onclick="G.spies=${k};spSettings()">${k}</button>`).join('')}</div>
+  <h2 class="sec">זמן לחקירה</h2><div class="opts">${[3, 5, 8].map(k => `<button class="${G.min === k ? 'on' : ''}" onclick="G.min=${k};spSettings()">${k} דק׳</button>`).join('')}</div></div>
+  <button class="btn gold" onclick="spStart()">לחלק תפקידים</button>`);
+}
+function spStart() {
+  gate('spy', 'round', () => {
+    G.place = draw('spy', C.spy);
+    G.spyIdx = shuffle(S.players.map((_, i) => i)).slice(0, G.spies);
+    G.i = 0; spPass();
+  });
+}
+function spPass() {
+  if (G.i >= S.players.length) return spTalk();
+  pass(S.players[G.i], 'המרגל', spShow);
+}
+function spShow() {
+  const isSpy = G.spyIdx.includes(G.i);
+  render(`${bar('המרגל')}<div class="card g"><span class="who">${esc(S.players[G.i])}</span>
+  ${isSpy ? `<div class="q huge">את/ה המרגל/ת</div><p class="hint">אל תיחשף! הקשב/י לשאלות ונסה/י לנחש את המקום.</p>` : `<p class="hint">המקום הוא</p><div class="q huge">${esc(G.place)}</div><p class="hint">אל תגלו אותו. שאלו שאלות כדי לתפוס את המרגל.</p>`}</div>
+  <button class="btn" onclick="G.i++;spPass()">הסתרתי, להעביר הלאה</button>`);
+}
+function spTalk() {
+  const first = rnd(S.players);
+  render(`${bar('המרגל')}<div class="timer" id="tm">${mmss(G.min * 60)}</div>
+  <div class="card g"><span class="who">מתחילים לחקור</span><div class="q">${esc(first)} שואל/ת ראשון/ה</div>
+  <p class="hint">כל אחד שואל מישהו אחר שאלה אחת על המקום. כשנגמר הזמן, כולם מצביעים על המרגל.</p></div>
+  <button class="btn gold" onclick="spReveal()">לחשוף את המרגל</button>`);
+  timer(G.min * 60, l => { const t = $('#tm'); if (t) { t.textContent = mmss(l); t.className = 'timer' + (l <= 10 ? ' low' : ''); } }, () => toast('נגמר הזמן! מצביעים'));
+}
+function spReveal() {
+  stopTimer();
+  const names = G.spyIdx.map(i => S.players[i]);
+  render(`${bar('המרגל')}<div class="card g"><p class="hint">${names.length > 1 ? 'המרגלים היו' : 'המרגל היה'}</p><div class="q huge">${names.map(esc).join(' ו')}</div>
+  <p class="hint">והמקום היה</p><div class="q">${esc(G.place)}</div></div>
+  <button class="btn gold" onclick="spSettings()">סיבוב חדש</button>`);
+}
+
+/* שתי אמיתות ושקר */
+function twoTruths() { G = { i: 0, pts: {} }; ttTurn(); }
+function ttTurn() {
+  gate('tt', 'card', () => {
+    const topic = draw('tt', C.ttTopics);
+    render(`${bar('שתי אמיתות ושקר')}${playerBoard()}
+    <div class="card g"><span class="who">התור של ${esc(curPlayer())}</span><p class="hint">נושא לדוגמה</p><div class="q">${esc(topic)}</div>
+    <p>מספרים שלושה דברים על עצמך: שניים אמיתיים ואחד שקר. כולם מצביעים איזה מהם השקר.</p></div>
+    <div class="two"><button class="btn ok" onclick="ttDone(1)">עבד/ה על רובם</button><button class="btn ghost" onclick="ttDone(0)">נתפס/ה</button></div>`);
+  });
+}
+function ttDone(ok) { if (ok) { const p = curPlayer(); G.pts[p] = (G.pts[p] || 0) + 1; beep(990, .12); } G.i++; ttTurn(); }
+
+home();
