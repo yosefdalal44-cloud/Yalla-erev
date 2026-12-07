@@ -42,7 +42,7 @@ function timer(sec, tick, end) {
 }
 const mmss = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 
-function render(html) { app.innerHTML = html; }
+function render(html) { document.body.classList.toggle('spicy', S.mode === 'spicy'); app.innerHTML = html; }
 function go(fn) { stopTimer(); closeModal(); fn(); window.scrollTo(0, 0); }
 
 /* ---------- מצב ---------- */
@@ -55,7 +55,7 @@ const S = {
 const TEAM = ['הכחולים', 'האדומים'];
 let G = {};
 
-const PRICE = { couples: 16, groups: 24 };
+const PRICE = { couples: 16, groups: 24, spicy: 19 };
 const FREE = { card: 4, round: 1 };
 const isOpen = () => LS.get('open_' + S.mode, 0) > Date.now();
 
@@ -73,8 +73,8 @@ function bar(title) {
 
 /* ---------- חלונית תשלום (הדמיה) ---------- */
 function paywall(cont) {
-  const c = S.mode === 'couples';
-  const n = GAMES[S.mode].length;
+  const c = S.mode !== 'groups', sp = S.mode === 'spicy';
+  const n = sp ? 0 : GAMES[S.mode].length;
   G._after = cont;
   const m = $('#modal');
   m.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pwt">
@@ -85,13 +85,13 @@ function paywall(cont) {
     </div>
     <p class="note" style="text-align:center;margin-top:14px">הניסיון החינמי במשחק הזה נגמר. תשלום אחד פותח הכול.</p>
     <ul class="perks">
-      <li>כל ${n} המשחקים ${c ? 'לזוגות' : 'לקבוצות'}, בלי הגבלה</li>
+      <li>${sp ? 'כל הקלפים בכל 3 רמות החום, בלי הגבלה' : `כל ${n} המשחקים ${c ? 'לזוגות' : 'לקבוצות'}, בלי הגבלה`}</li>
       <li>פתוח ל־24 שעות מרגע התשלום</li>
       <li>${c ? 'שניכם משחקים על טלפון אחד' : 'עד 15 משתתפים, משלם רק המארגן'}</li>
       <li>בלי מנוי ובלי חיוב חוזר</li>
     </ul>
     <button class="btn ${c ? 'pink' : ''}" onclick="pay()">לפתוח את הערב ב־${PRICE[S.mode]} ₪</button>
-    <button class="btn ghost" onclick="go(menu)">אולי אחר כך</button>
+    <button class="btn ghost" onclick="${sp ? 'closeModal()' : 'go(menu)'}">אולי אחר כך</button>
     <p class="demo">אב טיפוס: זה מסך לדוגמה, אין חיוב אמיתי.</p>
   </div>`;
   m.hidden = false;
@@ -120,6 +120,7 @@ function home() {
   <div class="choose">
     <button class="mode c" onclick="go(couplesSetup)"><span class="ic"><svg width="40" height="40" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.5-9.2C1 8.3 3.3 5 6.6 5c2 0 3.5 1.1 4.4 2.6h2C13.9 6.1 15.4 5 17.4 5c3.3 0 5.6 3.3 4.1 6.8C19.5 16.4 12 21 12 21z"/></svg></span><span><b>זוגות</b><small>6 משחקים לדייט בבית או בחוץ</small></span><span class="go">‹</span></button>
     <button class="mode g" onclick="go(groupsSetup)"><span class="ic"><svg width="42" height="42" viewBox="0 0 24 24" fill="#2a1a00" aria-hidden="true"><circle cx="8" cy="8" r="3.2"/><circle cx="16.5" cy="8.5" r="2.7"/><path d="M2 19c0-3.3 2.7-6 6-6s6 2.7 6 6z"/><path d="M13.6 13.4A5 5 0 0 1 22 17v2h-6.6a7 7 0 0 0-1.8-5.6z"/></svg></span><span><b>קבוצות</b><small>8 משחקים ל־3 עד 15 איש</small></span><span class="go">‹</span></button>
+    <button class="mode s" onclick="go(spicyGate)"><span class="ic"><svg width="40" height="40" viewBox="0 0 24 24" fill="#e6b66a" aria-hidden="true"><path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2.2 1-3.6 2-4.8.3 1.6 1 2.6 2 3.1C10.6 8.2 11 5 12 2z"/></svg></span><span><b>זוגות 18+</b><small>חפיסה חמה ב־3 רמות. רק לבוגרים</small></span><span class="go">‹</span></button>
   </div>
   <ol class="how">
     <li><i>1</i>בוחרים מסלול ומכניסים שמות</li>
@@ -195,6 +196,7 @@ const GAMES = {
 
 function menu() {
   if (!S.mode) return home();
+  if (S.mode === 'spicy') return spDeck();
   const c = S.mode === 'couples';
   if (!c && S.teams[0].length + S.teams[1].length !== S.players.length) makeTeams();
   render(`<header class="bar"><button class="icon" onclick="go(${c ? 'couplesSetup' : 'groupsSetup'})" aria-label="עריכת שמות">→</button><h1>${c ? esc(S.couple[0]) + ' ו' + esc(S.couple[1]) : 'בוחרים משחק'}</h1><span class="pill ${isOpen() ? 'open' : ''}">${isOpen() ? 'הערב פתוח' : 'ניסיון חינם'}</span></header>
@@ -478,5 +480,112 @@ function ttTurn() {
   });
 }
 function ttDone(ok) { if (ok) { const p = curPlayer(); G.pts[p] = (G.pts[p] || 0) + 1; beep(990, .12); } G.i++; ttTurn(); }
+
+
+/* ================= זוגות 18+ ================= */
+const HEAT = ['פלרטטני', 'חם', 'נועז'];
+const KIND = { t: 'אמת', d: 'חובה', c: 'אתגר לשניכם', f: 'התאמת פנטזיות' };
+let SP = { safe: LS.get('safe', 'אננס'), lvl: 0, turn: 0, n: 0, kept: 0 };
+
+function spicyGate() {
+  S.mode = 'spicy';
+  if (LS.get('age18', false)) return spicySetup();
+  render(`${barHome('זוגות 18+')}<div class="card s"><div class="q">רק לגיל 18 ומעלה</div>
+  <p>החפיסה הזאת מיועדת לזוגות בוגרים שמשחקים בהסכמה מלאה של שניהם.</p>
+  <p class="hint">בכל קלף אפשר לדלג בלי הסבר, ובכל רגע אפשר לעצור.</p></div>
+  <button class="btn" onclick="LS.set('age18',true);spicySetup()">שנינו מעל 18</button>
+  <button class="btn ghost" onclick="go(home)">חזרה</button>`);
+}
+function spicySetup() {
+  S.mode = 'spicy';
+  const [a, b] = S.couple;
+  render(`${barHome('זוגות 18+')}
+  <p class="note">השמות שלכם, ומילת ביטחון אחת: מי שאומר אותה, הכול עוצר, בלי שאלות.</p>
+  <h2 class="sec">שם ראשון</h2><input id="n1" class="inp" value="${esc(a)}" placeholder="שם" maxlength="16" autocomplete="off">
+  <h2 class="sec">שם שני</h2><input id="n2" class="inp" value="${esc(b)}" placeholder="שם" maxlength="16" autocomplete="off">
+  <h2 class="sec">מילת ביטחון</h2><input id="sw" class="inp" value="${esc(SP.safe)}" maxlength="16" autocomplete="off">
+  <button class="btn" onclick="spSave()">לבחור רמת חום</button>`);
+}
+function spSave() {
+  const a = $('#n1').value.trim(), b = $('#n2').value.trim(), w = $('#sw').value.trim();
+  if (!a) return shake($('#n1')); if (!b || a === b) return shake($('#n2')); if (!w) return shake($('#sw'));
+  S.couple = [a, b]; LS.set('couple', S.couple); SP.safe = w; LS.set('safe', w);
+  SP.pick = []; pass(a, 'בוחרים רמה בסתר', () => spPick(0));
+}
+function spPick(i) {
+  render(`${barHome('בוחרים רמה בסתר')}<div class="card s"><span class="who">${esc(S.couple[i])}</span><div class="q">עד כמה חם בא לך הערב?</div>
+  <p class="hint">הבחירה סודית. משחקים ברמה הנמוכה מבין שניכם, כך שאף אחד לא נדחף מעבר למה שנוח לו.</p>
+  <div class="choices">${HEAT.map((h, k) => `<button class="choice heat${k}" onclick="spChoose(${i},${k})">${h}</button>`).join('')}</div></div>`);
+}
+function spChoose(i, k) {
+  SP.pick[i] = k;
+  if (i === 0) return pass(S.couple[1], 'בוחרים רמה בסתר', () => spPick(1));
+  SP.lvl = Math.min(SP.pick[0], SP.pick[1]);
+  render(`${barHome('זוגות 18+')}<div class="card s"><p class="hint">משחקים הערב ברמה</p><div class="q huge">${HEAT[SP.lvl]}</div>
+  <p class="hint">מילת הביטחון: <b>${esc(SP.safe)}</b>. אפשר לרדת רמה בכל רגע.</p></div>
+  <button class="btn" onclick="go(spDeck)">לחפיסה</button>`);
+}
+function spBar() {
+  return `<header class="bar"><button class="icon" onclick="go(home)" aria-label="יציאה">→</button><h1>${HEAT[SP.lvl]}</h1><button class="pill stop" onclick="spStop()">עצירה</button></header>`;
+}
+function spDeck() {
+  if (!S.couple[0] || SP.pick == null) return spicySetup();
+  render(`${spBar()}<div class="deck" onclick="spDraw()"><div class="back"><span>יאללה ערב</span><b>18+</b><small>לחצו לשליפת קלף</small></div></div>
+  <div class="opts">${HEAT.map((h, k) => `<button class="${k === SP.lvl ? 'on' : ''}" ${k > Math.max(...SP.pick) ? 'disabled style="opacity:.35"' : ''} onclick="SP.lvl=${k};spDeck()">${h}</button>`).join('')}</div>
+  <p class="hint" style="text-align:center">אפשר לעלות רק עד הרמה שהשני בחר. מילת ביטחון: ${esc(SP.safe)}</p>`);
+}
+function spDraw() {
+  gate('spicy', 'card', () => {
+    SP.n++;
+    const L = C.spicy[SP.lvl];
+    const kind = SP.n % 6 === 0 ? 'f' : rnd(['t', 't', 'd', 'd', 'd', 'c']);
+    SP.kind = kind; SP.q = draw('sp' + SP.lvl + kind, L[kind]);
+    if (kind === 'f') { SP.fx = []; return spFantasyIntro(); }
+    const who = kind === 'c' ? 'שניכם' : S.couple[SP.turn];
+    render(`${spBar()}<div class="flip" id="fl" onclick="this.classList.add('open')"><div class="inner">
+      <div class="face fb"><span class="tag k${kind}">${KIND[kind]}</span><b>${esc(who)}</b><small>לחצו להפוך</small></div>
+      <div class="face ff"><span class="tag k${kind}">${KIND[kind]} · ${esc(who)}</span><div class="q">${esc(SP.q)}</div>${kind === 'c' ? '<div id="tm"></div>' : ''}</div>
+    </div></div>
+    ${kind === 'c' ? '<button class="btn ghost" id="tb" onclick="spTimer()">טיימר דקה</button>' : ''}
+    <div class="two"><button class="btn ghost" onclick="spNext(0)">דילוג</button><button class="btn" onclick="spNext(1)">עשינו</button></div>`);
+    swipe($('#fl'), () => spNext(0));
+  });
+}
+function spTimer() { $('#tb').disabled = true; timer(60, l => { const t = $('#tm'); if (t) t.innerHTML = `<div class="timer ${l <= 10 ? 'low' : ''}">${mmss(l)}</div>`; }, () => toast('נגמר הזמן')); }
+function spNext(done) { stopTimer(); if (done) { SP.kept++; beep(700, .1); } if (SP.kind !== 'c') SP.turn = 1 - SP.turn; spDraw(); }
+function swipe(el, fn) {
+  if (!el) return; let x0 = null;
+  el.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+  el.addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 70) { el.classList.add(dx > 0 ? 'outR' : 'outL'); setTimeout(fn, 220); } });
+}
+function spFantasyIntro() {
+  render(`${spBar()}<div class="card s"><span class="tag kf">התאמת פנטזיות</span><div class="q">כל אחד עונה בסתר</div>
+  <p>תופיע פנטזיה אחת. כל אחד מסמן כן או לא בלי שהשני רואה. רק אם שניכם אמרתם כן, היא תיחשף כהתאמה.</p>
+  <p class="hint">אם אין התאמה, לא נגלה מי אמר לא.</p></div>
+  <button class="btn" onclick="pass(S.couple[0],'התאמת פנטזיות',()=>spFx(0))">מתחילים</button>
+  <button class="btn ghost" onclick="spNext(0)">דילוג</button>`);
+}
+function spFx(i) {
+  render(`${spBar()}<div class="card s"><span class="who">${esc(S.couple[i])} עונה בסתר</span><div class="q">${esc(SP.q)}</div>
+  <p class="hint">בא לך לנסות את זה איתי?</p></div>
+  <div class="two"><button class="btn ghost" onclick="spFxA(${i},0)">לא בשבילי</button><button class="btn" onclick="spFxA(${i},1)">כן</button></div>`);
+}
+function spFxA(i, v) {
+  SP.fx[i] = v;
+  if (i === 0) return pass(S.couple[1], 'התאמת פנטזיות', () => spFx(1));
+  const m = SP.fx[0] && SP.fx[1];
+  if (m) { beep(880, .15); setTimeout(() => beep(1320, .25), 150); buzz([60, 40, 120]); }
+  render(`${spBar()}<div class="card s match${m ? ' yes' : ''}">${m ? `<span class="tag kf">יש התאמה</span><div class="q">${esc(SP.q)}</div><p class="hint">שניכם אמרתם כן. מתי מתכננים?</p>` : `<div class="q">לא הפעם</div><p class="hint">אין התאמה בפנטזיה הזאת. ממשיכים הלאה, בלי שאלות.</p>`}</div>
+  <button class="btn" onclick="spNext(0)">לקלף הבא</button>`);
+}
+function spStop() {
+  stopTimer();
+  render(`${barHome('עצרנו')}<div class="card s"><div class="q">עצרנו. הכול בסדר.</div>
+  <p>מילת הביטחון שלכם היא <b>${esc(SP.safe)}</b>. היא עובדת תמיד, גם באמצע קלף.</p>
+  <p class="hint">רגע לנשום, לשתות מים ולשאול אחד את השני מה שלומו. ממשיכים רק אם שניכם באמת רוצים.</p></div>
+  <button class="btn" onclick="go(spDeck)">ממשיכים ברמה הזאת</button>
+  ${SP.lvl > 0 ? `<button class="btn ghost" onclick="SP.lvl--;go(spDeck)">ממשיכים ברמה ${HEAT[SP.lvl - 1]}</button>` : ''}
+  <button class="btn ghost" onclick="go(home)">מספיק להערב</button>`);
+}
 
 home();
