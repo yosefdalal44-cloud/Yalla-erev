@@ -188,7 +188,7 @@ const GAMES = {
     { id: 'trivia', n: 'טריוויה ישראלית', d: 'קבוצה מול קבוצה, 4 תשובות', f: trivia },
     { id: 'likely', n: 'מי הכי סביר ש...', d: 'בספירה של 3 כולם מצביעים', f: likely },
     { id: 'spy', n: 'המרגל', d: 'לכולם אותו מקום, חוץ ממרגל אחד', f: spy },
-    { id: 'taspir', n: 'תסביר!', d: 'מסבירים או מציגים מילים נגד השעון. הראשונים ליעד מנצחים', f: taspir },
+    { id: 'taspir', n: 'שואו טיים', d: 'מסבירים או מציגים מילים נגד השעון. הראשונים ליעד מנצחים', f: taspir },
     { id: 'tt', n: 'שתי אמיתות ושקר', d: 'מי יצליח לעבוד על כולם?', f: twoTruths },
     { id: 'charades', n: 'פנטומימה', d: 'בלי מילים, רק תנועות, 60 שניות', f: () => wordGame('charades') }
   ]
@@ -593,7 +593,7 @@ function spStop() {
 }
 
 
-/* ================= תסביר! ================= */
+/* ================= שואו טיים ================= */
 const W = C.words;
 const TS = {
   cats: LS.get('ts_cats', ['mix']).filter(k => k === 'mix' || k === 'custom' || W[k]),
@@ -608,7 +608,7 @@ function taspir() { G = { team: 0, ptr: [0, 0], score: [0, 0], round: 0 }; tsSet
 function tsSetup() {
   const keys = Object.keys(W), mix = TS.cats.includes('mix'), cw = customWords();
   const chip = (k, label, extra = '') => `<button class="cat ${TS.cats.includes(k) ? 'on' : ''} ${extra}" onclick="tsCat('${k}')">${label}</button>`;
-  render(`${bar('תסביר!')}
+  render(`${bar('שואו טיים')}
   <div class="card g" style="text-align:start"><span class="who">איך משחקים</span>
   <p style="margin:4px 0">מישהו מהקבוצה מסביר את המילה שעל המסך במילים או בתנועות, בלי להגיד אותה, והשאר מנחשים. החלקה ימינה = נכון, שמאלה = דילוג. הקבוצה הראשונה שמגיעה ליעד מנצחת.</p></div>
   <h2 class="sec">קטגוריות</h2>
@@ -657,7 +657,7 @@ function tsPlayer() { const m = S.teams[G.team]; return m.length ? m[G.ptr[G.tea
 function tsScores() { return `<div class="scores">${TEAM.map((n, i) => `<span class="sc t${i}">${n}<em>${G.score[i]}/${TS.target}</em></span>`).join('')}</div>`; }
 function tsReady() {
   const b = tsBlitz();
-  render(`${bar('תסביר!')}${tsScores()}
+  render(`${bar('שואו טיים')}${tsScores()}
   <div class="card t${G.team}">${b ? '<span class="tag blitz">סיבוב בזק · ניקוד כפול</span>' : `<span class="who">תור ${TEAM[G.team]}</span>`}
   <p class="hint">מסביר/ה</p><div class="q huge">${esc(tsPlayer())}</div>
   <p class="hint">${b ? '20 שניות בלבד, כל ניחוש שווה 2 נקודות!' : `${TS.sec} שניות. אסור להגיד את המילה, חלק ממנה או תרגום שלה.`}</p></div>
@@ -668,7 +668,7 @@ function tsStart() {
   gate('taspir', 'round', () => {
     const sec = tsBlitz() ? 20 : TS.sec;
     G.got = []; G.word = tsWord();
-    render(`${bar(tsBlitz() ? 'סיבוב בזק!' : 'תסביר!')}<div class="meter"><i id="mt" style="width:100%"></i></div><div class="timer" id="tm">${sec}</div>
+    render(`${bar(tsBlitz() ? 'סיבוב בזק!' : 'שואו טיים')}<div class="meter"><i id="mt" style="width:100%"></i></div><div class="timer" id="tm">${sec}</div>
     <div class="card t${G.team} sw" id="wc"><span class="who">${esc(tsPlayer())} מסביר/ה</span><div class="q huge" id="wd">${esc(G.word)}</div><p class="hint">ימינה ✓ נכון · שמאלה ✗ דילוג</p></div>
     <div class="two"><button class="btn ok" onclick="tsMark(1)">נכון</button><button class="btn ghost" onclick="tsMark(0)">דילוג</button></div>`);
     swipe($('#wc'), r => tsMark(r ? 1 : 0, true));
@@ -691,7 +691,7 @@ function tsPts() { const y = G.got.filter(x => x[1]).length, n = G.got.length - 
 function tsSummary() {
   const y = G.got.filter(x => x[1]).length, n = G.got.length - y;
   const pts = y * G.mult - (TS.pen ? n : 0);
-  render(`${bar('תסביר!')}${tsScores()}
+  render(`${bar('שואו טיים')}${tsScores()}
   <div class="card t${G.team}"><span class="who">נגמר הזמן</span><div class="q">${TEAM[G.team]}: <bdi dir="ltr">${pts > 0 ? '+' : ''}${pts}</bdi></div>
   <p class="hint">${G.mult > 1 ? 'סיבוב בזק: כל ניחוש × 2. ' : ''}טעות בסימון? לוחצים על מילה כדי לתקן.</p>
   <ul class="list">${G.got.map(([w, ok], i) => `<li class="${ok ? 'y' : 'n'}" onclick="G.got[${i}][1]=${ok ? 0 : 1};tsSummary()" style="cursor:pointer"><span>${esc(w)}</span><span>${ok ? '✓' : '✗'}</span></li>`).join('') || '<li><span>לא היו מילים בסיבוב</span><span></span></li>'}</ul></div>
@@ -704,7 +704,7 @@ function tsApply(pts) {
 }
 function tsWin(t) {
   beep(880, .15); setTimeout(() => beep(1175, .15), 160); setTimeout(() => beep(1568, .35), 320); buzz([80, 60, 200]);
-  render(`${bar('תסביר!')}<div class="card t${t}"><span class="who">יש מנצחים</span><div class="q huge">${TEAM[t]}</div>
+  render(`${bar('שואו טיים')}<div class="card t${t}"><span class="who">יש מנצחים</span><div class="q huge">${TEAM[t]}</div>
   <p class="hint">${TEAM[0]} ${G.score[0]} · ${TEAM[1]} ${G.score[1]}</p></div>
   <button class="btn gold" onclick="G.score=[0,0];G.round=0;G.team=${1 - t};tsReady()">משחק חוזר</button>
   <button class="btn ghost" onclick="tsSetup()">לשנות הגדרות</button>`);
