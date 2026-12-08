@@ -188,7 +188,7 @@ const GAMES = {
     { id: 'trivia', n: 'טריוויה ישראלית', d: 'קבוצה מול קבוצה, 4 תשובות', f: trivia },
     { id: 'likely', n: 'מי הכי סביר ש...', d: 'בספירה של 3 כולם מצביעים', f: likely },
     { id: 'spy', n: 'המרגל', d: 'לכולם אותו מקום, חוץ ממרגל אחד', f: spy },
-    { id: 'describe', n: 'תאר ונחש', d: 'כמה שיותר מילים נגד השעון', f: () => wordGame('describe') },
+    { id: 'taspir', n: 'תסביר!', d: 'מסבירים מילים נגד השעון. 9 קטגוריות, סיבובי בזק, הראשונים ליעד מנצחים', f: taspir },
     { id: 'tt', n: 'שתי אמיתות ושקר', d: 'מי יצליח לעבוד על כולם?', f: twoTruths },
     { id: 'charades', n: 'פנטומימה', d: 'בלי מילים, רק תנועות, 60 שניות', f: () => wordGame('charades') }
   ]
@@ -555,8 +555,12 @@ function spTimer() { $('#tb').disabled = true; timer(60, l => { const t = $('#tm
 function spNext(done) { stopTimer(); if (done) { SP.kept++; beep(700, .1); } if (SP.kind !== 'c') SP.turn = 1 - SP.turn; spDraw(); }
 function swipe(el, fn) {
   if (!el) return; let x0 = null;
-  el.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
-  el.addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 70) { el.classList.add(dx > 0 ? 'outR' : 'outL'); setTimeout(fn, 220); } });
+  el.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; el.style.transition = 'none'; }, { passive: true });
+  el.addEventListener('touchmove', e => { if (x0 == null) return; const dx = e.touches[0].clientX - x0; el.style.transform = `translateX(${dx}px) rotate(${dx / 25}deg)`; }, { passive: true });
+  el.addEventListener('touchend', e => {
+    if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; el.style.transition = ''; el.style.transform = '';
+    if (Math.abs(dx) > 70) { el.classList.add(dx > 0 ? 'outR' : 'outL'); setTimeout(() => fn(dx > 0), 220); }
+  });
 }
 function spFantasyIntro() {
   render(`${spBar()}<div class="card s"><span class="tag kf">התאמת פנטזיות</span><div class="q">כל אחד עונה בסתר</div>
@@ -586,6 +590,127 @@ function spStop() {
   <button class="btn" onclick="go(spDeck)">ממשיכים ברמה הזאת</button>
   ${SP.lvl > 0 ? `<button class="btn ghost" onclick="SP.lvl--;go(spDeck)">ממשיכים ברמה ${HEAT[SP.lvl - 1]}</button>` : ''}
   <button class="btn ghost" onclick="go(home)">מספיק להערב</button>`);
+}
+
+
+/* ================= תסביר! ================= */
+const W = C.words;
+const TS = {
+  cats: LS.get('ts_cats', ['food', 'tv', 'places', 'animals']), lvl: LS.get('ts_lvl', 'all'),
+  sec: LS.get('ts_sec', 60), target: LS.get('ts_target', 30), pen: LS.get('ts_pen', false), blitz: LS.get('ts_blitz', true),
+  custom: LS.get('ts_custom', '')
+};
+const TS_LVL = { e: 'קל', m: 'בינוני', h: 'קשה', all: 'הכול' };
+const tsSave = () => ['cats', 'lvl', 'sec', 'target', 'pen', 'blitz', 'custom'].forEach(k => LS.set('ts_' + k, TS[k]));
+const customWords = () => [...new Set(TS.custom.split(/[\n,]+/).map(x => x.trim()).filter(Boolean))];
+function tsUsed() { let u = LS.get('ts_used', null); if (!u || Date.now() - u.t > 12 * 3600e3) u = { t: Date.now(), w: [] }; return u; }
+
+function taspir() { G = { team: 0, ptr: [0, 0], score: [0, 0], round: 0 }; tsSetup(); }
+function tsSetup() {
+  const keys = Object.keys(W), mix = TS.cats.includes('mix'), cw = customWords();
+  const chip = (k, label, extra = '') => `<button class="cat ${TS.cats.includes(k) ? 'on' : ''} ${extra}" onclick="tsCat('${k}')">${label}</button>`;
+  render(`${bar('תסביר!')}
+  <div class="card g" style="text-align:start"><span class="who">איך משחקים</span>
+  <p style="margin:4px 0">מישהו מהקבוצה מסביר את המילה שעל המסך בלי להגיד אותה, והשאר מנחשים. החלקה ימינה = נכון, שמאלה = דילוג. הקבוצה הראשונה שמגיעה ליעד מנצחת.</p></div>
+  <h2 class="sec">קטגוריות</h2>
+  <div class="cats">${chip('mix', 'מיקס של הכול', 'mixc')}${keys.filter(k => !W[k].adult).map(k => chip(k, W[k].name)).join('')}${chip('adult', '18+', 'adultc')}${chip('custom', 'הקטגוריה שלנו' + (cw.length ? ` (${cw.length})` : ''), 'customc')}</div>
+  <details class="cbox" ${TS.cats.includes('custom') && cw.length < 5 ? 'open' : ''}><summary>הקטגוריה שלנו: כותבים מילים משלכם</summary>
+  <p class="note">שמות של חברים, בדיחות פנימיות, מקומות שלכם. מילה בכל שורה או עם פסיקים. לפחות 5.</p>
+  <textarea id="cw" class="inp" rows="4" placeholder="דוד של יוסי, הטיול לאילת, הפיצה של שבת..." oninput="TS.custom=this.value;tsSave()">${esc(TS.custom)}</textarea></details>
+  <h2 class="sec">רמת קושי</h2><div class="opts">${Object.entries(TS_LVL).map(([k, n]) => `<button class="${TS.lvl === k ? 'on' : ''}" onclick="TS.lvl='${k}';tsSave();tsSetup()">${n}</button>`).join('')}</div>
+  <h2 class="sec">אורך סיבוב</h2><div class="opts">${[30, 60, 90].map(k => `<button class="${TS.sec === k ? 'on' : ''}" onclick="TS.sec=${k};tsSave();tsSetup()">${k} שנ׳</button>`).join('')}</div>
+  <h2 class="sec">משחקים עד</h2><div class="opts">${[20, 30, 50].map(k => `<button class="${TS.target === k ? 'on' : ''}" onclick="TS.target=${k};tsSave();tsSetup()">${k} נק׳</button>`).join('')}</div>
+  <label class="tg"><input type="checkbox" ${TS.blitz ? 'checked' : ''} onchange="TS.blitz=this.checked;tsSave()"><span><b>סיבובי בזק</b><small>כל סיבוב רביעי: 20 שניות וניקוד כפול</small></span></label>
+  <label class="tg"><input type="checkbox" ${TS.pen ? 'checked' : ''} onchange="TS.pen=this.checked;tsSave()"><span><b>מינוס על דילוג</b><small>כל דילוג מוריד נקודה</small></span></label>
+  <button class="btn gold" onclick="tsGo()">מתחילים</button>`);
+}
+function tsCat(k) {
+  if (k === 'adult' && !TS.cats.includes('adult') && !LS.get('age18', false)) return tsAge();
+  if (k === 'mix') TS.cats = TS.cats.includes('mix') ? [] : ['mix'];
+  else { TS.cats = TS.cats.filter(x => x !== 'mix'); TS.cats = TS.cats.includes(k) ? TS.cats.filter(x => x !== k) : [...TS.cats, k]; }
+  tsSave(); tsSetup();
+}
+function tsAge() {
+  const m = $('#modal');
+  m.innerHTML = `<div class="sheet"><div class="q" style="text-align:center">כולם כאן מעל 18?</div><p class="note" style="text-align:center">בקטגוריה הזאת יש מילים רמזניות למבוגרים.</p>
+  <button class="btn" onclick="LS.set('age18',true);closeModal();tsCat('adult')">כן, כולם מעל 18</button><button class="btn ghost" onclick="closeModal()">לא, בלי 18+</button></div>`;
+  m.hidden = false;
+}
+function tsList() {
+  let keys = TS.cats.includes('mix') ? Object.keys(W).filter(k => !W[k].adult) : TS.cats.filter(k => W[k]);
+  if (TS.cats.includes('mix') && TS.cats.includes('adult')) keys.push('adult');
+  const lv = TS.lvl === 'all' ? ['e', 'm', 'h'] : [TS.lvl];
+  const out = [];
+  keys.forEach(k => lv.forEach(l => W[k][l].forEach(w => out.push(w))));
+  if (TS.cats.includes('custom')) customWords().forEach(w => out.push(w));
+  return [...new Set(out)];
+}
+function tsGo() {
+  if (TS.cats.includes('custom') && customWords().length < 5) { toast('צריך לפחות 5 מילים בקטגוריה שלכם'); return shake($('#cw')); }
+  const l = tsList(); if (l.length < 10) { toast('בחרו לפחות קטגוריה אחת'); return; }
+  G.list = l; G.score = [0, 0]; G.round = 0; G.team = 0; tsReady();
+}
+function tsWord() {
+  const u = tsUsed(); let left = G.list.filter(w => !u.w.includes(w));
+  if (!left.length) { u.w = u.w.filter(w => !G.list.includes(w)); left = G.list.slice(); toast('עברתם על כל המילים! מתחילים מחדש'); }
+  const w = rnd(left); u.w.push(w); LS.set('ts_used', u); return w;
+}
+const tsBlitz = () => TS.blitz && G.round % 4 === 3;
+function tsPlayer() { const m = S.teams[G.team]; return m.length ? m[G.ptr[G.team] % m.length] : TEAM[G.team]; }
+function tsScores() { return `<div class="scores">${TEAM.map((n, i) => `<span class="sc t${i}">${n}<em>${G.score[i]}/${TS.target}</em></span>`).join('')}</div>`; }
+function tsReady() {
+  const b = tsBlitz();
+  render(`${bar('תסביר!')}${tsScores()}
+  <div class="card t${G.team}">${b ? '<span class="tag blitz">סיבוב בזק · ניקוד כפול</span>' : `<span class="who">תור ${TEAM[G.team]}</span>`}
+  <p class="hint">מסביר/ה</p><div class="q huge">${esc(tsPlayer())}</div>
+  <p class="hint">${b ? '20 שניות בלבד, כל ניחוש שווה 2 נקודות!' : `${TS.sec} שניות. אסור להגיד את המילה, חלק ממנה או תרגום שלה.`}</p></div>
+  <button class="btn" ${G.team === 0 ? 'style="background:var(--blue);box-shadow:0 6px 0 #1d5bb0"' : ''} onclick="tsStart()">מוכנים? יאללה</button>
+  <button class="btn ghost" onclick="tsSetup()">הגדרות</button>`);
+}
+function tsStart() {
+  gate('taspir', 'round', () => {
+    const sec = tsBlitz() ? 20 : TS.sec;
+    G.got = []; G.word = tsWord();
+    render(`${bar(tsBlitz() ? 'סיבוב בזק!' : 'תסביר!')}<div class="meter"><i id="mt" style="width:100%"></i></div><div class="timer" id="tm">${sec}</div>
+    <div class="card t${G.team} sw" id="wc"><span class="who">${esc(tsPlayer())} מסביר/ה</span><div class="q huge" id="wd">${esc(G.word)}</div><p class="hint">ימינה ✓ נכון · שמאלה ✗ דילוג</p></div>
+    <div class="two"><button class="btn ok" onclick="tsMark(1)">נכון</button><button class="btn ghost" onclick="tsMark(0)">דילוג</button></div>`);
+    swipe($('#wc'), r => tsMark(r ? 1 : 0, true));
+    timer(sec, (l, s) => { const t = $('#tm'), m = $('#mt'); if (t) { t.textContent = l; t.className = 'timer' + (l <= 5 ? ' low' : ''); } if (m) m.style.width = (l / s * 100) + '%'; }, tsEnd);
+  });
+}
+function tsMark(ok, swiped) {
+  if (!T) return;
+  G.got.push([G.word, ok]); ok ? beep(990, .1) : beep(260, .12); buzz(25);
+  G.word = tsWord();
+  const c = $('#wc'), w = $('#wd');
+  if (w) w.textContent = G.word;
+  if (c) { c.classList.remove('outL', 'outR'); if (!swiped) { c.style.animation = 'none'; void c.offsetWidth; c.style.animation = ''; } }
+}
+function tsEnd() {
+  G.mult = tsBlitz() ? 2 : 1;
+  tsSummary();
+}
+function tsPts() { const y = G.got.filter(x => x[1]).length, n = G.got.length - y; return Math.max(0, y * G.mult - (TS.pen ? n : 0)) - 0; }
+function tsSummary() {
+  const y = G.got.filter(x => x[1]).length, n = G.got.length - y;
+  const pts = y * G.mult - (TS.pen ? n : 0);
+  render(`${bar('תסביר!')}${tsScores()}
+  <div class="card t${G.team}"><span class="who">נגמר הזמן</span><div class="q">${TEAM[G.team]}: <bdi dir="ltr">${pts > 0 ? '+' : ''}${pts}</bdi></div>
+  <p class="hint">${G.mult > 1 ? 'סיבוב בזק: כל ניחוש × 2. ' : ''}טעות בסימון? לוחצים על מילה כדי לתקן.</p>
+  <ul class="list">${G.got.map(([w, ok], i) => `<li class="${ok ? 'y' : 'n'}" onclick="G.got[${i}][1]=${ok ? 0 : 1};tsSummary()" style="cursor:pointer"><span>${esc(w)}</span><span>${ok ? '✓' : '✗'}</span></li>`).join('') || '<li><span>לא היו מילים בסיבוב</span><span></span></li>'}</ul></div>
+  <button class="btn" onclick="tsApply(${pts})">אישור ניקוד</button>`);
+}
+function tsApply(pts) {
+  G.score[G.team] = Math.max(0, G.score[G.team] + pts);
+  if (G.score[G.team] >= TS.target) return tsWin(G.team);
+  G.ptr[G.team]++; G.team = 1 - G.team; G.round++; tsReady();
+}
+function tsWin(t) {
+  beep(880, .15); setTimeout(() => beep(1175, .15), 160); setTimeout(() => beep(1568, .35), 320); buzz([80, 60, 200]);
+  render(`${bar('תסביר!')}<div class="card t${t}"><span class="who">יש מנצחים</span><div class="q huge">${TEAM[t]}</div>
+  <p class="hint">${TEAM[0]} ${G.score[0]} · ${TEAM[1]} ${G.score[1]}</p></div>
+  <button class="btn gold" onclick="G.score=[0,0];G.round=0;G.team=${1 - t};tsReady()">משחק חוזר</button>
+  <button class="btn ghost" onclick="tsSetup()">לשנות הגדרות</button>`);
 }
 
 home();

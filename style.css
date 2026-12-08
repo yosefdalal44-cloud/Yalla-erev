@@ -201,3 +201,20 @@ body.spicy .opts button{background:#1d0c15;border-color:var(--line);color:var(--
 body.spicy .opts button.on{background:var(--red);border-color:var(--red)}
 body.spicy #modal .ticket{background:linear-gradient(160deg,#7a1239,#2b0a19)}
 @media (prefers-reduced-motion:reduce){.flip .inner{transition:none}}
+
+/* ===== תסביר! ===== */
+.cats{display:flex;flex-wrap:wrap;gap:8px}
+.cat{min-height:44px;padding:8px 14px;border-radius:99px;background:var(--paper);border:2px solid var(--line);font-weight:700;font-size:15px}
+.cat.on{background:var(--gold);border-color:var(--gold);color:#2a1a00}
+.cat.mixc.on{background:var(--red);border-color:var(--red);color:#fff}
+.cat.adultc{border-color:#b0174f}.cat.adultc.on{background:#b0174f;border-color:#b0174f;color:#fff}
+.cat.customc{border-style:dashed}
+.cbox{margin-top:12px;background:var(--paper);border-radius:16px;padding:12px 14px;box-shadow:var(--shadow)}
+.cbox summary{font-weight:700;cursor:pointer;min-height:28px}
+textarea.inp{resize:vertical;font:inherit;line-height:1.5}
+.tg{display:flex;gap:12px;align-items:center;padding:12px 14px;margin-top:10px;background:var(--paper);border-radius:16px;box-shadow:var(--shadow);cursor:pointer}
+.tg input{width:24px;height:24px;accent-color:var(--red);flex:none}
+.tg small{display:block;color:var(--muted);font-size:14px}
+.tag.blitz{background:linear-gradient(90deg,var(--red),var(--gold));font-size:14px;padding:6px 14px}
+.sw{touch-action:pan-y;transition:transform .22s,opacity .22s;user-select:none;-webkit-user-select:none}
+.sw.outL{transform:translateX(-120%) rotate(-10deg);opacity:0}.sw.outR{transform:translateX(120%) rotate(10deg);opacity:0}
