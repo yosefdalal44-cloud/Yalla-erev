@@ -55,7 +55,7 @@ const S = {
 const TEAM = ['הכחולים', 'האדומים'];
 let G = {};
 
-const PRICE = { couples: 16, groups: 24, spicy: 19 };
+const PRICE = { couples: 16, groups: 24, spicy: 19, flow: 14 };
 const FREE = { card: 4, round: 1 };
 const isOpen = () => LS.get('open_' + S.mode, 0) > Date.now();
 
@@ -68,30 +68,30 @@ function gate(id, kind, cont) {
 
 function bar(title) {
   const open = isOpen();
-  return `<header class="bar"><button class="icon" onclick="go(menu)" aria-label="חזרה לתפריט">→</button><h1>${title}</h1><span class="pill ${open ? 'open' : ''}">${open ? 'הערב פתוח' : 'ניסיון חינם'}</span></header>`;
+  return `<header class="bar"><button class="icon" onclick="go(${S.mode === 'flow' ? 'flowSetup' : 'menu'})" aria-label="חזרה">→</button><h1>${title}</h1><span class="pill ${open ? 'open' : ''}">${open ? 'הערב פתוח' : 'ניסיון חינם'}</span></header>`;
 }
 
 /* ---------- חלונית תשלום (הדמיה) ---------- */
 function paywall(cont) {
-  const c = S.mode !== 'groups', sp = S.mode === 'spicy';
-  const n = sp ? 0 : GAMES[S.mode].length;
+  const fl = S.mode === 'flow', sp = S.mode === 'spicy', c = S.mode === 'couples' || sp;
+  const n = sp || fl ? 0 : GAMES[S.mode].length;
   G._after = cont;
   const m = $('#modal');
   m.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pwt">
-    <div class="ticket ${c ? 'c' : ''}">
+    <div class="ticket ${fl ? 'f' : c ? 'c' : ''}">
       <div id="pwt" class="disp" style="font-size:22px">כרטיס כניסה לערב</div>
       <div class="price">${PRICE[S.mode]} <small>₪</small></div>
       <div>${c ? 'לזוג, לכל הערב' : 'לכל החבר׳ה, לכל הערב'}</div>
     </div>
     <p class="note" style="text-align:center;margin-top:14px">הניסיון החינמי במשחק הזה נגמר. תשלום אחד פותח הכול.</p>
     <ul class="perks">
-      <li>${sp ? 'כל הקלפים בכל 3 רמות החום, בלי הגבלה' : `כל ${n} המשחקים ${c ? 'לזוגות' : 'לקבוצות'}, בלי הגבלה`}</li>
+      <li>${fl ? 'כל 200 הקלפים, בגרסת הבנות ובגרסת הבנים, בלי הגבלה' : sp ? 'כל הקלפים בכל 3 רמות החום, בלי הגבלה' : `כל ${n} המשחקים ${c ? 'לזוגות' : 'לקבוצות'}, בלי הגבלה`}</li>
       <li>פתוח ל־24 שעות מרגע התשלום</li>
       <li>${c ? 'שניכם משחקים על טלפון אחד' : 'עד 15 משתתפים, משלם רק המארגן'}</li>
       <li>בלי מנוי ובלי חיוב חוזר</li>
     </ul>
-    <button class="btn ${c ? 'pink' : ''}" onclick="pay()">לפתוח את הערב ב־${PRICE[S.mode]} ₪</button>
-    <button class="btn ghost" onclick="${sp ? 'closeModal()' : 'go(menu)'}">אולי אחר כך</button>
+    <button class="btn ${c ? 'pink' : ''}" ${fl ? 'style="background:var(--flow);box-shadow:0 6px 0 var(--flow-d)"' : ''} onclick="pay()">לפתוח את הערב ב־${PRICE[S.mode]} ₪</button>
+    <button class="btn ghost" onclick="${sp ? 'closeModal()' : fl ? 'go(home)' : 'go(menu)'}">אולי אחר כך</button>
     <p class="demo">אב טיפוס: זה מסך לדוגמה, אין חיוב אמיתי.</p>
   </div>`;
   m.hidden = false;
@@ -115,8 +115,9 @@ function home() {
   S.mode = null;
   render(`<section class="hero"><div class="txt"><h1>יאללה ערב</h1><p>משחקים לזוגות ולחבר׳ה. טלפון אחד, הרבה צחוק.</p></div>${heroArt}</section>
   <div class="choose">
-    <button class="mode c" onclick="go(couplesSetup)"><span class="ic"><svg width="40" height="40" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.5-9.2C1 8.3 3.3 5 6.6 5c2 0 3.5 1.1 4.4 2.6h2C13.9 6.1 15.4 5 17.4 5c3.3 0 5.6 3.3 4.1 6.8C19.5 16.4 12 21 12 21z"/></svg></span><span><b>זוגות</b><small>7 משחקים לדייט בבית או בחוץ</small></span><span class="go">‹</span></button>
-    <button class="mode g" onclick="go(groupsSetup)"><span class="ic"><svg width="42" height="42" viewBox="0 0 24 24" fill="#2a1a00" aria-hidden="true"><circle cx="8" cy="8" r="3.2"/><circle cx="16.5" cy="8.5" r="2.7"/><path d="M2 19c0-3.3 2.7-6 6-6s6 2.7 6 6z"/><path d="M13.6 13.4A5 5 0 0 1 22 17v2h-6.6a7 7 0 0 0-1.8-5.6z"/></svg></span><span><b>קבוצות</b><small>9 משחקים ל־3 עד 15 איש</small></span><span class="go">‹</span></button>
+    <button class="mode c" onclick="go(couplesSetup)"><span class="ic"><svg width="40" height="40" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.5-9.2C1 8.3 3.3 5 6.6 5c2 0 3.5 1.1 4.4 2.6h2C13.9 6.1 15.4 5 17.4 5c3.3 0 5.6 3.3 4.1 6.8C19.5 16.4 12 21 12 21z"/></svg></span><span><b>זוגות</b><small>6 משחקים לדייט בבית או בחוץ</small></span><span class="go">‹</span></button>
+    <button class="mode g" onclick="go(groupsSetup)"><span class="ic"><svg width="42" height="42" viewBox="0 0 24 24" fill="#2a1a00" aria-hidden="true"><circle cx="8" cy="8" r="3.2"/><circle cx="16.5" cy="8.5" r="2.7"/><path d="M2 19c0-3.3 2.7-6 6-6s6 2.7 6 6z"/><path d="M13.6 13.4A5 5 0 0 1 22 17v2h-6.6a7 7 0 0 0-1.8-5.6z"/></svg></span><span><b>קבוצות</b><small>8 משחקים ל־3 עד 15 איש</small></span><span class="go">‹</span></button>
+    <button class="mode f" onclick="go(flowSetup)"><span class="ic"><svg width="40" height="40" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M7 10v11H3V10zm2 11h8.3a2 2 0 0 0 2-1.6l1.3-6.5A2 2 0 0 0 18.6 10H14l.7-3.4a1.6 1.6 0 0 0-2.9-1.2L9 9.6z"/></svg></span><span><b>זורמת או לא זורמת?</b><small>לבנות ולבנים, מזוג ועד 15 איש</small></span><span class="go">‹</span></button>
     <button class="mode s" onclick="go(spicyGate)"><span class="ic"><svg width="40" height="40" viewBox="0 0 24 24" fill="#e6b66a" aria-hidden="true"><path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2.2 1-3.6 2-4.8.3 1.6 1 2.6 2 3.1C10.6 8.2 11 5 12 2z"/></svg></span><span><b>זוגות 18+</b><small>חפיסה חמה ב־3 רמות. רק לבוגרים</small></span><span class="go">‹</span></button>
   </div>
   <ol class="how">
@@ -177,8 +178,7 @@ const GAMES = {
     { id: 'ctod', n: 'אמת או חובה זוגי', d: 'רומנטי, מצחיק וקצת מביך', f: cTod },
     { id: 'cwyr', n: 'מה הייתם מעדיפים', d: 'בוחרים בסתר ומגלים כמה אתם מתואמים', f: cWyr },
     { id: 'chal', n: 'אתגר ערב', d: 'משימות קטנות שעושים ביחד, עם טיימר', f: cChal },
-    { id: 'mem', n: 'הזיכרון שלנו', d: 'מי זוכר יותר את הרגעים שלכם?', f: cMem },
-    { id: 'flow', n: 'זורמת או לא זורמת', d: '"הוא מושלם, אבל..." מנחשים מה השני יענה', f: flow }
+    { id: 'mem', n: 'הזיכרון שלנו', d: 'מי זוכר יותר את הרגעים שלכם?', f: cMem }
   ],
   groups: [
     { id: 'gtod', n: 'אמת או חובה', d: 'תורות מסתובבים, בוחרים רמת חוצפה', f: gTod },
@@ -188,14 +188,14 @@ const GAMES = {
     { id: 'spy', n: 'המרגל', d: 'לכולם אותו מקום, חוץ ממרגל אחד', f: spy },
     { id: 'taspir', n: 'שואו טיים', d: 'מסבירים או מציגים מילים נגד השעון. הראשונים ליעד מנצחים', f: taspir },
     { id: 'tt', n: 'שתי אמיתות ושקר', d: 'מי יצליח לעבוד על כולם?', f: twoTruths },
-    { id: 'charades', n: 'פנטומימה', d: 'בלי מילים, רק תנועות, 60 שניות', f: () => wordGame('charades') },
-    { id: 'flow', n: 'זורמת או לא זורמת', d: '"הוא מושלם, אבל..." מנחשים מה הרוב יגיד. גרסה לבנות ולבנים', f: flow }
+    { id: 'charades', n: 'פנטומימה', d: 'בלי מילים, רק תנועות, 60 שניות', f: () => wordGame('charades') }
   ]
 };
 
 function menu() {
   if (!S.mode) return home();
   if (S.mode === 'spicy') return spDeck();
+  if (S.mode === 'flow') return home();
   const c = S.mode === 'couples';
   if (!c && S.teams[0].length + S.teams[1].length !== S.players.length) makeTeams();
   render(`<header class="bar"><button class="icon" onclick="go(${c ? 'couplesSetup' : 'groupsSetup'})" aria-label="עריכת שמות">→</button><h1>${c ? esc(S.couple[0]) + ' ו' + esc(S.couple[1]) : 'בוחרים משחק'}</h1><span class="pill ${isOpen() ? 'open' : ''}">${isOpen() ? 'הערב פתוח' : 'ניסיון חינם'}</span></header>
@@ -215,7 +215,7 @@ function playerBoard() {
 }
 function pass(name, title, cont) {
   G._pass = cont;
-  render(`${bar(title)}<div class="card ${S.mode === 'couples' ? 'c' : 'g'}"><p class="hint">מעבירים את הטלפון ל־</p><div class="q huge">${esc(name)}</div><p class="hint">ורק ${esc(name)} מסתכל/ת על המסך</p></div>
+  render(`${bar(title)}<div class="card ${S.mode === 'couples' ? 'c' : S.mode === 'spicy' ? 's' : 'g'}"><p class="hint">מעבירים את הטלפון ל־</p><div class="q huge">${esc(name)}</div><p class="hint">ורק ${esc(name)} מסתכל/ת על המסך</p></div>
   <button class="btn" onclick="G._pass()">זה אני, להמשיך</button>`);
 }
 
@@ -715,11 +715,28 @@ const FV = {
   w: { title: 'זורמת או לא זורמת', yes: 'זורמת', no: 'לא זורמת', yesP: 'זורמות', noP: 'לא זורמות', crown: 'מלכת הזרימה', list: () => C.flowW, who: 'לבנות' },
   m: { title: 'זורם או לא זורם', yes: 'זורם', no: 'לא זורם', yesP: 'זורמים', noP: 'לא זורמים', crown: 'מלך הזרימה', list: () => C.flowM, who: 'לבנים' }
 };
-const flPlayers = () => S.mode === 'couples' ? S.couple : S.players;
+const flPlayers = () => S.flowPl;
 const flDuo = () => flPlayers().length === 2;
+S.flowPl = LS.get('flowPl', []);
+function flowSetup() {
+  S.mode = 'flow';
+  const n = S.flowPl.length;
+  render(`${barHome('זורמת או לא זורמת?')}
+  <p class="note">מי משחק? 2 עד 15 משתתפים. בזוג מנחשים מה השני יענה, בקבוצה מנחשים מה הרוב יענה.</p>
+  <form class="row" onsubmit="flAdd(event)"><input id="pn" class="inp" placeholder="שם משתתף" maxlength="16" autocomplete="off" ${n >= 15 ? 'disabled' : ''}><button class="icon" style="width:56px;height:56px;background:var(--flow);color:#fff;font-size:28px" aria-label="הוספה">+</button></form>
+  <div class="chips">${S.flowPl.map((p, i) => `<span class="chip">${esc(p)}<button onclick="S.flowPl.splice(${i},1);LS.set('flowPl',S.flowPl);flowSetup()" aria-label="הסרת ${esc(p)}">×</button></span>`).join('') || '<span class="note">עוד אין משתתפים</span>'}</div>
+  <p class="note">${n}/15 משתתפים${n < 2 ? ` · צריך עוד ${2 - n}` : ''}</p>
+  <button class="btn" style="background:var(--flow);box-shadow:0 6px 0 var(--flow-d)" ${n < 2 ? 'disabled' : ''} onclick="G={};go(flow)">יאללה, משחקים</button>`);
+}
+function flAdd(e) {
+  e.preventDefault(); const v = $('#pn').value.trim();
+  if (!v) return shake($('#pn')); if (S.flowPl.includes(v)) { toast('השם הזה כבר ברשימה'); return shake($('#pn')); }
+  if (S.flowPl.length >= 15) return;
+  S.flowPl.push(v); LS.set('flowPl', S.flowPl); flowSetup(); const i = $('#pn'); if (i) i.focus();
+}
 function flow() { G = { v: null, i: 0, pts: {}, rounds: 0 }; flChoose(); }
 function flChoose() {
-  render(`${bar('זורמת או לא?')}<div class="card ${S.mode === 'couples' ? 'c' : 'g'}"><span class="who">איך משחקים</span>
+  render(`${bar('זורמת או לא?')}<div class="card f"><span class="who">איך משחקים</span>
   <p>מקריאים קלף כמו "הוא מושלם, אבל מתקשר לאמא שלו 4 פעמים ביום". ${flDuo() ? 'מי שמקריא מנחש בסתר מה השני יענה.' : 'מי שמקריא מנחש בסתר מה הרוב יענה.'} אחר כך כולם עונים ביחד באגודל, והניחוש הנכון שווה נקודה.</p>
   <p class="hint">${flDuo() ? 'אם עניתם שונה, כל אחד מסביר למה 😄' : 'מי שבמיעוט צריך להסביר את עצמו 😄'}</p></div>
   <div class="two"><button class="btn pink" onclick="G.v='w';flTurn()">${FV.w.title}<br><small style="font-weight:500">${FV.w.who}</small></button><button class="btn" style="background:var(--blue);box-shadow:0 6px 0 #1d5bb0" onclick="G.v='m';flTurn()">${FV.m.title}<br><small style="font-weight:500">${FV.m.who}</small></button></div>`);
@@ -730,7 +747,7 @@ function flTurn() {
   gate('flow', 'card', () => {
     const v = FV[G.v]; G.q = draw('flow' + G.v, v.list()); G.guess = null;
     render(`${bar(v.title)}${playerBoard()}
-    <div class="card ${S.mode === 'couples' ? 'c' : 'g'}"><span class="who">${esc(flReader())} מקריא/ה בקול</span><div class="q">${esc(G.q)}</div>
+    <div class="card f"><span class="who">${esc(flReader())} מקריא/ה בקול</span><div class="q">${esc(G.q)}</div>
     <p class="hint">${esc(flReader())}, בלי שאף אחד יראה: ${flDuo() ? `מה ${esc(flOther())} יענה?` : 'מה הרוב יענה?'}</p></div>
     <div class="two"><button class="btn ok" onclick="flGuess(1)">${flDuo() ? v.yes : 'רוב ' + v.yesP}</button><button class="btn no" onclick="flGuess(0)">${flDuo() ? v.no : 'רוב ' + v.noP}</button></div>
     <button class="btn ghost" onclick="flTurn()">קלף אחר</button>`);
@@ -738,7 +755,7 @@ function flTurn() {
 }
 function flGuess(g) {
   G.guess = g; const v = FV[G.v];
-  render(`${bar(v.title)}<div class="card ${S.mode === 'couples' ? 'c' : 'g'}"><span class="who">הניחוש נשמר בסוד</span><div class="q">${esc(G.q)}</div>
+  render(`${bar(v.title)}<div class="card f"><span class="who">הניחוש נשמר בסוד</span><div class="q">${esc(G.q)}</div>
   <div id="cd"><p class="hint">${flDuo() ? `${esc(flOther())} עונה` : 'כולם עונים'} בבת אחת: אגודל למעלה = ${v.yes}, אגודל למטה = ${v.no}</p></div></div>
   <button class="btn gold" id="cb" onclick="flCount()">3, 2, 1...</button>`);
 }
@@ -750,7 +767,7 @@ function flCount() {
 }
 function flResult() {
   const v = FV[G.v];
-  render(`${bar(v.title)}<div class="card ${S.mode === 'couples' ? 'c' : 'g'}"><div class="q">${esc(G.q)}</div><p class="hint">${flDuo() ? `מה ${esc(flOther())} ענה?` : 'מה ענה הרוב?'}</p></div>
+  render(`${bar(v.title)}<div class="card f"><div class="q">${esc(G.q)}</div><p class="hint">${flDuo() ? `מה ${esc(flOther())} ענה?` : 'מה ענה הרוב?'}</p></div>
   <div class="two"><button class="btn ok" onclick="flScore(1)">${flDuo() ? v.yes : 'רוב ' + v.yesP}</button><button class="btn no" onclick="flScore(0)">${flDuo() ? v.no : 'רוב ' + v.noP}</button></div>
   ${flDuo() ? '' : '<button class="btn ghost" onclick="flScore(-1)">תיקו</button>'}`);
 }
@@ -759,7 +776,7 @@ function flScore(r) {
   if (ok) { G.pts[p] = (G.pts[p] || 0) + 1; beep(990, .12); setTimeout(() => beep(1320, .15), 120); } else beep(300, .2);
   const v = FV[G.v];
   render(`${bar(v.title)}${playerBoard()}
-  <div class="card ${S.mode === 'couples' ? 'c' : 'g'}"><div class="q">${r === -1 ? 'תיקו!' : ok ? `${esc(p)} צדק/ה! +1` : `${esc(p)} פספס/ה`}</div>
+  <div class="card f"><div class="q">${r === -1 ? 'תיקו!' : ok ? `${esc(p)} צדק/ה! +1` : `${esc(p)} פספס/ה`}</div>
   <p class="hint">${r === -1 ? 'אין נקודה הפעם. כל צד נותן משפט אחד להגנתו.' : flDuo() ? 'עניתם שונה? כל אחד מסביר למה.' : 'עכשיו מי שבמיעוט מסביר/ה את עצמו 😄'}</p></div>
   <button class="btn" onclick="G.i++;flTurn()">התור של ${esc(flPlayers()[(G.i + 1) % flPlayers().length])}</button>
   ${G.rounds >= 3 ? `<button class="btn ghost" onclick="flEnd()">סיום והכתרה</button>` : ''}`);
@@ -768,7 +785,7 @@ function flEnd() {
   const v = FV[G.v], all = flPlayers().map(n => [n, G.pts[n] || 0]).sort((a, b) => b[1] - a[1]);
   const top = all[0][1], kings = all.filter(x => x[1] === top && top > 0).map(x => x[0]);
   beep(880, .15); setTimeout(() => beep(1175, .15), 160); setTimeout(() => beep(1568, .35), 320);
-  render(`${bar(v.title)}<div class="card ${S.mode === 'couples' ? 'c' : 'g'}"><span class="who">👑 ${v.crown}</span>
+  render(`${bar(v.title)}<div class="card f"><span class="who">👑 ${v.crown}</span>
   <div class="q huge">${kings.length ? kings.map(esc).join(' ו') : 'אין עדיין'}</div>
   <ul class="list">${all.map(([n, s]) => `<li><span>${esc(n)}</span><span>${s}</span></li>`).join('')}</ul></div>
   <button class="btn gold" onclick="flow()">משחק חדש</button>`);

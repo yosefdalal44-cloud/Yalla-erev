@@ -218,3 +218,9 @@ textarea.inp{resize:vertical;font:inherit;line-height:1.5}
 .tag.blitz{background:linear-gradient(90deg,var(--red),var(--gold));font-size:14px;padding:6px 14px}
 .sw{touch-action:pan-y;transition:transform .22s,opacity .22s;user-select:none;-webkit-user-select:none}
 .sw.outL{transform:translateX(-120%) rotate(-10deg);opacity:0}.sw.outR{transform:translateX(120%) rotate(10deg);opacity:0}
+
+/* ===== זורמת או לא זורמת: קטגוריה נפרדת ===== */
+:root{--flow:#12a594;--flow-d:#0b7468}
+.mode.f .ic{background:var(--flow)}
+.card.f{border-top:10px solid var(--flow)}
+.ticket.f{background:var(--flow)}
