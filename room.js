@@ -24,7 +24,7 @@ const roomUrl = c => location.origin + '/r/' + c;
 /* ---------- שכבת התקשורת ---------- */
 async function rtOpen(code, me, onMsg, onPres, onUp) {
   if (rtLive()) {
-    await loadScript('/vendor/supabase.js?v=12');
+    await loadScript('/vendor/supabase.js?v=14');
     const sb = window.YE_SB || (window.YE_SB = window.supabase.createClient(RT.url, RT.key, { auth: { persistSession: false, autoRefreshToken: false }, realtime: { params: { eventsPerSecond: 20 } } }));
     const ch = sb.channel('ye-room-' + code, { config: { broadcast: { self: false }, presence: { key: me.id } } });
     ch.on('broadcast', { event: 'm' }, ({ payload }) => onMsg(payload));
