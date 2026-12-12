@@ -287,3 +287,4 @@ body.room-still .card{animation:none}
 .gsel button.on{background:var(--ink);border-color:var(--ink);color:#fff}
 body.spicy .gsel button{background:#1d0c15;border-color:var(--line);color:var(--ink)}
 body.spicy .gsel button.on{background:var(--gold);border-color:var(--gold);color:#1d0c15}
+.face.fb small b{font:inherit;font-weight:700;color:#fff}

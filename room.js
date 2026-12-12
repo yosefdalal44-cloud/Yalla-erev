@@ -508,7 +508,7 @@ RG.ctod = {
     const t = coupleIds()[g.t], mine = t === myId();
     if (g.ph === 'choose') return csc(g) + card(`<span class="who">התור של ${nm(t)}</span><div class="q">${mine ? 'אמת או חובה?' : `${nm(t)} ${rgi(t, 'בוחר', 'בוחרת')}...`}</div><p class="hint">ביצעת? נקודה. ויתרת? התור עובר.</p>`) +
       (mine || amHost() ? `<div class="two"><button class="btn" ${blueStyle} onclick="${A('pick', 't')}">אמת</button><button class="btn pink" onclick="${A('pick', 'd')}">חובה</button></div>` : '');
-    return csc(g) + card(`<span class="tag ${g.k}">${g.k === 't' ? 'אמת' : 'חובה'}</span><p class="hint">${nm(t)}</p><div class="q">${esc(rgc(g.q, t))}</div>`) +
+    return csc(g) + card(`<span class="tag ${g.k}">${g.k === 't' ? 'אמת' : 'חובה'}</span><p class="hint">${roleLine(g.k, nm(t), nm(other(t)), pgen(t), pgen(other(t)))}</p><div class="q">${esc(rgc(g.q, t))}</div>`) +
       `<div class="two"><button class="btn ok" onclick="${A('done', 1)}">בוצע</button><button class="btn ghost" onclick="${A('done', 0)}">ויתור</button></div>`;
   },
   act(g, a, d, x) {
@@ -602,7 +602,7 @@ RG.spicy = {
       <p class="hint" style="text-align:center">אפשר לעלות רק עד הרמה שהשני בחר. מילת ביטחון: ${esc(g.safe)}</p>`;
     if (g.ph === 'card') {
       const who = g.kind === 'c' ? 'שניכם' : nm(ids[g.t]);
-      return head(HEAT[g.lvl]) + `<div class="card s"><span class="tag k${g.kind}">${KIND[g.kind]} · ${who}</span><div class="q">${esc(g.kind === 'c' ? gx(g.q) : rgc(g.q, ids[g.t]))}</div>${timerEl(g, 10)}</div>
+      return head(HEAT[g.lvl]) + `<div class="card s"><span class="tag k${g.kind}">${KIND[g.kind]} · ${who}</span>${g.kind === 'c' ? '' : `<p class="hint">${roleLine(g.kind, nm(ids[g.t]), nm(other(ids[g.t])), pgen(ids[g.t]), pgen(other(ids[g.t])))}</p>`}<div class="q">${esc(g.kind === 'c' ? gx(g.q) : rgc(g.q, ids[g.t]))}</div>${timerEl(g, 10)}</div>
         ${g.kind === 'c' && !g.end ? ghostBtn('טיימר דקה', A('timer')) : ''}
         <div class="two"><button class="btn ghost" onclick="${A('next', 0)}">דילוג</button><button class="btn" onclick="${A('next', 1)}">עשינו</button></div>`;
     }

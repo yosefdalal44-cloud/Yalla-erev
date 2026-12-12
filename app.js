@@ -292,7 +292,7 @@ function ctCard(t) {
   gate('ctod', 'card', () => {
     const q = draw('ct' + t, t === 't' ? C.cTruth : C.cDare);
     render(`${bar('אמת או חובה זוגי')}${coupleScores()}
-    <div class="card c"><span class="tag ${t}">${t === 't' ? 'אמת' : 'חובה'}</span><p class="hint">${esc(S.couple[G.turn])}</p><div class="q">${esc(gc(q, G.turn))}</div></div>
+    <div class="card c"><span class="tag ${t}">${t === 't' ? 'אמת' : 'חובה'}</span><p class="hint">${roleLine(t, esc(S.couple[G.turn]), esc(S.couple[1 - G.turn]), S.cg[G.turn], S.cg[1 - G.turn])}</p><div class="q">${esc(gc(q, G.turn))}</div></div>
     <div class="two"><button class="btn ok" onclick="ctDone(1)">בוצע</button><button class="btn ghost" onclick="ctDone(0)">ויתור</button></div>`);
   });
 }
@@ -501,6 +501,11 @@ function ttDone(ok) { if (ok) { const p = curPlayer(); G.pts[p] = (G.pts[p] || 0
 
 /* ================= זוגות 18+ ================= */
 const HEAT = ['פלרטטני', 'חם', 'נועז'];
+/* מי עונה ומי שואל באמת/חובה זוגי. a = מי שבתור, b = בן/בת הזוג (שמות כבר מוגנים), ga/gb = מין */
+function roleLine(k, a, b, ga, gb) {
+  return k === 't' ? `<b>${a}</b> ${gx('{עונה|עונה}', ga)}, <b>${b}</b> ${gx('{שואל|שואלת}', gb)}`
+    : `<b>${a}</b> ${gx('{מבצע|מבצעת}', ga)}, <b>${b}</b> ${gx('{מקריא|מקריאה}', gb)}`;
+}
 const KIND = { t: 'אמת', d: 'חובה', c: 'אתגר לשניכם', f: 'התאמת פנטזיות' };
 let SP = { safe: LS.get('safe', 'אננס'), lvl: 0, turn: 0, n: 0, kept: 0 };
 
@@ -561,7 +566,7 @@ function spDraw() {
     if (kind === 'f') { SP.fx = []; return spFantasyIntro(); }
     const who = kind === 'c' ? 'שניכם' : S.couple[SP.turn];
     render(`${spBar()}<div class="flip" id="fl" onclick="this.classList.add('open')"><div class="inner">
-      <div class="face fb"><span class="tag k${kind}">${KIND[kind]}</span><b>${esc(who)}</b><small>לחצו להפוך</small></div>
+      <div class="face fb"><span class="tag k${kind}">${KIND[kind]}</span><b>${esc(who)}</b>${kind === 'c' ? '' : `<small>${roleLine(kind, esc(S.couple[SP.turn]), esc(S.couple[1 - SP.turn]), S.cg[SP.turn], S.cg[1 - SP.turn])}</small>`}<small>לחצו להפוך</small></div>
       <div class="face ff"><span class="tag k${kind}">${KIND[kind]} · ${esc(who)}</span><div class="q">${esc(kind === 'c' ? gx(SP.q) : gc(SP.q, SP.turn))}</div>${kind === 'c' ? '<div id="tm"></div>' : ''}</div>
     </div></div>
     ${kind === 'c' ? '<button class="btn ghost" id="tb" onclick="spTimer()">טיימר דקה</button>' : ''}
