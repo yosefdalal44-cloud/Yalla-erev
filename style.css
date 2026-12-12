@@ -281,3 +281,9 @@ body.room-still .card{animation:none}
 .ttrow .inp{margin-top:0;text-align:start}
 .sp-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
 .sp-head b{font:400 20px "Secular One",Heebo,sans-serif}
+/* בחירת גבר/אישה ליד השם */
+.gsel{display:flex;gap:8px;margin:8px 0 4px}
+.gsel button{flex:1;min-height:42px;border-radius:14px;background:var(--paper);border:2px solid var(--line);font-weight:700;font-size:15px;color:var(--muted)}
+.gsel button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+body.spicy .gsel button{background:#1d0c15;border-color:var(--line);color:var(--ink)}
+body.spicy .gsel button.on{background:var(--gold);border-color:var(--gold);color:#1d0c15}

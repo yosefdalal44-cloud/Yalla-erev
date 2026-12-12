@@ -14,6 +14,20 @@ const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { c
 const pools = {};
 function draw(key, list) { if (!pools[key] || !pools[key].length) pools[key] = shuffle(list); return pools[key].pop(); }
 const rnd = a => a[Math.floor(Math.random() * a.length)];
+/* לשון זכר/נקבה: {זכר|נקבה} = הפנייה למי שעונה ("אתה/את"), [זכר|נקבה] = מי שמדבר ("אני") */
+function gx(t, you, me) {
+  const pick = (m, f, g) => g === 'f' ? f : g === 'm' ? m : (f.startsWith(m) ? m + '/' + f.slice(m.length) : m + '/' + f);
+  return String(t).replace(/\{([^|{}]*)\|([^|{}]*)\}/g, (_, m, f) => pick(m, f, you)).replace(/\[([^|\[\]]*)\|([^|\[\]]*)\]/g, (_, m, f) => pick(m, f, me));
+}
+/* מילה אחת לפי המין של בן/בת הזוג i */
+const gi = (i, m, f) => gx(`{${m}|${f}}`, S.cg[i]);
+/* קלף שמופנה לבן/בת הזוג i (והשני הוא ה"אני") */
+const gc = (t, i) => gx(t, S.cg[i], S.cg[1 - i]);
+function gSel(i) {
+  const g = S.cg[i];
+  return `<div class="gsel" id="g${i}" role="radiogroup" aria-label="לשון פנייה">${[['m', 'גבר'], ['f', 'אישה']].map(([k, n]) => `<button type="button" role="radio" aria-checked="${g === k}" class="${g === k ? 'on' : ''}" onclick="S.cg[${i}]='${k}';this.parentNode.querySelectorAll('button').forEach(b=>{const on=b===this;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)})">${n}</button>`).join('')}</div>`;
+}
+function gOk() { for (const i of [0, 1]) if (!S.cg[i]) { toast('בחרו גבר או אישה ליד כל שם'); shake($('#g' + i)); return false; } LS.set('cg', S.cg); return true; }
 
 let actx;
 function beep(f, d) {
@@ -49,6 +63,7 @@ function go(fn) { stopTimer(); closeModal(); fn(); window.scrollTo(0, 0); }
 const S = {
   mode: null,
   couple: LS.get('couple', ['', '']),
+  cg: LS.get('cg', [null, null]),
   players: LS.get('players', []),
   teams: [[], []]
 };
@@ -135,9 +150,9 @@ function couplesSetup() {
   S.mode = 'couples';
   const [a, b] = S.couple;
   render(`${barHome('זוגות')}
-  <p class="note">איך קוראים לכם? השמות יופיעו בתורות ובניקוד.</p>
-  <h2 class="sec">שם ראשון</h2><input id="n1" class="inp" value="${esc(a)}" placeholder="למשל: נועה" maxlength="16" autocomplete="off">
-  <h2 class="sec">שם שני</h2><input id="n2" class="inp" value="${esc(b)}" placeholder="למשל: איתי" maxlength="16" autocomplete="off">
+  <p class="note">איך קוראים לכם? ומי גבר ומי אישה, כדי שכל קלף יפנה אליכם בלשון הנכונה.</p>
+  <h2 class="sec">שם ראשון</h2><input id="n1" class="inp" value="${esc(a)}" placeholder="למשל: נועה" maxlength="16" autocomplete="off">${gSel(0)}
+  <h2 class="sec">שם שני</h2><input id="n2" class="inp" value="${esc(b)}" placeholder="למשל: איתי" maxlength="16" autocomplete="off">${gSel(1)}
   <button class="btn pink" onclick="saveCouple()">יאללה, למשחקים</button>`);
 }
 function barHome(t) { return `<header class="bar"><button class="icon" onclick="go(home)" aria-label="חזרה">→</button><h1>${t}</h1></header>`; }
@@ -145,6 +160,7 @@ function saveCouple() {
   const a = $('#n1').value.trim(), b = $('#n2').value.trim();
   if (!a) return shake($('#n1')); if (!b) return shake($('#n2'));
   if (a === b) { toast('צריך שני שמות שונים'); return shake($('#n2')); }
+  if (!gOk()) return;
   S.couple = [a, b]; LS.set('couple', S.couple); go(menu);
 }
 
@@ -237,7 +253,7 @@ function kmSave() {
   const v = $('#in').value.trim(); if (!v) return shake($('#in'));
   G.ans = v; const s = S.couple[G.turn], g = S.couple[1 - G.turn];
   render(`${bar('כמה את/ה מכיר/ה אותי')}${coupleScores()}
-  <div class="card c"><span class="who">${esc(g)} מנחש/ת</span><p class="hint">מה ${esc(s)} ענה/תה?</p>
+  <div class="card c"><span class="who">${esc(g)} ${gi(1 - G.turn, 'מנחש', 'מנחשת')}</span><p class="hint">מה ${esc(s)} ${gi(G.turn, 'ענה', 'ענתה')}?</p>
   <div class="q">${esc(G.q)}</div><input id="in" class="inp" placeholder="הניחוש שלך" autocomplete="off" maxlength="40"></div>
   <button class="btn pink" onclick="kmReveal()">לחשוף</button>`);
 }
@@ -246,7 +262,7 @@ function kmReveal() {
   const s = S.couple[G.turn], g = S.couple[1 - G.turn];
   render(`${bar('כמה את/ה מכיר/ה אותי')}${coupleScores()}
   <div class="card c"><div class="q">${esc(G.q)}</div>
-  <div class="reveal"><div><small>${esc(s)} ענה/תה</small><b>${esc(G.ans)}</b></div><div><small>${esc(g)} ניחש/ה</small><b>${esc(v)}</b></div></div>
+  <div class="reveal"><div><small>${esc(s)} ${gi(G.turn, 'ענה', 'ענתה')}</small><b>${esc(G.ans)}</b></div><div><small>${esc(g)} ${gi(1 - G.turn, 'ניחש', 'ניחשה')}</small><b>${esc(v)}</b></div></div>
   <p class="hint" style="margin-top:14px">${esc(s)}, זה נחשב?</p></div>
   <div class="two"><button class="btn ok" onclick="kmScore(1)">בול! נקודה</button><button class="btn ghost" onclick="kmScore(0)">פספוס</button></div>`);
 }
@@ -260,7 +276,7 @@ function dpNext() {
   gate('deep', 'card', () => {
     G.q = draw('deep' + G.lvl, C.deep[G.lvl]);
     render(`${bar('שאלות עומק')}<div class="tabs" role="tablist">${LV.map((n, i) => `<button role="tab" class="${i === G.lvl ? 'on' : ''}" onclick="dpLevel(${i})">${n}</button>`).join('')}</div>
-    <div class="card c"><span class="who">${esc(S.couple[G.turn])} עונה</span><div class="q">${esc(G.q)}</div><p class="hint">אחרי התשובה, גם השני יכול להגיב</p></div>
+    <div class="card c"><span class="who">${esc(S.couple[G.turn])} עונה</span><div class="q">${esc(gc(G.q, G.turn))}</div><p class="hint">אחרי התשובה, גם השני יכול להגיב</p></div>
     <button class="btn pink" onclick="G.turn=1-G.turn;dpNext()">השאלה הבאה</button>`);
   });
 }
@@ -276,7 +292,7 @@ function ctCard(t) {
   gate('ctod', 'card', () => {
     const q = draw('ct' + t, t === 't' ? C.cTruth : C.cDare);
     render(`${bar('אמת או חובה זוגי')}${coupleScores()}
-    <div class="card c"><span class="tag ${t}">${t === 't' ? 'אמת' : 'חובה'}</span><p class="hint">${esc(S.couple[G.turn])}</p><div class="q">${esc(q)}</div></div>
+    <div class="card c"><span class="tag ${t}">${t === 't' ? 'אמת' : 'חובה'}</span><p class="hint">${esc(S.couple[G.turn])}</p><div class="q">${esc(gc(q, G.turn))}</div></div>
     <div class="two"><button class="btn ok" onclick="ctDone(1)">בוצע</button><button class="btn ghost" onclick="ctDone(0)">ויתור</button></div>`);
   });
 }
@@ -287,8 +303,8 @@ function cWyr() { G = { match: 0, total: 0 }; cwNext(); }
 function cwNext() { gate('cwyr', 'card', () => { G.q = draw('cwyr', C.cWyr).split('|'); G.pick = []; cwPick(0); }); }
 function cwPick(i) {
   render(`${bar('מה הייתם מעדיפים')}<div class="scores"><span class="sc">התאמות<em>${G.match}/${G.total}</em></span></div>
-  <div class="card c"><span class="who">${esc(S.couple[i])} בוחר/ת בסתר</span><div class="q">מה עדיף?</div>
-  <div class="choices"><button class="choice" onclick="cwChoose(${i},0)">${esc(G.q[0])}</button><span class="or">או</span><button class="choice" onclick="cwChoose(${i},1)">${esc(G.q[1])}</button></div></div>`);
+  <div class="card c"><span class="who">${esc(S.couple[i])} ${gi(i, 'בוחר', 'בוחרת')} בסתר</span><div class="q">מה עדיף?</div>
+  <div class="choices"><button class="choice" onclick="cwChoose(${i},0)">${esc(gc(G.q[0], i))}</button><span class="or">או</span><button class="choice" onclick="cwChoose(${i},1)">${esc(gc(G.q[1], i))}</button></div></div>`);
 }
 function cwChoose(i, c) {
   G.pick[i] = c;
@@ -296,7 +312,7 @@ function cwChoose(i, c) {
   G.total++; const m = G.pick[0] === G.pick[1]; if (m) { G.match++; beep(990, .12); }
   render(`${bar('מה הייתם מעדיפים')}<div class="scores"><span class="sc">התאמות<em>${G.match}/${G.total}</em></span></div>
   <div class="card c"><div class="q">${m ? 'מתואמים!' : 'דעות שונות'}</div>
-  <div class="reveal">${S.couple.map((n, k) => `<div><small>${esc(n)}</small><b>${esc(G.q[G.pick[k]])}</b></div>`).join('')}</div>
+  <div class="reveal">${S.couple.map((n, k) => `<div><small>${esc(n)}</small><b>${esc(gc(G.q[G.pick[k]], k))}</b></div>`).join('')}</div>
   <p class="hint" style="margin-top:12px">${m ? 'אתם על אותו גל.' : 'כל אחד מסביר בחצי דקה למה הוא צודק.'}</p></div>
   <button class="btn pink" onclick="cwNext()">השאלה הבאה</button>`);
 }
@@ -307,7 +323,7 @@ function chNext() {
   gate('chal', 'card', () => {
     G.q = draw('chal', C.cChallenge);
     render(`${bar('אתגר ערב')}<div class="scores"><span class="sc">אתגרים שבוצעו<em>${G.done}</em></span></div>
-    <div class="card c"><span class="who">אתגר לשניכם</span><div class="q">${esc(G.q)}</div><div id="tm"></div></div>
+    <div class="card c"><span class="who">אתגר לשניכם</span><div class="q">${esc(gx(G.q))}</div><div id="tm"></div></div>
     <button class="btn ghost" id="tb" onclick="chTimer()">טיימר 2 דקות</button>
     <button class="btn pink" onclick="G.done++;chNext()">בוצע! לאתגר הבא</button>`);
   });
@@ -323,7 +339,7 @@ function mmNext() {
   gate('mem', 'card', () => {
     G.q = draw('mem', C.cMemory);
     render(`${bar('הזיכרון שלנו')}${coupleScores()}
-    <div class="card c"><span class="who">עונים ביחד בקול</span><div class="q">${esc(G.q)}</div><p class="hint">כל אחד אומר את התשובה שלו. מי צדק?</p></div>
+    <div class="card c"><span class="who">עונים ביחד בקול</span><div class="q">${esc(gx(G.q))}</div><p class="hint">כל אחד אומר את התשובה שלו. מי צדק?</p></div>
     <div class="two"><button class="btn pink" onclick="mmScore(0)">${esc(S.couple[0])}</button><button class="btn pink" onclick="mmScore(1)">${esc(S.couple[1])}</button></div>
     <div class="two"><button class="btn ok" onclick="mmScore(2)">שנינו</button><button class="btn ghost" onclick="mmScore(-1)">אף אחד</button></div>`);
   });
@@ -501,15 +517,16 @@ function spicySetup() {
   S.mode = 'spicy';
   const [a, b] = S.couple;
   render(`${barHome('זוגות 18+')}
-  <p class="note">השמות שלכם, ומילת ביטחון אחת: מי שאומר אותה, הכול עוצר, בלי שאלות.</p>
-  <h2 class="sec">שם ראשון</h2><input id="n1" class="inp" value="${esc(a)}" placeholder="שם" maxlength="16" autocomplete="off">
-  <h2 class="sec">שם שני</h2><input id="n2" class="inp" value="${esc(b)}" placeholder="שם" maxlength="16" autocomplete="off">
+  <p class="note">השמות שלכם (ומי גבר ומי אישה, בשביל הלשון בקלפים), ומילת ביטחון אחת: מי שאומר אותה, הכול עוצר, בלי שאלות.</p>
+  <h2 class="sec">שם ראשון</h2><input id="n1" class="inp" value="${esc(a)}" placeholder="שם" maxlength="16" autocomplete="off">${gSel(0)}
+  <h2 class="sec">שם שני</h2><input id="n2" class="inp" value="${esc(b)}" placeholder="שם" maxlength="16" autocomplete="off">${gSel(1)}
   <h2 class="sec">מילת ביטחון</h2><input id="sw" class="inp" value="${esc(SP.safe)}" maxlength="16" autocomplete="off">
   <button class="btn" onclick="spSave()">לבחור רמת חום</button>`);
 }
 function spSave() {
   const a = $('#n1').value.trim(), b = $('#n2').value.trim(), w = $('#sw').value.trim();
   if (!a) return shake($('#n1')); if (!b || a === b) return shake($('#n2')); if (!w) return shake($('#sw'));
+  if (!gOk()) return;
   S.couple = [a, b]; LS.set('couple', S.couple); SP.safe = w; LS.set('safe', w);
   SP.pick = []; pass(a, 'בוחרים רמה בסתר', () => spPick(0));
 }
@@ -545,7 +562,7 @@ function spDraw() {
     const who = kind === 'c' ? 'שניכם' : S.couple[SP.turn];
     render(`${spBar()}<div class="flip" id="fl" onclick="this.classList.add('open')"><div class="inner">
       <div class="face fb"><span class="tag k${kind}">${KIND[kind]}</span><b>${esc(who)}</b><small>לחצו להפוך</small></div>
-      <div class="face ff"><span class="tag k${kind}">${KIND[kind]} · ${esc(who)}</span><div class="q">${esc(SP.q)}</div>${kind === 'c' ? '<div id="tm"></div>' : ''}</div>
+      <div class="face ff"><span class="tag k${kind}">${KIND[kind]} · ${esc(who)}</span><div class="q">${esc(kind === 'c' ? gx(SP.q) : gc(SP.q, SP.turn))}</div>${kind === 'c' ? '<div id="tm"></div>' : ''}</div>
     </div></div>
     ${kind === 'c' ? '<button class="btn ghost" id="tb" onclick="spTimer()">טיימר דקה</button>' : ''}
     <div class="two"><button class="btn ghost" onclick="spNext(0)">דילוג</button><button class="btn" onclick="spNext(1)">עשינו</button></div>`);
@@ -571,7 +588,7 @@ function spFantasyIntro() {
   <button class="btn ghost" onclick="spNext(0)">דילוג</button>`);
 }
 function spFx(i) {
-  render(`${spBar()}<div class="card s"><span class="who">${esc(S.couple[i])} עונה בסתר</span><div class="q">${esc(SP.q)}</div>
+  render(`${spBar()}<div class="card s"><span class="who">${esc(S.couple[i])} עונה בסתר</span><div class="q">${esc(gc(SP.q, i))}</div>
   <p class="hint">בא לך לנסות את זה איתי?</p></div>
   <div class="two"><button class="btn ghost" onclick="spFxA(${i},0)">לא בשבילי</button><button class="btn" onclick="spFxA(${i},1)">כן</button></div>`);
 }
@@ -580,7 +597,7 @@ function spFxA(i, v) {
   if (i === 0) return pass(S.couple[1], 'התאמת פנטזיות', () => spFx(1));
   const m = SP.fx[0] && SP.fx[1];
   if (m) { beep(880, .15); setTimeout(() => beep(1320, .25), 150); buzz([60, 40, 120]); }
-  render(`${spBar()}<div class="card s match${m ? ' yes' : ''}">${m ? `<span class="tag kf">יש התאמה</span><div class="q">${esc(SP.q)}</div><p class="hint">שניכם אמרתם כן. מתי מתכננים?</p>` : `<div class="q">לא הפעם</div><p class="hint">אין התאמה בפנטזיה הזאת. ממשיכים הלאה, בלי שאלות.</p>`}</div>
+  render(`${spBar()}<div class="card s match${m ? ' yes' : ''}">${m ? `<span class="tag kf">יש התאמה</span><div class="q">${esc(gx(SP.q))}</div><p class="hint">שניכם אמרתם כן. מתי מתכננים?</p>` : `<div class="q">לא הפעם</div><p class="hint">אין התאמה בפנטזיה הזאת. ממשיכים הלאה, בלי שאלות.</p>`}</div>
   <button class="btn" onclick="spNext(0)">לקלף הבא</button>`);
 }
 function spStop() {

@@ -64,6 +64,14 @@ let R = null;
 const P = () => R.s.players;
 const pName = id => { const p = R && R.s && R.s.players.find(x => x.id === id); return p ? p.name : ''; };
 const nm = id => esc(pName(id));
+/* לשון זכר/נקבה בחדר: כל משתתף מסמן גבר/אישה (לא חובה; בלי סימון מוצג "זכר/נקבה") */
+const pgen = id => { const p = R && R.s && R.s.players.find(x => x.id === id); return p ? p.g : null; };
+const rgc = (t, youId) => gx(t, pgen(youId), pgen(other(youId)));
+const rgi = (id, m, f) => gx(`{${m}|${f}}`, pgen(id));
+function roomGSel() {
+  const g = LS.get('myG', null);
+  return `<div class="gsel" role="radiogroup" aria-label="איך לפנות אליך">${[['m', 'גבר'], ['f', 'אישה']].map(([k, n]) => `<button type="button" role="radio" aria-checked="${g === k}" class="${g === k ? 'on' : ''}" onclick="LS.set('myG','${k}');this.parentNode.querySelectorAll('button').forEach(b=>{const on=b===this;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)})">${n}</button>`).join('')}</div><p class="hint" style="margin:2px 0 0">כדי שהקלפים בזוגות יפנו אליך בלשון הנכונה</p>`;
+}
 const isOn = id => !R || R.online.includes(id) || (R.role !== 'host' && R.s && R.s.on && R.s.on.includes(id));
 const amHost = () => !!R && R.role === 'host';
 const myId = () => R.me.id;
@@ -172,7 +180,7 @@ RG.gtod = {
   view(g) {
     const t = turnId(g.i), mine = t === myId(), can = mine || amHost();
     const tabs = `<div class="tabs">${SPICE.map((n, i) => `<button class="${i === g.lvl ? 'on' : ''}" ${amHost() ? `onclick="${A('lvl', i)}"` : 'disabled'}>${n}</button>`).join('')}</div>`;
-    if (g.ph === 'choose') return tabs + ptsBoard(g.pts) + card(`<span class="who">התור של ${nm(t)}</span><div class="q">${mine ? 'אמת או חובה?' : `${nm(t)} בוחר/ת...`}</div><p class="hint">ביצוע = נקודה. ויתור = הקבוצה ממציאה עונש קטן.</p>`) +
+    if (g.ph === 'choose') return tabs + ptsBoard(g.pts) + card(`<span class="who">התור של ${nm(t)}</span><div class="q">${mine ? 'אמת או חובה?' : `${nm(t)} ${rgi(t, 'בוחר', 'בוחרת')}...`}</div><p class="hint">ביצוע = נקודה. ויתור = הקבוצה ממציאה עונש קטן.</p>`) +
       (can ? `<div class="two"><button class="btn" ${blueStyle} onclick="${A('pick', 't')}">אמת</button><button class="btn" onclick="${A('pick', 'd')}">חובה</button></div>` : '');
     return ptsBoard(g.pts) + card(`<span class="tag ${g.t}">${g.t === 't' ? 'אמת' : 'חובה'} · ${SPICE[g.lvl]}</span><p class="hint">${nm(t)}</p><div class="q">${esc(g.q)}</div>`) +
       (can ? `<div class="two"><button class="btn ok" onclick="${A('done', 1)}">בוצע</button><button class="btn ghost" onclick="${A('done', 0)}">ויתור</button></div>` : waitLine(`מחכים ש${nm(t)} יבצע/תבצע`));
@@ -465,11 +473,11 @@ RG.knowme = {
   view(g) {
     if (g.ph === 'start') return card(`<span class="who">איך משחקים</span><div class="q">אחד עונה על עצמו, השני מנחש. בו זמנית!</div><p class="hint">כל אחד כותב בטלפון שלו, ואז רואים אם זה תואם.</p>`) + mainBtn('שאלה ראשונה', A('next'));
     const a0 = coupleIds()[g.t], gs = other(a0), meA = myId() === a0;
-    if (g.ph === 'ans') return csc(g) + card(`<span class="who">${meA ? 'עונים על עצמך' : `מנחשים מה ${nm(a0)} יענה/תענה`}</span><div class="q">${esc(g.q)}</div>
+    if (g.ph === 'ans') return csc(g) + card(`<span class="who">${meA ? 'עונים על עצמך' : `מנחשים מה ${nm(a0)} ${rgi(a0, 'יענה', 'תענה')}`}</span><div class="q">${esc(g.q)}</div>
       ${textAsk(g, meA ? 'התשובה שלך' : 'הניחוש שלך', nm(meA ? gs : a0))}`);
-    return csc(g) + card(`<div class="q">${esc(g.q)}</div><div class="reveal"><div><small>${nm(a0)} ענה/תה</small><b>${esc(g.sec[a0])}</b></div><div><small>${nm(gs)} ניחש/ה</small><b>${esc(g.sec[gs])}</b></div></div>
+    return csc(g) + card(`<div class="q">${esc(g.q)}</div><div class="reveal"><div><small>${nm(a0)} ${rgi(a0, 'ענה', 'ענתה')}</small><b>${esc(g.sec[a0])}</b></div><div><small>${nm(gs)} ${rgi(gs, 'ניחש', 'ניחשה')}</small><b>${esc(g.sec[gs])}</b></div></div>
       <p class="hint" style="margin-top:14px">${nm(a0)}, זה נחשב?</p>`) +
-      (meA || amHost() ? `<div class="two"><button class="btn ok" onclick="${A('score', 1)}">בול! נקודה</button><button class="btn ghost" onclick="${A('score', 0)}">פספוס</button></div>` : waitLine(`${nm(a0)} מחליט/ה אם זה נחשב`));
+      (meA || amHost() ? `<div class="two"><button class="btn ok" onclick="${A('score', 1)}">בול! נקודה</button><button class="btn ghost" onclick="${A('score', 0)}">פספוס</button></div>` : waitLine(`${nm(a0)} ${rgi(a0, 'מחליט', 'מחליטה')} אם זה נחשב`));
   },
   act(g, a, d, x) {
     const ids = coupleIds(), a0 = ids[g.t];
@@ -485,7 +493,7 @@ RG.deep = {
   view(g) {
     const tabs = `<div class="tabs">${LV.map((n, i) => `<button class="${i === g.lvl ? 'on' : ''}" onclick="${A('lvl', i)}">${n}</button>`).join('')}</div>`;
     if (g.ph === 'start') return tabs + card(`<span class="who">שאלות עומק</span><div class="q">בוחרים רמה ומתחילים</div>`) + mainBtn('שאלה ראשונה', A('next'));
-    return tabs + card(`<span class="who">${nm(coupleIds()[g.t])} עונה</span><div class="q">${esc(g.q)}</div><p class="hint">אחרי התשובה, גם השני יכול להגיב</p>`) + mainBtn('השאלה הבאה', A('next'));
+    return tabs + card(`<span class="who">${nm(coupleIds()[g.t])} עונה</span><div class="q">${esc(rgc(g.q, coupleIds()[g.t]))}</div><p class="hint">אחרי התשובה, גם השני יכול להגיב</p>`) + mainBtn('השאלה הבאה', A('next'));
   },
   act(g, a, d, x) {
     const nx = () => x.gate('deep', 'card', () => { g.q = draw('deep' + g.lvl, C.deep[g.lvl]); g.ph = 'q'; });
@@ -498,9 +506,9 @@ RG.ctod = {
   init: g => Object.assign(g, { t: 0, sc: [0, 0], ph: 'choose' }),
   view(g) {
     const t = coupleIds()[g.t], mine = t === myId();
-    if (g.ph === 'choose') return csc(g) + card(`<span class="who">התור של ${nm(t)}</span><div class="q">${mine ? 'אמת או חובה?' : `${nm(t)} בוחר/ת...`}</div><p class="hint">ביצעת? נקודה. ויתרת? התור עובר.</p>`) +
+    if (g.ph === 'choose') return csc(g) + card(`<span class="who">התור של ${nm(t)}</span><div class="q">${mine ? 'אמת או חובה?' : `${nm(t)} ${rgi(t, 'בוחר', 'בוחרת')}...`}</div><p class="hint">ביצעת? נקודה. ויתרת? התור עובר.</p>`) +
       (mine || amHost() ? `<div class="two"><button class="btn" ${blueStyle} onclick="${A('pick', 't')}">אמת</button><button class="btn pink" onclick="${A('pick', 'd')}">חובה</button></div>` : '');
-    return csc(g) + card(`<span class="tag ${g.k}">${g.k === 't' ? 'אמת' : 'חובה'}</span><p class="hint">${nm(t)}</p><div class="q">${esc(g.q)}</div>`) +
+    return csc(g) + card(`<span class="tag ${g.k}">${g.k === 't' ? 'אמת' : 'חובה'}</span><p class="hint">${nm(t)}</p><div class="q">${esc(rgc(g.q, t))}</div>`) +
       `<div class="two"><button class="btn ok" onclick="${A('done', 1)}">בוצע</button><button class="btn ghost" onclick="${A('done', 0)}">ויתור</button></div>`;
   },
   act(g, a, d, x) {
@@ -518,12 +526,12 @@ RG.cwyr = {
     if (g.ph === 'pick') {
       const mine = g.sec[myId()];
       return sc + card(`<span class="who">בוחרים בסתר</span><div class="q">מה עדיף?</div>
-      <div class="choices"><button class="choice ${mine === 0 ? 'picked' : ''}" onclick="${A('pick', 0)}">${esc(g.q[0])}</button><span class="or">או</span><button class="choice ${mine === 1 ? 'picked' : ''}" onclick="${A('pick', 1)}">${esc(g.q[1])}</button></div>
+      <div class="choices"><button class="choice ${mine === 0 ? 'picked' : ''}" onclick="${A('pick', 0)}">${esc(rgc(g.q[0], myId()))}</button><span class="or">או</span><button class="choice ${mine === 1 ? 'picked' : ''}" onclick="${A('pick', 1)}">${esc(rgc(g.q[1], myId()))}</button></div>
       <p class="hint">${mine == null ? '' : 'בחרת! מחכים לבחירה השנייה'}</p>`);
     }
     const ids = coupleIds(), m = g.sec[ids[0]] === g.sec[ids[1]];
     return sc + card(`<div class="q">${m ? 'מתואמים!' : 'דעות שונות'}</div>
-      <div class="reveal">${ids.map(id => `<div><small>${nm(id)}</small><b>${esc(g.q[g.sec[id]])}</b></div>`).join('')}</div>
+      <div class="reveal">${ids.map(id => `<div><small>${nm(id)}</small><b>${esc(rgc(g.q[g.sec[id]], id))}</b></div>`).join('')}</div>
       <p class="hint" style="margin-top:12px">${m ? 'אתם על אותו גל.' : 'כל אחד מסביר בחצי דקה למה הוא צודק.'}</p>`) + mainBtn('השאלה הבאה', A('next'));
   },
   act(g, a, d, x) {
@@ -541,7 +549,7 @@ RG.chal = {
   view(g) {
     const sc = `<div class="scores"><span class="sc">אתגרים שבוצעו<em>${g.done}</em></span></div>`;
     if (g.ph === 'start') return card(`<span class="who">אתגר ערב</span><div class="q">משימות קטנות שעושים ביחד</div>`) + mainBtn('אתגר ראשון', A('next'));
-    return sc + card(`<span class="who">אתגר לשניכם</span><div class="q">${esc(g.q)}</div>${timerEl(g, 10)}`) +
+    return sc + card(`<span class="who">אתגר לשניכם</span><div class="q">${esc(gx(g.q))}</div>${timerEl(g, 10)}`) +
       (g.end ? '' : ghostBtn('טיימר 2 דקות', A('timer'))) + mainBtn('בוצע! לאתגר הבא', A('done'));
   },
   act(g, a, d, x) {
@@ -557,8 +565,8 @@ RG.mem = {
   view(g) {
     if (g.ph === 'start') return card(`<span class="who">הזיכרון שלנו</span><div class="q">מי זוכר יותר?</div><p class="hint">כל אחד כותב את התשובה שלו בסתר, ואז מחליטים מי צדק.</p>`) + mainBtn('שאלה ראשונה', A('next'));
     const ids = coupleIds();
-    if (g.ph === 'ans') return csc(g) + card(`<span class="who">כל אחד כותב בסתר</span><div class="q">${esc(g.q)}</div>${textAsk(g, 'מה את/ה זוכר/ת?', nm(other(myId())))}`);
-    return csc(g) + card(`<div class="q">${esc(g.q)}</div><div class="reveal">${ids.map(id => `<div><small>${nm(id)}</small><b>${esc(g.sec[id])}</b></div>`).join('')}</div><p class="hint" style="margin-top:12px">מי צדק?</p>`) +
+    if (g.ph === 'ans') return csc(g) + card(`<span class="who">כל אחד כותב בסתר</span><div class="q">${esc(gx(g.q))}</div>${textAsk(g, gx('מה {אתה זוכר|את זוכרת}?', pgen(myId())), nm(other(myId())))}`);
+    return csc(g) + card(`<div class="q">${esc(gx(g.q))}</div><div class="reveal">${ids.map(id => `<div><small>${nm(id)}</small><b>${esc(g.sec[id])}</b></div>`).join('')}</div><p class="hint" style="margin-top:12px">מי צדק?</p>`) +
       `<div class="two">${ids.map((id, i) => `<button class="btn pink" onclick="${A('who', i)}">${nm(id)}</button>`).join('')}</div>
       <div class="two"><button class="btn ok" onclick="${A('who', 2)}">שנינו</button><button class="btn ghost" onclick="${A('who', -1)}">אף אחד</button></div>`;
   },
@@ -594,16 +602,16 @@ RG.spicy = {
       <p class="hint" style="text-align:center">אפשר לעלות רק עד הרמה שהשני בחר. מילת ביטחון: ${esc(g.safe)}</p>`;
     if (g.ph === 'card') {
       const who = g.kind === 'c' ? 'שניכם' : nm(ids[g.t]);
-      return head(HEAT[g.lvl]) + `<div class="card s"><span class="tag k${g.kind}">${KIND[g.kind]} · ${who}</span><div class="q">${esc(g.q)}</div>${timerEl(g, 10)}</div>
+      return head(HEAT[g.lvl]) + `<div class="card s"><span class="tag k${g.kind}">${KIND[g.kind]} · ${who}</span><div class="q">${esc(g.kind === 'c' ? gx(g.q) : rgc(g.q, ids[g.t]))}</div>${timerEl(g, 10)}</div>
         ${g.kind === 'c' && !g.end ? ghostBtn('טיימר דקה', A('timer')) : ''}
         <div class="two"><button class="btn ghost" onclick="${A('next', 0)}">דילוג</button><button class="btn" onclick="${A('next', 1)}">עשינו</button></div>`;
     }
     if (g.ph === 'fx') {
       const mine = g.sec[myId()];
-      return head(HEAT[g.lvl]) + card(`<span class="tag kf">התאמת פנטזיות</span><div class="q">${esc(g.q)}</div><p class="hint">בא לך לנסות את זה איתי? עונים בסתר. אם אין התאמה, לא נגלה מי אמר לא.</p>
+      return head(HEAT[g.lvl]) + card(`<span class="tag kf">התאמת פנטזיות</span><div class="q">${esc(rgc(g.q, myId()))}</div><p class="hint">בא לך לנסות את זה איתי? עונים בסתר. אם אין התאמה, לא נגלה מי אמר לא.</p>
         ${mine == null ? `<div class="two"><button class="btn ghost" onclick="${A('fx', 0)}">לא בשבילי</button><button class="btn" onclick="${A('fx', 1)}">כן</button></div>` : '<p class="me-res">✓ ענית. מחכים לתשובה השנייה</p>'}`);
     }
-    if (g.ph === 'fxr') return head(HEAT[g.lvl]) + `<div class="card s match${g.match ? ' yes' : ''}">${g.match ? `<span class="tag kf">יש התאמה</span><div class="q">${esc(g.q)}</div><p class="hint">שניכם אמרתם כן. מתי מתכננים?</p>` : `<div class="q">לא הפעם</div><p class="hint">אין התאמה בפנטזיה הזאת. ממשיכים הלאה, בלי שאלות.</p>`}</div>` + mainBtn('לקלף הבא', A('next', 0));
+    if (g.ph === 'fxr') return head(HEAT[g.lvl]) + `<div class="card s match${g.match ? ' yes' : ''}">${g.match ? `<span class="tag kf">יש התאמה</span><div class="q">${esc(gx(g.q))}</div><p class="hint">שניכם אמרתם כן. מתי מתכננים?</p>` : `<div class="q">לא הפעם</div><p class="hint">אין התאמה בפנטזיה הזאת. ממשיכים הלאה, בלי שאלות.</p>`}</div>` + mainBtn('לקלף הבא', A('next', 0));
   },
   act(g, a, d, x) {
     const ids = coupleIds();
@@ -776,7 +784,7 @@ function roomHostSetup() {
   <p>בוחרים כל משחק מכל המסלולים. כל אחד רואה בטלפון שלו את מה שהוא צריך ועונה <b>בסוד</b>: הצבעות, תשובות, התפקיד במרגל או המילה בפנטומימה.</p>
   <p class="hint">רק מי שפותח את החדר משלם. החברים משחקים בחינם.</p></div>
   ${roomTestNote()}
-  <form onsubmit="roomCreate(event)"><input id="rn" class="inp" placeholder="השם שלך" maxlength="16" autocomplete="off" value="${esc(name)}" style="margin-top:14px">
+  <form onsubmit="roomCreate(event)"><input id="rn" class="inp" placeholder="השם שלך" maxlength="16" autocomplete="off" value="${esc(name)}" style="margin-top:14px">${roomGSel()}
   <button class="btn" ${flowStyle}>לפתוח חדר</button></form>`);
 }
 function roomCreate(e) {
@@ -784,8 +792,8 @@ function roomCreate(e) {
   const name = $('#rn').value.trim(); if (!name) return shake($('#rn'));
   LS.set('roomName', name);
   const code = String(Math.floor(100000 + Math.random() * 900000));
-  const me = { id: 'h' + rid(), name, host: true };
-  roomHostStart(code, me, { host: me.id, ph: 'open', players: [{ id: me.id, name }], game: null, g: null });
+  const g = LS.get('myG', null), me = { id: 'h' + rid(), name, g, host: true };
+  roomHostStart(code, me, { host: me.id, ph: 'open', players: [{ id: me.id, name, g }], game: null, g: null });
 }
 async function roomHostStart(code, me, s) {
   R = { role: 'host', code, me, s, online: [me.id], ui: {}, skew: 0 };
@@ -810,9 +818,9 @@ function roomHostMsg(m) {
   if (!R || R.role !== 'host' || !m || !m.id) return;
   const s = R.s;
   if (m.t === 'hello' && m.name) {
-    const name = String(m.name).slice(0, 16), p = s.players.find(x => x.id === m.id);
-    if (p) p.name = name;
-    else if (s.players.length < 15) { s.players.push({ id: m.id, name }); beep(880, .08); }
+    const name = String(m.name).slice(0, 16), g = m.g === 'm' || m.g === 'f' ? m.g : null, p = s.players.find(x => x.id === m.id);
+    if (p) { p.name = name; p.g = g; }
+    else if (s.players.length < 15) { s.players.push({ id: m.id, name, g }); beep(880, .08); }
     else return R.conn.send({ t: 'full', id: m.id });
     if (!R.online.includes(m.id)) R.online = R.online.concat(m.id);
     roomPush(); roomRender(); return;
@@ -838,7 +846,7 @@ function roomJoinScreen(code, err) {
   ${err ? `<p class="note warn">${err}</p>` : ''}
   <form onsubmit="roomJoin(event)">
   <input id="rc" class="inp code-inp" inputmode="numeric" pattern="[0-9 ]*" maxlength="7" placeholder="קוד החדר (6 ספרות)" autocomplete="off" dir="ltr" value="${code ? fmtCode(code) : ''}" style="margin-top:14px">
-  <input id="rn" class="inp" placeholder="השם שלך" maxlength="16" autocomplete="off" value="${esc(name)}" style="margin-top:10px">
+  <input id="rn" class="inp" placeholder="השם שלך" maxlength="16" autocomplete="off" value="${esc(name)}" style="margin-top:10px">${roomGSel()}
   <button class="btn" ${flowStyle}>להיכנס לחדר</button></form>`);
   const f = code ? $('#rn') : $('#rc'); if (f && !f.value) f.focus();
 }
@@ -850,14 +858,14 @@ function roomJoin(e) {
   LS.set('roomName', name);
   let saved = null; try { saved = JSON.parse(sessionStorage.getItem('ye_room_join') || 'null'); } catch (x) {}
   const id = saved && saved.code === code ? saved.id : 'p' + rid();
-  roomPlayerStart(code, { id, name });
+  roomPlayerStart(code, { id, name, g: LS.get('myG', null) });
 }
 async function roomPlayerStart(code, me) {
-  try { sessionStorage.setItem('ye_room_join', JSON.stringify({ code, id: me.id, name: me.name })); } catch (x) {}
+  try { sessionStorage.setItem('ye_room_join', JSON.stringify({ code, id: me.id, name: me.name, g: me.g })); } catch (x) {}
   R = { role: 'player', code, me, s: null, online: [], ui: {}, skew: 0 };
   history.replaceState(null, '', '/r/' + code);
   roomWait('מתחברים לחדר...');
-  const hello = () => R && R.conn && R.conn.send({ t: 'hello', id: me.id, name: me.name });
+  const hello = () => R && R.conn && R.conn.send({ t: 'hello', id: me.id, name: me.name, g: me.g });
   try {
     R.conn = await rtOpen(code, me, roomPlayerMsg, ids => { if (R) R.online = ids; }, hello);
   } catch (err) { R = null; return roomJoinScreen(code, 'לא הצלחנו להתחבר. בדקו את האינטרנט ונסו שוב.'); }
@@ -879,7 +887,7 @@ function roomPlayerMsg(m) {
   if ((m.t === 'kick' || m.t === 'full') && m.id === R.me.id) return roomClosed(m.t === 'full' ? 'החדר מלא (15 משתתפים)' : 'המארגן הוציא אותך מהחדר');
   if (m.t !== 'state' || !m.s) return;
   const prev = R.s; R.s = m.s; R.skew = Date.now() - (m.s.now || Date.now());
-  if (m.s.ph !== 'closed' && !m.s.players.some(p => p.id === R.me.id)) { R.conn.send({ t: 'hello', id: R.me.id, name: R.me.name }); return; }
+  if (m.s.ph !== 'closed' && !m.s.players.some(p => p.id === R.me.id)) { R.conn.send({ t: 'hello', id: R.me.id, name: R.me.name, g: R.me.g }); return; }
   if (!prev || prev.game !== m.s.game) R.ui = {};
   const pg = prev && prev.g, g = m.s.g;
   if (g && pg && g.ph !== pg.ph) buzz(40);
@@ -898,7 +906,7 @@ function roomPlayerMsg(m) {
   }
   if (pm || q.has('room')) {
     let j = null; try { j = JSON.parse(sessionStorage.getItem('ye_room_join') || 'null'); } catch (e) {}
-    if (j && j.code === code) return roomPlayerStart(code, { id: j.id, name: j.name });
+    if (j && j.code === code) return roomPlayerStart(code, { id: j.id, name: j.name, g: j.g || null });
     return roomJoinScreen(code.length === 6 ? code : '');
   }
   home();
