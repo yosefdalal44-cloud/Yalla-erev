@@ -716,13 +716,12 @@ const FV = {
   m: { title: 'זורם או לא זורם', yes: 'זורם', no: 'לא זורם', yesP: 'זורמים', noP: 'לא זורמים', crown: 'מלך הזרימה', list: () => C.flowM, who: 'לבנים' }
 };
 const flPlayers = () => S.flowPl;
-const flDuo = () => flPlayers().length === 2;
 S.flowPl = LS.get('flowPl', []);
 function flowSetup() {
   S.mode = 'flow';
   const n = S.flowPl.length;
   render(`${barHome('זורמת או לא זורמת?')}
-  <p class="note">מי משחק? 2 עד 15 משתתפים. בזוג מנחשים מה השני יענה, בקבוצה מנחשים מה הרוב יענה.</p>
+  <p class="note">מי משחק? 2 עד 15 משתתפים. מעבירים את הטלפון מיד ליד.</p>
   <form class="row" onsubmit="flAdd(event)"><input id="pn" class="inp" placeholder="שם משתתף" maxlength="16" autocomplete="off" ${n >= 15 ? 'disabled' : ''}><button class="icon" style="width:56px;height:56px;background:var(--flow);color:#fff;font-size:28px" aria-label="הוספה">+</button></form>
   <div class="chips">${S.flowPl.map((p, i) => `<span class="chip">${esc(p)}<button onclick="S.flowPl.splice(${i},1);LS.set('flowPl',S.flowPl);flowSetup()" aria-label="הסרת ${esc(p)}">×</button></span>`).join('') || '<span class="note">עוד אין משתתפים</span>'}</div>
   <p class="note">${n}/15 משתתפים${n < 2 ? ` · צריך עוד ${2 - n}` : ''}</p>
@@ -734,50 +733,23 @@ function flAdd(e) {
   if (S.flowPl.length >= 15) return;
   S.flowPl.push(v); LS.set('flowPl', S.flowPl); flowSetup(); const i = $('#pn'); if (i) i.focus();
 }
-function flow() { G = { v: null, i: 0, pts: {}, rounds: 0 }; flChoose(); }
+function flow() { G = { v: null, i: 0 }; flChoose(); }
 function flChoose() {
   render(`${bar('זורמת או לא?')}<div class="card f"><span class="who">איך משחקים</span>
-  <p>מקריאים קלף כמו "הוא מושלם, אבל מתקשר לאמא שלו 4 פעמים ביום". ${flDuo() ? 'מי שמקריא מנחש בסתר מה השני יענה.' : 'מי שמקריא מנחש בסתר מה הרוב יענה.'} אחר כך כולם עונים בקול, והניחוש הנכון שווה נקודה.</p>
-  <p class="hint">${flDuo() ? 'אם עניתם שונה, כל אחד מסביר למה 😄' : 'מי שבמיעוט צריך להסביר את עצמו 😄'}</p></div>
+  <p>מי שמחזיק את הטלפון מקריא קלף כמו "הוא מושלם, אבל מתקשר לאמא שלו 4 פעמים ביום". כל אחד בתורו אומר אם הוא זורם או לא, ולמה. ואז מעבירים את הטלפון הלאה.</p>
+  <p class="hint">בלי נקודות ובלי מנצחים. רק צחוקים.</p></div>
   <div class="two"><button class="btn pink" onclick="G.v='w';flTurn()">${FV.w.title}<br><small style="font-weight:500">${FV.w.who}</small></button><button class="btn" style="background:var(--blue);box-shadow:0 6px 0 #1d5bb0" onclick="G.v='m';flTurn()">${FV.m.title}<br><small style="font-weight:500">${FV.m.who}</small></button></div>`);
 }
 function flReader() { const p = flPlayers(); return p[G.i % p.length]; }
-function flOther() { const p = flPlayers(); return p[(G.i + 1) % p.length]; }
 function flTurn() {
   gate('flow', 'card', () => {
-    const v = FV[G.v]; G.q = draw('flow' + G.v, v.list()); G.guess = null;
-    render(`${bar(v.title)}${playerBoard()}
+    const v = FV[G.v], p = flPlayers(); G.q = draw('flow' + G.v, v.list());
+    render(`${bar(v.title)}
     <div class="card f"><span class="who">${esc(flReader())} מקריא/ה בקול</span><div class="q">${esc(G.q)}</div>
-    <p class="hint">${esc(flReader())}, בלי שאף אחד יראה: ${flDuo() ? `מה ${esc(flOther())} יענה?` : 'מה הרוב יענה?'}</p></div>
-    <div class="two"><button class="btn ok" onclick="flGuess(1)">${flDuo() ? v.yes : 'רוב ' + v.yesP}</button><button class="btn no" onclick="flGuess(0)">${flDuo() ? v.no : 'רוב ' + v.noP}</button></div>
+    <p class="hint">כל אחד בתורו: ${v.yes} או ${v.no}? ולמה?</p></div>
+    <button class="btn" style="background:var(--flow);box-shadow:0 6px 0 var(--flow-d)" onclick="G.i++;flTurn()">להעביר ל${esc(p[(G.i + 1) % p.length])}</button>
     <button class="btn ghost" onclick="flTurn()">קלף אחר</button>`);
   });
-}
-function flGuess(g) { G.guess = g; flResult(); }
-function flResult() {
-  const v = FV[G.v];
-  render(`${bar(v.title)}<div class="card f"><div class="q">${esc(G.q)}</div><span class="who">הניחוש נשמר בסוד</span><p class="hint">${flDuo() ? `${esc(flOther())}, ${v.yes} או ${v.no}? עונים בקול` : `עכשיו כל אחד אומר בקול: ${v.yes} או ${v.no}? מה ענה הרוב?`}</p></div>
-  <div class="two"><button class="btn ok" onclick="flScore(1)">${flDuo() ? v.yes : 'רוב ' + v.yesP}</button><button class="btn no" onclick="flScore(0)">${flDuo() ? v.no : 'רוב ' + v.noP}</button></div>
-  ${flDuo() ? '' : '<button class="btn ghost" onclick="flScore(-1)">תיקו</button>'}`);
-}
-function flScore(r) {
-  const p = flReader(), ok = r === G.guess; G.rounds++;
-  if (ok) { G.pts[p] = (G.pts[p] || 0) + 1; beep(990, .12); setTimeout(() => beep(1320, .15), 120); } else beep(300, .2);
-  const v = FV[G.v];
-  render(`${bar(v.title)}${playerBoard()}
-  <div class="card f"><div class="q">${r === -1 ? 'תיקו!' : ok ? `${esc(p)} צדק/ה! +1` : `${esc(p)} פספס/ה`}</div>
-  <p class="hint">${r === -1 ? 'אין נקודה הפעם. כל צד נותן משפט אחד להגנתו.' : flDuo() ? 'עניתם שונה? כל אחד מסביר למה.' : 'עכשיו מי שבמיעוט מסביר/ה את עצמו 😄'}</p></div>
-  <button class="btn" onclick="G.i++;flTurn()">התור של ${esc(flPlayers()[(G.i + 1) % flPlayers().length])}</button>
-  ${G.rounds >= 3 ? `<button class="btn ghost" onclick="flEnd()">סיום והכתרה</button>` : ''}`);
-}
-function flEnd() {
-  const v = FV[G.v], all = flPlayers().map(n => [n, G.pts[n] || 0]).sort((a, b) => b[1] - a[1]);
-  const top = all[0][1], kings = all.filter(x => x[1] === top && top > 0).map(x => x[0]);
-  beep(880, .15); setTimeout(() => beep(1175, .15), 160); setTimeout(() => beep(1568, .35), 320);
-  render(`${bar(v.title)}<div class="card f"><span class="who">👑 ${v.crown}</span>
-  <div class="q huge">${kings.length ? kings.map(esc).join(' ו') : 'אין עדיין'}</div>
-  <ul class="list">${all.map(([n, s]) => `<li><span>${esc(n)}</span><span>${s}</span></li>`).join('')}</ul></div>
-  <button class="btn gold" onclick="flow()">משחק חדש</button>`);
 }
 
 home();
