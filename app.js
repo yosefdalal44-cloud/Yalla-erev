@@ -769,7 +769,7 @@ function flVote() {
 }
 function flPass(k) {
   const p = flPlayers();
-  if (k >= p.length) return flReveal();
+  if (k >= p.length) return flReady();
   pass(p[k], FV[G.v].title, () => flSecret(k));
 }
 function flSecret(k) {
@@ -777,6 +777,12 @@ function flSecret(k) {
   render(`${bar(v.title)}<div class="card f"><span class="who">${esc(n)} מצביע/ה בסתר</span><div class="q">${esc(G.q)}</div></div>
   <div class="two"><button class="btn ok" onclick="flCast(${k},1)">${v.yes}</button><button class="btn no" onclick="flCast(${k},0)">${v.no}</button></div>
   <p class="hint" style="text-align:center">${k + 1} מתוך ${flPlayers().length}</p>`);
+}
+function flReady() {
+  const v = FV[G.v];
+  render(`${bar(v.title)}<div class="card f"><span class="who">כולם הצביעו 🤫</span><div class="q">${esc(G.q)}</div>
+  <p class="hint">שימו את הטלפון באמצע, שכולם יראו, ולחצו על חשיפה.</p></div>
+  <button class="btn gold" style="min-height:80px;font-size:26px" onclick="flReveal()">חשיפה!</button>`);
 }
 function flCast(k, val) { G.votes[flPlayers()[k]] = val; buzz(30); flPass(k + 1); }
 function flReveal() {
