@@ -91,7 +91,7 @@ function paywall(cont) {
       <li>בלי מנוי ובלי חיוב חוזר</li>
     </ul>
     <button class="btn ${c ? 'pink' : ''}" ${fl ? 'style="background:var(--flow);box-shadow:0 6px 0 var(--flow-d)"' : ''} onclick="pay()">לפתוח את הערב ב־${PRICE[S.mode]} ₪</button>
-    <button class="btn ghost" onclick="${sp ? 'closeModal()' : fl ? 'go(home)' : 'go(menu)'}">אולי אחר כך</button>
+    <button class="btn ghost" onclick="${sp ? 'closeModal()' : fl ? (typeof R !== 'undefined' && R ? 'closeModal();roomHostRender()' : 'go(home)') : 'go(menu)'}">אולי אחר כך</button>
     <p class="demo">אב טיפוס: זה מסך לדוגמה, אין חיוב אמיתי.</p>
   </div>`;
   m.hidden = false;
@@ -125,6 +125,7 @@ function home() {
     <li><i>2</i>מנסים כל משחק בחינם</li>
     <li><i>3</i>אוהבים? מארגן אחד פותח את כל הערב</li>
   </ol>
+  <button class="join-link" onclick="go(()=>roomJoinScreen(''))">קיבלתם קוד חדר מחברים? <b>להצטרפות</b></button>
   <p class="foot">גרסת אב טיפוס · <button onclick="resetDemo()">איפוס ניסיון חינם</button></p>`);
 }
 
@@ -725,7 +726,8 @@ function flowSetup() {
   <form class="row" onsubmit="flAdd(event)"><input id="pn" class="inp" placeholder="שם משתתף" maxlength="16" autocomplete="off" ${n >= 15 ? 'disabled' : ''}><button class="icon" style="width:56px;height:56px;background:var(--flow);color:#fff;font-size:28px" aria-label="הוספה">+</button></form>
   <div class="chips">${S.flowPl.map((p, i) => `<span class="chip">${esc(p)}<button onclick="S.flowPl.splice(${i},1);LS.set('flowPl',S.flowPl);flowSetup()" aria-label="הסרת ${esc(p)}">×</button></span>`).join('') || '<span class="note">עוד אין משתתפים</span>'}</div>
   <p class="note">${n}/15 משתתפים${n < 2 ? ` · צריך עוד ${2 - n}` : ''}</p>
-  <button class="btn" style="background:var(--flow);box-shadow:0 6px 0 var(--flow-d)" ${n < 2 ? 'disabled' : ''} onclick="G={};go(flow)">יאללה, משחקים</button>`);
+  <button class="btn" style="background:var(--flow);box-shadow:0 6px 0 var(--flow-d)" ${n < 2 ? 'disabled' : ''} onclick="G={};go(flow)">יאללה, משחקים</button>
+  <button class="btn ghost room-entry" onclick="go(roomHostSetup)">📱 כל אחד מהטלפון שלו<small>פותחים חדר, החברים סורקים ברקוד ומצביעים בסוד</small></button>`);
 }
 function flAdd(e) {
   e.preventDefault(); const v = $('#pn').value.trim();
@@ -783,4 +785,4 @@ function flReveal() {
   <button class="btn" style="background:var(--flow);box-shadow:0 6px 0 var(--flow-d)" onclick="G.i++;flTurn()">להעביר ל${esc(p[(G.i + 1) % p.length])}</button>`);
 }
 
-home();
+// ההפעלה נמצאת בסוף room.js (כדי לתמוך בכניסה ישירה לחדר מקישור)
