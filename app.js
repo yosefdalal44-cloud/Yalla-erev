@@ -737,7 +737,7 @@ function flAdd(e) {
 function flow() { G = { v: null, i: 0, pts: {}, rounds: 0 }; flChoose(); }
 function flChoose() {
   render(`${bar('זורמת או לא?')}<div class="card f"><span class="who">איך משחקים</span>
-  <p>מקריאים קלף כמו "הוא מושלם, אבל מתקשר לאמא שלו 4 פעמים ביום". ${flDuo() ? 'מי שמקריא מנחש בסתר מה השני יענה.' : 'מי שמקריא מנחש בסתר מה הרוב יענה.'} אחר כך כולם עונים ביחד באגודל, והניחוש הנכון שווה נקודה.</p>
+  <p>מקריאים קלף כמו "הוא מושלם, אבל מתקשר לאמא שלו 4 פעמים ביום". ${flDuo() ? 'מי שמקריא מנחש בסתר מה השני יענה.' : 'מי שמקריא מנחש בסתר מה הרוב יענה.'} אחר כך כולם עונים בקול, והניחוש הנכון שווה נקודה.</p>
   <p class="hint">${flDuo() ? 'אם עניתם שונה, כל אחד מסביר למה 😄' : 'מי שבמיעוט צריך להסביר את עצמו 😄'}</p></div>
   <div class="two"><button class="btn pink" onclick="G.v='w';flTurn()">${FV.w.title}<br><small style="font-weight:500">${FV.w.who}</small></button><button class="btn" style="background:var(--blue);box-shadow:0 6px 0 #1d5bb0" onclick="G.v='m';flTurn()">${FV.m.title}<br><small style="font-weight:500">${FV.m.who}</small></button></div>`);
 }
@@ -753,21 +753,10 @@ function flTurn() {
     <button class="btn ghost" onclick="flTurn()">קלף אחר</button>`);
   });
 }
-function flGuess(g) {
-  G.guess = g; const v = FV[G.v];
-  render(`${bar(v.title)}<div class="card f"><span class="who">הניחוש נשמר בסוד</span><div class="q">${esc(G.q)}</div>
-  <div id="cd"><p class="hint">${flDuo() ? `${esc(flOther())} עונה` : 'כולם עונים'} בבת אחת: אגודל למעלה = ${v.yes}, אגודל למטה = ${v.no}</p></div></div>
-  <button class="btn gold" id="cb" onclick="flCount()">3, 2, 1...</button>`);
-}
-function flCount() {
-  const b = $('#cb'); if (b) b.disabled = true; let n = 3;
-  const show = () => { const el = $('#cd'); if (el) el.innerHTML = `<div class="big-n">${n > 0 ? n : 'אגודלים!'}</div>`; };
-  show(); beep(600, .1);
-  T = setInterval(() => { n--; show(); if (n > 0) beep(600, .1); else { beep(1000, .3); buzz(150); stopTimer(); setTimeout(flResult, 700); } }, 800);
-}
+function flGuess(g) { G.guess = g; flResult(); }
 function flResult() {
   const v = FV[G.v];
-  render(`${bar(v.title)}<div class="card f"><div class="q">${esc(G.q)}</div><p class="hint">${flDuo() ? `מה ${esc(flOther())} ענה?` : 'מה ענה הרוב?'}</p></div>
+  render(`${bar(v.title)}<div class="card f"><div class="q">${esc(G.q)}</div><span class="who">הניחוש נשמר בסוד</span><p class="hint">${flDuo() ? `${esc(flOther())}, ${v.yes} או ${v.no}? עונים בקול` : `עכשיו כל אחד אומר בקול: ${v.yes} או ${v.no}? מה ענה הרוב?`}</p></div>
   <div class="two"><button class="btn ok" onclick="flScore(1)">${flDuo() ? v.yes : 'רוב ' + v.yesP}</button><button class="btn no" onclick="flScore(0)">${flDuo() ? v.no : 'רוב ' + v.noP}</button></div>
   ${flDuo() ? '' : '<button class="btn ghost" onclick="flScore(-1)">תיקו</button>'}`);
 }
