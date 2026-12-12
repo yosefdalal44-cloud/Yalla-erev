@@ -91,7 +91,7 @@ function paywall(cont) {
       <li>בלי מנוי ובלי חיוב חוזר</li>
     </ul>
     <button class="btn ${c ? 'pink' : ''}" ${fl ? 'style="background:var(--flow);box-shadow:0 6px 0 var(--flow-d)"' : ''} onclick="pay()">לפתוח את הערב ב־${PRICE[S.mode]} ₪</button>
-    <button class="btn ghost" onclick="${sp ? 'closeModal()' : fl ? (typeof R !== 'undefined' && R ? 'closeModal();roomHostRender()' : 'go(home)') : 'go(menu)'}">אולי אחר כך</button>
+    <button class="btn ghost" onclick="${typeof R !== 'undefined' && R ? 'closeModal();roomRender()' : sp ? 'closeModal()' : fl ? 'go(home)' : 'go(menu)'}">אולי אחר כך</button>
     <p class="demo">אב טיפוס: זה מסך לדוגמה, אין חיוב אמיתי.</p>
   </div>`;
   m.hidden = false;
@@ -125,7 +125,8 @@ function home() {
     <li><i>2</i>מנסים כל משחק בחינם</li>
     <li><i>3</i>אוהבים? מארגן אחד פותח את כל הערב</li>
   </ol>
-  <button class="join-link" onclick="go(()=>roomJoinScreen(''))">קיבלתם קוד חדר מחברים? <b>להצטרפות</b></button>
+  <div class="room-home"><button class="room-open" onclick="go(roomHostSetup)"><span>📱</span><span><b>כל אחד מהטלפון שלו</b><small>פותחים חדר, החברים סורקים ברקוד ומשחקים מהטלפון. כל המשחקים</small></span></button>
+  <button class="join-link" onclick="go(()=>roomJoinScreen(''))">קיבלתם קוד חדר מחברים? <b>להצטרפות</b></button></div>
   <p class="foot">גרסת אב טיפוס · <button onclick="resetDemo()">איפוס ניסיון חינם</button></p>`);
 }
 
