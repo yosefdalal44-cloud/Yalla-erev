@@ -224,3 +224,8 @@ textarea.inp{resize:vertical;font:inherit;line-height:1.5}
 .mode.f .ic{background:var(--flow)}
 .card.f{border-top:10px solid var(--flow)}
 .ticket.f{background:var(--flow)}
+.votes li{align-items:center}
+.vb{display:flex;gap:6px}
+.vb button{min-height:40px;padding:6px 12px;border-radius:12px;border:2px solid var(--line);background:var(--paper);font-weight:700;font-size:14px}
+.vb button.on.y{background:var(--ok);border-color:var(--ok);color:#fff}
+.vb button.on.n{background:var(--no);border-color:var(--no);color:#fff}

@@ -733,23 +733,54 @@ function flAdd(e) {
   if (S.flowPl.length >= 15) return;
   S.flowPl.push(v); LS.set('flowPl', S.flowPl); flowSetup(); const i = $('#pn'); if (i) i.focus();
 }
-function flow() { G = { v: null, i: 0 }; flChoose(); }
+function flow() { G = { v: null, i: 0, sc: LS.get('flowSc', false), pts: {}, votes: {} }; flChoose(); }
 function flChoose() {
   render(`${bar('זורמת או לא?')}<div class="card f"><span class="who">איך משחקים</span>
   <p>מי שמחזיק את הטלפון מקריא קלף כמו "הוא מושלם, אבל מתקשר לאמא שלו 4 פעמים ביום". כל אחד בתורו אומר אם הוא זורם או לא, ולמה. ואז מעבירים את הטלפון הלאה.</p>
-  <p class="hint">בלי נקודות ובלי מנצחים. רק צחוקים.</p></div>
+  <p class="hint">${G.sc ? 'עם הצבעה: כל אחד מסמן זורם או לא, ומי שעונה כמו הרוב מקבל נקודה.' : 'בלי נקודות ובלי מנצחים. רק צחוקים.'}</p></div>
+  <label class="tg"><input type="checkbox" ${G.sc ? 'checked' : ''} onchange="G.sc=this.checked;LS.set('flowSc',G.sc);flChoose()"><span><b>עם הצבעה ונקודות</b><small>${flPlayers().length === 2 ? 'אם שניכם עניתם אותו דבר, כל אחד מקבל נקודה' : 'מי שעונה כמו הרוב מקבל נקודה'}</small></span></label>
   <div class="two"><button class="btn pink" onclick="G.v='w';flTurn()">${FV.w.title}<br><small style="font-weight:500">${FV.w.who}</small></button><button class="btn" style="background:var(--blue);box-shadow:0 6px 0 #1d5bb0" onclick="G.v='m';flTurn()">${FV.m.title}<br><small style="font-weight:500">${FV.m.who}</small></button></div>`);
 }
 function flReader() { const p = flPlayers(); return p[G.i % p.length]; }
 function flTurn() {
   gate('flow', 'card', () => {
-    const v = FV[G.v], p = flPlayers(); G.q = draw('flow' + G.v, v.list());
+    const v = FV[G.v], p = flPlayers(); G.q = draw('flow' + G.v, v.list()); G.votes = {};
+    if (G.sc) return flVote();
     render(`${bar(v.title)}
     <div class="card f"><span class="who">${esc(flReader())} מקריא/ה בקול</span><div class="q">${esc(G.q)}</div>
     <p class="hint">כל אחד בתורו: ${v.yes} או ${v.no}? ולמה?</p></div>
     <button class="btn" style="background:var(--flow);box-shadow:0 6px 0 var(--flow-d)" onclick="G.i++;flTurn()">להעביר ל${esc(p[(G.i + 1) % p.length])}</button>
     <button class="btn ghost" onclick="flTurn()">קלף אחר</button>`);
   });
+}
+
+
+function flBoard() {
+  const all = flPlayers().map(n => [n, G.pts[n] || 0]).sort((a, b) => b[1] - a[1]);
+  return `<div class="scores">${all.map(([n, x], i) => `<span class="sc">${i === 0 && x > 0 ? '👑 ' : ''}${esc(n)}<em>${x}</em></span>`).join('')}</div>`;
+}
+function flVote() {
+  const v = FV[G.v], p = flPlayers(), done = p.every(n => G.votes[n] != null);
+  render(`${bar(v.title)}${flBoard()}
+  <div class="card f"><span class="who">${esc(flReader())} מקריא/ה בקול</span><div class="q">${esc(G.q)}</div>
+  <p class="hint">כל אחד מסמן את התשובה שלו</p>
+  <ul class="list votes">${p.map((n, i) => `<li><span>${esc(n)}</span><span class="vb"><button class="${G.votes[n] === 1 ? 'on y' : ''}" onclick="G.votes[flPlayers()[${i}]]=1;flVote()">${v.yes}</button><button class="${G.votes[n] === 0 ? 'on n' : ''}" onclick="G.votes[flPlayers()[${i}]]=0;flVote()">${v.no}</button></span></li>`).join('')}</ul></div>
+  <button class="btn" style="background:var(--flow);box-shadow:0 6px 0 var(--flow-d)" ${done ? '' : 'disabled'} onclick="flReveal()">לחשוף</button>
+  <button class="btn ghost" onclick="flTurn()">קלף אחר</button>`);
+}
+function flReveal() {
+  const v = FV[G.v], p = flPlayers();
+  const yes = p.filter(n => G.votes[n] === 1), no = p.filter(n => G.votes[n] === 0);
+  const maj = yes.length > no.length ? 1 : no.length > yes.length ? 0 : null;
+  const win = maj == null ? [] : (maj ? yes : no);
+  win.forEach(n => G.pts[n] = (G.pts[n] || 0) + 1);
+  if (win.length) { beep(990, .12); setTimeout(() => beep(1320, .15), 120); }
+  const head = p.length === 2 ? (maj == null ? 'לא מתואמים!' : 'יש התאמה! +1 לשניכם') : maj == null ? 'תיקו! אין נקודות' : `הרוב ${maj ? v.yesP : v.noP}`;
+  render(`${bar(v.title)}${flBoard()}
+  <div class="card f"><div class="q">${head}</div>
+  <div class="reveal"><div><small>${v.yes} (${yes.length})</small><b>${yes.map(esc).join(', ') || '-'}</b></div><div><small>${v.no} (${no.length})</small><b>${no.map(esc).join(', ') || '-'}</b></div></div>
+  <p class="hint" style="margin-top:12px">${maj == null ? 'כל צד נותן משפט אחד להגנתו.' : p.length === 2 ? 'אותה תשובה. ספרו למה.' : 'מי שבמיעוט מסביר/ה למה 😄'}</p></div>
+  <button class="btn" style="background:var(--flow);box-shadow:0 6px 0 var(--flow-d)" onclick="G.i++;flTurn()">להעביר ל${esc(p[(G.i + 1) % p.length])}</button>`);
 }
 
 home();
