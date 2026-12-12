@@ -215,8 +215,8 @@ function playerBoard() {
 }
 function pass(name, title, cont) {
   G._pass = cont;
-  render(`${bar(title)}<div class="card ${S.mode === 'couples' ? 'c' : S.mode === 'spicy' ? 's' : 'g'}"><p class="hint">מעבירים את הטלפון ל־</p><div class="q huge">${esc(name)}</div><p class="hint">ורק ${esc(name)} מסתכל/ת על המסך</p></div>
-  <button class="btn" onclick="G._pass()">זה אני, להמשיך</button>`);
+  render(`${bar(title)}<div class="card ${S.mode === 'couples' ? 'c' : S.mode === 'spicy' ? 's' : S.mode === 'flow' ? 'f' : 'g'}"><p class="hint">מעבירים את הטלפון ל־</p><div class="q huge">${esc(name)}</div><p class="hint">ורק ${esc(name)} מסתכל/ת על המסך</p></div>
+  <button class="btn" ${S.mode === 'flow' ? 'style="background:var(--flow);box-shadow:0 6px 0 var(--flow-d)"' : ''} onclick="G._pass()">זה אני, להמשיך</button>`);
 }
 
 /* ================= זוגות ================= */
@@ -760,14 +760,25 @@ function flBoard() {
   return `<div class="scores">${all.map(([n, x], i) => `<span class="sc">${i === 0 && x > 0 ? '👑 ' : ''}${esc(n)}<em>${x}</em></span>`).join('')}</div>`;
 }
 function flVote() {
-  const v = FV[G.v], p = flPlayers(), done = p.every(n => G.votes[n] != null);
+  const v = FV[G.v], p = flPlayers();
   render(`${bar(v.title)}${flBoard()}
   <div class="card f"><span class="who">${esc(flReader())} מקריא/ה בקול</span><div class="q">${esc(G.q)}</div>
-  <p class="hint">כל אחד מסמן את התשובה שלו</p>
-  <ul class="list votes">${p.map((n, i) => `<li><span>${esc(n)}</span><span class="vb"><button class="${G.votes[n] === 1 ? 'on y' : ''}" onclick="G.votes[flPlayers()[${i}]]=1;flVote()">${v.yes}</button><button class="${G.votes[n] === 0 ? 'on n' : ''}" onclick="G.votes[flPlayers()[${i}]]=0;flVote()">${v.no}</button></span></li>`).join('')}</ul></div>
-  <button class="btn" style="background:var(--flow);box-shadow:0 6px 0 var(--flow-d)" ${done ? '' : 'disabled'} onclick="flReveal()">לחשוף</button>
+  <p class="hint">עכשיו כל אחד מצביע בסתר: הטלפון עובר מיד ליד, ואף אחד לא רואה מה האחרים בחרו.</p></div>
+  <button class="btn" style="background:var(--flow);box-shadow:0 6px 0 var(--flow-d)" onclick="flPass(0)">מתחילים להצביע</button>
   <button class="btn ghost" onclick="flTurn()">קלף אחר</button>`);
 }
+function flPass(k) {
+  const p = flPlayers();
+  if (k >= p.length) return flReveal();
+  pass(p[k], FV[G.v].title, () => flSecret(k));
+}
+function flSecret(k) {
+  const v = FV[G.v], n = flPlayers()[k];
+  render(`${bar(v.title)}<div class="card f"><span class="who">${esc(n)} מצביע/ה בסתר</span><div class="q">${esc(G.q)}</div></div>
+  <div class="two"><button class="btn ok" onclick="flCast(${k},1)">${v.yes}</button><button class="btn no" onclick="flCast(${k},0)">${v.no}</button></div>
+  <p class="hint" style="text-align:center">${k + 1} מתוך ${flPlayers().length}</p>`);
+}
+function flCast(k, val) { G.votes[flPlayers()[k]] = val; buzz(30); flPass(k + 1); }
 function flReveal() {
   const v = FV[G.v], p = flPlayers();
   const yes = p.filter(n => G.votes[n] === 1), no = p.filter(n => G.votes[n] === 0);
