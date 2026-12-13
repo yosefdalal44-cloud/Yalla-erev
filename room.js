@@ -206,6 +206,7 @@ function wordView(g, cfg) {
   if (g.ph === 'ready') {
     const blitz = cfg.blitz && cfg.blitz(g);
     return coopBoard(g, target) + card(`${cfg.art ? waArt() : ''}${blitz ? '<span class="tag blitz">סיבוב בזק · ניקוד כפול</span>' : `<span class="who">התור של</span>`}<p class="hint">${cfg.roleT}</p><div class="q huge">${nm(t)}</div><p class="hint">${typeof cfg.how === 'function' ? cfg.how(g) : cfg.how}</p>`) +
+      (host && cfg.secOpts ? waSecOpts({ cur: g.sec || 60, f: k => A('sec', k) }) : '') +
       (mine || host ? mainBtn(mine ? 'מוכן/ה? יאללה' : `להתחיל בשביל ${nm(t)}`, A('start')) : waitLine(`מחכים ש${nm(t)} ילחץ/תלחץ "מוכן"`)) +
       (host ? `<div class="two">${ghostBtn('מישהו אחר', A('other'))}${cfg.setView ? ghostBtn('הגדרות', A('set')) : ''}</div>` : '');
   }
@@ -233,6 +234,7 @@ function wordAct(g, a, d, x, cfg) {
   if (a === 'set' && x.host) { g.end = 0; g.ph = 'set'; return; }
   if (g.ph === 'set') return cfg.setAct && cfg.setAct(g, a, d, x);
   if (a === 'other' && x.host && g.ph === 'ready') { roomPick(g); return; }
+  if (a === 'sec' && x.host && g.ph === 'ready' && cfg.secOpts) { g.sec = d; LS.set('waSec', d); return; }
   if (a === 'start' && g.ph === 'ready' && lead) return x.gate(cfg.id, 'round', () => {
     g.got = []; g.k = 0; g.w = cfg.word(g); g.ph = 'play'; startTimer(g, cfg.sec(g));
   });
@@ -263,7 +265,8 @@ function wordGameDef(id, n, d, cfg) {
   };
 }
 RG.whoami = wordGameDef('whoami', 'מי אני?', 'כולם רואים את השם חוץ ממי שמנחש', {
-  roleT: 'מנחש/ת', doing: 'מנחש/ת', how: 'כל השאר רואים את השם בטלפון שלהם ומתארים בלי להגיד אותו. 60 שניות.',
+  roleT: 'מנחש/ת', doing: 'מנחש/ת', how: g => `כל השאר רואים את השם בטלפון שלהם ומתארים בלי להגיד אותו. ${waSecLbl(g.sec || 60)} לסיבוב.`,
+  secOpts: 1, sec: g => g.sec || 60, init: g => { g.sec = LS.get('waSec', 60); },
   word: () => draw('whoami', C.whoAmI), art: 1,
   sees: (g, t) => t !== myId(), marks: (g, t, from) => from !== t,
   blind: () => 'את/ה מנחש/ת! תקשיב/י לחברים 👂'

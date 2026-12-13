@@ -412,7 +412,7 @@ function gtCard(t) {
 
 /* משחקי מילים עם טיימר: מי אני, תאר ונחש, פנטומימה */
 const WG = {
-  whoami: { title: 'מי אני?', list: () => C.whoAmI, sec: 60, role: 'מחזיק/ה את הטלפון על המצח, מסך כלפי חוץ', how: 'מי את/ה? כולם רואים ומתארים בלי להגיד את השם. ניחשת? לוחצים "נכון".' },
+  whoami: { title: 'מי אני?', list: () => C.whoAmI, sec: 60, role: 'מחזיק/ה את הטלפון על המצח, מסך כלפי חוץ', how: 'מי את/ה? כולם רואים ומתארים בלי להגיד את השם. ניחשת? לוחצים "נכון". זמן הסיבוב נבחר למטה.' },
   describe: { title: 'תאר ונחש', list: () => C.describe, sec: 60, role: 'מתאר/ת, וכל השאר מנחשים', how: 'אסור להגיד את המילה, חלק ממנה או תרגום שלה.' },
   charades: { title: 'פנטומימה', list: () => C.charades, sec: 60, role: 'מציג/ה בפנטומימה, וכל השאר מנחשים', how: 'בלי מילים ובלי קולות. רק תנועות!' }
 };
@@ -437,20 +437,25 @@ function waTag(w, id = 'wd') {
   return `<div class="wa-tag"><div class="wa-th"><b>שלום!</b><small>אני...</small></div><div class="wa-tb">${c ? `<span class="wa-cat">${c.ic} ${c.n}</span>` : ''}<div class="wa-w" id="${id}">${esc(w)}</div></div></div>`;
 }
 const isWa = () => G.id === 'whoami';
+const WA_SECS = [[60, 'דקה'], [90, 'דקה וחצי'], [120, '2 דקות'], [180, '3 דקות']];
+const waSecLbl = k => (WA_SECS.find(x => x[0] === k) || [0, k + ' שניות'])[1];
+const wgSec = () => isWa() ? LS.get('waSec', 60) : G.cfg.sec;
+const waSecOpts = on => `<h2 class="sec">כמה זמן לכל סיבוב?</h2><div class="opts wa-secs">${WA_SECS.map(([k, l]) => `<button class="${(on ? on.cur : wgSec()) === k ? 'on' : ''}" onclick="${on ? on.f(k) : `LS.set('waSec',${k});wgReady()`}">${l}</button>`).join('')}</div>`;
 function wgReady() {
   const c = G.cfg;
   render(`${bar(c.title)}${coopScores()}
   <div class="card g ${isWa() ? 'wa-ready' : ''}">${isWa() ? waArt() : ''}<span class="who">התור של</span><div class="q huge">${esc(wgPlayer())}</div><p>${c.role}</p><p class="hint">${c.how}</p></div>
-  <button class="btn gold" onclick="wgStart()">מוכנים? ${c.sec} שניות</button>
+  ${isWa() ? waSecOpts() : ''}
+  <button class="btn gold" onclick="wgStart()">מוכנים? ${isWa() ? waSecLbl(wgSec()) : c.sec + ' שניות'}</button>
   <button class="btn ghost" onclick="coopPick();wgReady()">מישהו אחר</button>`);
 }
 function wgStart() {
   gate(G.id, 'round', () => {
     G.got = []; G.word = draw(G.id, G.cfg.list());
-    render(`${bar(G.cfg.title)}<div class="meter"><i id="mt" style="width:100%"></i></div><div class="timer" id="tm">${G.cfg.sec}</div>
+    render(`${bar(G.cfg.title)}<div class="meter"><i id="mt" style="width:100%"></i></div><div class="timer" id="tm">${wgSec()}</div>
     <div class="card g ${isWa() ? 'wa-play' : ''}"><span class="who">${esc(wgPlayer())}</span>${isWa() ? `<div id="wbox">${waTag(G.word)}</div>` : `<div class="q huge" id="wd">${esc(G.word)}</div>`}</div>
     <div class="two"><button class="btn ghost" onclick="wgMark(0)">דלג</button><button class="btn ok" onclick="wgMark(1)">נכון!</button></div>`);
-    timer(G.cfg.sec, (l, s) => { const t = $('#tm'), m = $('#mt'); if (t) { t.textContent = l; t.className = 'timer' + (l <= 10 ? ' low' : ''); } if (m) m.style.width = (l / s * 100) + '%'; }, wgEnd);
+    timer(wgSec(), (l, s) => { const t = $('#tm'), m = $('#mt'); if (t) { t.textContent = l; t.className = 'timer' + (l <= 10 ? ' low' : ''); } if (m) m.style.width = (l / s * 100) + '%'; }, wgEnd);
   });
 }
 function wgMark(ok) {
