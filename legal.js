@@ -2,7 +2,7 @@
    כל הטקסט כאן. כדי לעדכן: משנים את הסעיפים ואת LEGAL_DATE.
    LEGAL_MAIL: כתובת המייל ליצירת קשר (מופיעה בסעיף האחרון של שני המסמכים). */
 const LEGAL_DATE = '13 בדצמבר 2026';
-const LEGAL_MAIL = '';
+const LEGAL_MAIL = 'yallaerev2026@gmail.com';
 const legalMail = () => LEGAL_MAIL
   ? `במייל <a href="mailto:${LEGAL_MAIL}" dir="ltr">${LEGAL_MAIL}</a>`
   : 'בכתובת המייל שתופיע כאן';
