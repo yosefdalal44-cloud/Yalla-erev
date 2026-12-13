@@ -1266,3 +1266,6 @@ body.cpx[data-cp=wheel]{--ca:#ff7aa2;--cb:#b2335c;--ct:#2b0a14}
 .wh-chip em{font-style:normal;font-size:12px;background:rgba(0,0,0,.28);border-radius:999px;padding:1px 8px}
 .wh-card .q{font-size:24px}
 @media (prefers-reduced-motion:reduce){.wh-disc.go{animation-duration:.01ms}.wh.spun{animation-delay:0s}.wh-glow{animation-delay:0s}}
+.wh-rule{display:grid;gap:2px;margin:0 0 8px;padding:9px 14px;border-radius:14px;background:linear-gradient(90deg,rgba(185,119,46,.28),rgba(185,119,46,.12));border:1px solid rgba(245,192,106,.45);font-size:15px;animation:deal .35s ease-out}
+.wh-rule b{color:#f5c06a;font-size:13px}.wh-rule small{color:var(--muted);font-size:12px}
+.q.wh-sec{font-size:56px;filter:drop-shadow(0 0 18px rgba(120,130,255,.6))}

@@ -534,7 +534,10 @@ function whWheel(o) {
   <button class="wh-hub" ${o.on ? `onclick="${o.on}"` : 'disabled'} aria-label="סובב אותי"><svg viewBox="-22 -10 44 46" aria-hidden="true"><path d="${WH_HEART}" fill="#e0607e"/></svg></button></div>`;
 }
 const whHead = (hearts, name) => `<div class="wh-head"><span class="wh-hearts">💞 <b>${hearts}</b> ${hearts === 1 ? 'משימה' : 'משימות'} ביחד</span><span class="wh-turn">התור של <b>${name}</b></span></div>`;
-const whCard = (c, who, q) => `<div class="card c wh-card" style="--wc:${c.col}"><div class="wh-chip"><i>${c.ic}</i><b>${c.n}</b>${c.hot ? '<em>חם</em>' : ''}</div><span class="who">${who}</span><div class="q">${esc(q)}</div><p class="hint">${c.d}</p></div>`;
+const whCard = (c, who, q, d, extra = '') => `<div class="card c wh-card" style="--wc:${c.col}"><div class="wh-chip"><i>${c.ic}</i><b>${c.n}</b>${c.hot ? '<em>חם</em>' : ''}</div><span class="who">${who}</span>${q == null ? `<div class="q wh-sec">🤫</div>` : `<div class="q">${esc(q)}</div>`}<p class="hint">${d}</p>${extra}</div>`;
+/* חוק בתוקף: פס קבוע למעלה עד שנגמרים התורות */
+const whRule = r => r && r.left > 0 ? `<div class="wh-rule"><b>📜 חוק בתוקף ל${r.who}</b><span>${r.q}</span><small>${r.left === 1 ? 'תור אחרון' : `עוד ${r.left} תורות`}</small></div>` : '';
+const WH_RULE_LEN = 3;
 /* בוחר סוג משימה וקלף ומכין סיבוב חדש (משותף לטלפון אחד ולחדר) */
 function whPick(g) {
   const cs = WH(), [c, b] = fairNext(cs.map((_, i) => i), g.bag, g.cat);
@@ -547,18 +550,31 @@ function wheel() {
 }
 function whView() {
   const el = Date.now() - G.t0, left = Math.max(0, WH_MS - el), name = esc(S.couple[G.t]);
-  const top = `${bar('גלגל הלב')}${whHead(G.hearts, name)}${whWheel({ from: G.from, to: G.rot, el, spun: G.ph === 'card', on: G.ph === 'spin' ? 'whSpin()' : '' })}`;
+  const top = `${bar('גלגל הלב')}${whHead(G.hearts, name)}${whRule(G.rule)}${whWheel({ from: G.from, to: G.rot, el, spun: G.ph === 'card', on: G.ph === 'spin' ? 'whSpin()' : '' })}`;
   if (G.ph === 'spin') return render(`${top}<p class="wh-call">${name}, ${gi(G.t, 'תורך', 'תורך')}. ${gi(G.t, 'מוכן', 'מוכנה')}?</p><button class="btn pink wh-go" onclick="whSpin()">סובב אותי</button>`);
-  render(`${top}<div ${afterAttr(left)}>${whCard(WH()[G.cat], `${name} ${gi(G.t, 'מבצע', 'מבצעת')}`, gc(G.q, G.t))}
-  <button class="btn pink" onclick="whDone(1)">עשיתי! 💞</button>
+  const c = WH()[G.cat], q = gc(G.q, G.t), d = gc(c.d, G.t), who = `${name} ${gi(G.t, 'מבצע', 'מבצעת')}`;
+  if (c.secret && !G.peek) return render(`${top}<div ${afterAttr(left)}>${whCard(c, who, null, `רק ${name} ${gi(G.t, 'מסתכל', 'מסתכלת')} עכשיו על המסך. ${esc(S.couple[1 - G.t])}, להסתובב!`)}
+  <button class="btn pink" onclick="G.peek=1;G.t0=0;whView()">זה אני, להציץ</button></div>`);
+  render(`${top}<div ${afterAttr(left)}>${whCard(c, who, q, c.secret ? `${gi(G.t, 'זכור', 'זכרי')} את המשימה ו${gi(G.t, 'הסתר', 'הסתירי')} את המסך. בסוף הערב ${gi(G.t, 'תגלה', 'תגלי')} אם ${gi(G.t, 'הצלחת', 'הצלחת')}` : c.rule ? `${d}. ${gi(G.t, 'מקבל', 'מקבלת')}? החוק נכנס לתוקף` : d, c.timer ? '<div id="tm"></div>' : '')}
+  ${c.timer ? `<button class="btn ghost" id="tb" onclick="whTimer(${c.timer})">⏱️ להפעיל ${c.timer} שניות</button>` : ''}
+  <button class="btn pink" onclick="whDone(1)">${c.secret ? 'שמרתי בסוד 🤫' : c.rule ? 'החוק בתוקף 📜' : 'עשיתי! 💞'}</button>
   <div class="two"><button class="btn ghost" onclick="whOther()">קלף אחר</button><button class="btn ghost" onclick="whDone(0)">ויתור, התור עובר</button></div></div>`);
+}
+function whTimer(sec) {
+  $('#tb').disabled = true;
+  timer(sec, l => { const t = $('#tm'); if (t) t.innerHTML = `<div class="timer ${l <= 10 ? 'low' : ''}">${mmss(l)}</div>`; }, () => { toast('נגמר הזמן!'); buzz(200); });
 }
 function whSpin() {
   if (G.ph !== 'spin') return;
   gate('wheel', 'card', () => { whPick(G); whTicks(G.from, G.rot, 0); buzz(20); whView(); });
 }
-function whOther() { gate('wheel', 'card', () => { G.q = draw('wh' + G.cat, WH()[G.cat].cards); G.t0 = 0; whView(); }); }
-function whDone(ok) { if (ok) { G.hearts++; beep(990, .12); } G.t = 1 - G.t; G.ph = 'spin'; G.t0 = 0; whView(); }
+function whOther() { gate('wheel', 'card', () => { stopTimer(); G.q = draw('wh' + G.cat, WH()[G.cat].cards); G.t0 = 0; G.peek = 0; whView(); }); }
+function whDone(ok) {
+  stopTimer(); const c = WH()[G.cat];
+  if (G.rule && --G.rule.left <= 0) G.rule = null;
+  if (ok && c.rule) G.rule = { who: esc(S.couple[G.t]), q: esc(gc(G.q, G.t)), left: WH_RULE_LEN };
+  if (ok) { G.hearts++; beep(990, .12); } G.t = 1 - G.t; G.ph = 'spin'; G.t0 = 0; G.peek = 0; whView();
+}
 
 /* ================= קבוצות ================= */
 const SPICE = ['קליל', 'חצוף', 'ממש חצוף'];
