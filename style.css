@@ -288,3 +288,21 @@ body.room-still .card{animation:none}
 body.spicy .gsel button{background:#1d0c15;border-color:var(--line);color:var(--ink)}
 body.spicy .gsel button.on{background:var(--gold);border-color:var(--gold);color:#1d0c15}
 .face.fb small b{font:inherit;font-weight:700;color:#fff}
+
+/* ===== משחקים ביחד + בקבוק שבוחר מי בתור ===== */
+.together{background:var(--paper);box-shadow:var(--shadow);border-radius:18px;padding:12px 14px;font-size:14px;line-height:1.6;margin-bottom:6px}
+.together b{display:block;font:400 18px "Secular One",Heebo,sans-serif}
+.sc.coop{background:var(--gold);color:#2a1a00}
+.ring{--s:min(84vw,330px);--r:calc(var(--s) / 2 - 30px);position:relative;width:var(--s);height:var(--s);margin:4px auto 10px;border-radius:50%;background:radial-gradient(circle,rgba(255,194,51,.22) 0 34%,rgba(255,194,51,.1) 35% 62%,transparent 63%)}
+.ring::after{content:"";position:absolute;inset:16%;border:2px dashed var(--line);border-radius:50%;pointer-events:none}
+.rn{position:absolute;left:50%;top:50%;z-index:1;transform:translate(-50%,-50%) rotate(var(--a)) translateY(calc(var(--r) * -1)) rotate(calc(var(--a) * -1));max-width:92px;padding:6px 11px;border-radius:99px;background:var(--paper);box-shadow:var(--shadow);font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rn.win{animation:rnwin .45s var(--d) both}
+@keyframes rnwin{to{background:var(--gold);color:#2a1a00;box-shadow:0 0 0 4px rgba(255,194,51,.45),var(--shadow);transform:translate(-50%,-50%) rotate(var(--a)) translateY(calc(var(--r) * -1)) rotate(calc(var(--a) * -1)) scale(1.18)}}
+.bottle{position:absolute;left:50%;top:50%;width:36px;height:46%;margin:calc(var(--s) * -.23) 0 0 -18px;transform:rotate(var(--to));transform-origin:50% 50%;filter:drop-shadow(0 6px 8px rgba(0,0,0,.25))}
+.bottle svg{width:100%;height:100%;display:block}
+.bottle.go{animation:bspin 3.4s cubic-bezier(.12,.72,.16,1) both}
+@keyframes bspin{from{transform:rotate(var(--from))}to{transform:rotate(var(--to))}}
+.after{animation:afterIn .45s ease-out var(--d) both}
+@keyframes afterIn{from{opacity:0;transform:translateY(14px);visibility:hidden}to{opacity:1;transform:none;visibility:visible}}
+@media (prefers-reduced-motion:reduce){.bottle.go{animation-duration:.01ms}.after,.rn.win{animation-delay:0s}}
+.rn.won{background:var(--gold);color:#2a1a00;box-shadow:0 0 0 4px rgba(255,194,51,.45),var(--shadow);transform:translate(-50%,-50%) rotate(var(--a)) translateY(calc(var(--r) * -1)) rotate(calc(var(--a) * -1)) scale(1.18)}
