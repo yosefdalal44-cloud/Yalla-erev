@@ -397,31 +397,88 @@ RG.trivia = {
   }
 };
 
-/* ---------- קבוצות: מי הכי סביר ש... ---------- */
+/* ---------- קבוצות: מי הכי סביר ש... (טקס פרסים) ----------
+   כל אחד מצביע בסוד מהטלפון שלו. מי שקיבל הכי הרבה קולות זוכה בפרס של הקלף, ובסוף מכתירים.
+   קבוצות: אחרי ההצבעה הקבוצה שבתור מנחשת (כל אחד מהקבוצה יכול ללחוץ), טעתה = גניבה לקבוצה השנייה */
+const LK_RMODES = [['solo', '🥇', 'כל אחד לעצמו', 'מי שנבחר הכי הרבה פעמים מנצח'], ['teams', '⚔️', 'שתי קבוצות', 'קבוצה מנחשת את מי החבר׳ה בחרו']];
 RG.likely = {
-  tr: 'groups', n: 'מי הכי סביר ש...', d: 'כל אחד מצביע בסוד על מישהו', min: 3,
-  init: g => Object.assign(g, { ph: 'start', n: 0 }),
+  tr: 'groups', n: 'מי הכי סביר ש...', d: 'כל אחד מצביע בסוד, ומי שנבחר הכי הרבה זוכה', min: 3,
+  init: g => Object.assign(g, { ph: 'start', mode: LS.get('lkRMode', 'solo'), cats: (LS.get('lkCfg', {}).cats || []), len: (LS.get('lkCfg', {}).len || 8), n: 0, aw: {}, hist: {}, ts: [0, 0], teams: trSplit(P().map(p => p.id)) }),
   view(g) {
-    if (g.ph === 'start') return card(`<span class="who">מי הכי סביר ש...</span><div class="q">מצביעים בסוד על מישהו מהחבר׳ה</div><p class="hint">כשכולם הצביעו רואים מי "זכה", והוא מסביר למה זה לא נכון 😄</p>`) + (amHost() ? mainBtn('שאלה ראשונה', A('next')) : waitLine('מחכים למארגן'));
+    const tm = g.mode === 'teams', myT = trTeamOf(g, myId());
+    const teamsBox = (pts, hi) => `<div class="tr-vs ${pts ? 'sm' : ''}">${[0, 1].map(i => trTeamBox(i, pts ? g.ts[i] : g.teams[i].length, hi(i), pts ? '' : g.teams[i].map(nm).join(' · '))).join(`<span class="vs">${pts ? g.n + '/' + g.len : 'VS'}</span>`)}</div>`;
+    const dots = `<div class="tr-dots">${Array.from({ length: g.len }, (_, k) => `<i class="${k < g.n - 1 || (k === g.n - 1 && g.ph === 'rev') ? 'done' : ''} ${k === g.n - 1 ? 'cur' : ''}"></i>`).join('')}</div>`;
+    const lead = () => { const all = P().map(p => [p, g.aw[p.id] || 0]).filter(x => x[1]).sort((a, b) => b[1] - a[1]); return all.length ? `<div class="scores">${all.map(([p, x], i) => `<span class="sc ${p.id === myId() ? 'me' : ''}">${i === 0 ? '👑 ' : ''}${esc(p.name)}<em>${x}🏆</em></span>`).join('')}</div>` : ''; };
+    const names = (cls, act, dis = []) => `<div class="lk-names">${P().map(p => `<button class="${cls(p.id)}" ${dis.includes(p.id) ? 'disabled' : `onclick="${A(act, p.id)}"`}>${esc(p.name)}${p.id === myId() ? ' (אני)' : ''}</button>`).join('')}</div>`;
+    if (g.ph === 'start') {
+      if (tm && amHost()) trFixTeams(g);
+      const hero = `<div class="tr-hero lk-hero"><div class="lk-logo">🏆</div><div><b>טקס הפרסים</b><small>${amHost() ? 'כל אחד מצביע בסוד מהטלפון שלו' : LK_RMODES.find(m => m[0] === g.mode)[2]}</small></div></div>`;
+      const teams = tm ? teamsBox(0, i => myT === i) : '';
+      if (!amHost()) return hero + teams + (tm && myT >= 0 ? `<p class="tr-res ok">את/ה ב${TR_TEAMS[myT].ic} ${TR_TEAMS[myT].n}</p>` : '') + waitLine('המארגן בוחר מצב וחפיסות');
+      return hero + `<div class="tr-modes">${LK_RMODES.map(([k, ic, n, d]) => `<button class="${g.mode === k ? 'on' : ''}" onclick="${A('mode', k)}"><span>${ic}</span><b>${n}</b><small>${d}</small></button>`).join('')}</div>
+      ${teams}${tm ? ghostBtn('🔀 לערבב קבוצות', A('mix'), 'style="min-height:46px;font-size:16px"') : ''}
+      <h2 class="sec">חפיסות</h2>${lkCatChips(g.cats, id => A('cat', id))}
+      <h2 class="sec">כמה פרסים בטקס?</h2><div class="opts" style="justify-content:flex-start">${[5, 8, 12].map(k => `<button class="${g.len === k ? 'on' : ''}" onclick="${A('len', k)}">${k}</button>`).join('')}</div>` + mainBtn('יאללה, מתחילים את הטקס!', A('next'));
+    }
+    if (g.ph === 'end') {
+      let teams = '';
+      if (tm) { const [a, b] = g.ts, w = a === b ? -1 : a > b ? 0 : 1; teams = `<div class="card g tr-end"><span class="who">${w < 0 ? 'תיקו בין הקבוצות!' : 'הקבוצה המנצחת'}</span><div class="q">${w < 0 ? '🤝' : `${TR_TEAMS[w].ic} ${TR_TEAMS[w].n}`}</div>${teamsBox(1, i => w === i)}</div>`; }
+      return lkCeremony(P().map(p => [p.id, esc(p.name)]), g.aw, g.hist) + teams + (amHost() ? mainBtn('עוד טקס!', A('again')) : waitLine('המארגן מחליט מה הלאה'));
+    }
+    const board = tm ? teamsBox(1, i => (g.ph === 'guess' && g.turn === i) || (g.ph === 'steal' && g.turn !== i)) : '';
     if (g.ph === 'q') {
       const mine = g.sec[myId()];
-      return card(`<span class="who">מי הכי סביר ש...</span><div class="q">${esc(g.q)}</div>
-        <div class="pick-list">${P().map(p => `<button class="${mine === p.id ? 'on' : ''}" onclick="${A('vote', p.id)}">${esc(p.name)}${p.id === myId() ? ' (אני)' : ''}</button>`).join('')}</div>
-        <p class="hint">${mine == null ? 'ההצבעה סודית' : 'הצבעת! אפשר לשנות עד החשיפה'}</p>`) + votedChips(g) + (amHost() ? ghostBtn('לחשוף עכשיו', A('reveal')) : '');
+      return dots + lkQ(g.cat, g.q, g.n, g.len, `<p class="lk-voter">${mine == null ? '🤫 מי הכי סביר? ההצבעה סודית' : '✓ הצבעת! אפשר לשנות עד החשיפה'}</p>${names(id => mine === id ? 'on' : '', 'vote')}`) + votedChips(g) +
+        (amHost() ? ghostBtn('לסגור את הקלפי', A('reveal'), Object.keys(g.sec).length ? '' : 'disabled') + ghostBtn('קלף אחר', A('skip')) : '');
     }
-    const cnt = {}; Object.values(g.sec).forEach(id => cnt[id] = (cnt[id] || 0) + 1);
-    const rows = Object.entries(cnt).sort((a, b) => b[1] - a[1]), top = rows.length ? rows.filter(r => r[1] === rows[0][1]).map(r => r[0]) : [];
-    return card(`<p class="hint" style="margin:0">מי הכי סביר ש... ${esc(g.q)}</p><div class="q huge">${top.map(nm).join(' ו') || '-'}</div>
-      ${top.includes(myId()) ? '<p class="me-res">זה את/ה! תסביר/י למה זה לא נכון 😄</p>' : ''}
-      <ul class="list">${rows.map(([id, n]) => `<li><span>${nm(id)}</span><span>${n} ${n === 1 ? 'קול' : 'קולות'}</span></li>`).join('')}</ul>`) +
-      (amHost() ? mainBtn('השאלה הבאה', A('next')) : waitLine('המארגן מעביר לשאלה הבאה'));
+    if (g.ph === 'guess' || g.ph === 'steal') {
+      const st = g.ph === 'steal', tt = st ? 1 - g.turn : g.turn, mine = myT === tt;
+      return board + `<div class="tr-turn t${tt} ${st ? 'steal' : ''}">${st ? '🔥 גניבה! ' : ''}${TR_TEAMS[tt].ic} <b>${TR_TEAMS[tt].n}</b><small>${st ? `${nm(g.guess)} לא נכון. ניחוש נכון = נקודה לכם` : 'כולם הצביעו! את מי החבר׳ה בחרו?'}</small></div>` +
+        lkQ(g.cat, g.q, g.n, g.len, mine ? `<p class="lk-voter">מתייעצים בקבוצה, ומישהו אחד לוחץ</p>${names(id => id === g.guess ? 'no' : '', 'guess', st ? [g.guess] : [])}` : `<p class="lk-voter">${TR_TEAMS[tt].ic} ${TR_TEAMS[tt].n} מנחשים...</p>`) +
+        (amHost() ? ghostBtn('לדלג על הניחוש', A('skipg')) : '');
+    }
+    if (g.ph === 'drum') {
+      const res = tm ? `<p class="hint">${g.res.top.includes(g.guess) ? `${TR_TEAMS[g.turn].ic} ניחשו נכון! +1` : g.sGuess && g.res.top.includes(g.sGuess) ? `${TR_TEAMS[1 - g.turn].ic} גניבה מוצלחת! +1` : 'אף קבוצה לא ניחשה'}</p>` : '';
+      return board + `<div class="card g lk-drum">${lkHead(g.cat, g.n, g.len)}<span class="lk-pre">והפרס על</span><div class="q">${esc(g.q)}</div><span class="lk-pre">הולך ל...</span>${LK_ENV}${res}</div>` +
+        (amHost() ? `<button class="btn gold lk-open" onclick="${A('open')}">✉️ לפתוח את המעטפה</button>` : waitLine('המארגן פותח את המעטפה...'));
+    }
+    const r = g.res, last = g.n >= g.len, meWin = r.win.includes(myId());
+    return board + dots + `<div class="card g lk-rev">${lkHead(g.cat, g.n, g.len)}<span class="lk-pre">מי הכי סביר ש...</span><p class="lk-q">${esc(g.q)}</p>
+      <div class="lk-win">${r.win.length ? '🏆 ' + r.win.map(nm).join(' ו') : '🤷 הקולות התפזרו'}</div>
+      ${meWin ? '<p class="me-res">זה את/ה! תסביר/י למה זה לא נכון 😄</p>' : `<p class="hint">${r.win.length > 1 ? 'תיקו! הפרס מתחלק' : r.win.length ? 'עכשיו הזוכה מסביר/ה למה זה לא נכון 😄' : 'אין זוכה בקלף הזה'}</p>`}
+      ${lkBars(r.rows, nm, r.win)}</div>` + lead() +
+      (amHost() ? mainBtn(last ? 'לטקס הסיום 🏆' : 'הפרס הבא', A('next')) + (last ? '' : ghostBtn('סיום והכתרה', A('end'))) : waitLine('המארגן מעביר לפרס הבא'));
   },
   act(g, a, d, x) {
-    if (a === 'vote' && g.ph === 'q') { if (!P().some(p => p.id === d)) return; g.sec[x.from] = d; if (allIn(g)) g.ph = 'rev'; return; }
+    const tm = g.mode === 'teams';
+    if (a === 'vote' && g.ph === 'q') { if (!P().some(p => p.id === d)) return; g.sec[x.from] = d; if (allIn(g)) this.close(g); return; }
+    if ((a === 'guess') && (g.ph === 'guess' || g.ph === 'steal')) {
+      const tt = g.ph === 'steal' ? 1 - g.turn : g.turn;
+      if (trTeamOf(g, x.from) !== tt && !x.host) return;
+      if (!P().some(p => p.id === d)) return;
+      if (g.ph === 'guess') { g.guess = d; if (g.res.top.includes(d)) { g.ts[g.turn]++; g.ph = 'drum'; } else g.ph = 'steal'; }
+      else if (d !== g.guess) { g.sGuess = d; if (g.res.top.includes(d)) g.ts[1 - g.turn]++; g.ph = 'drum'; }
+      return;
+    }
     if (!x.host) return;
-    if (a === 'next') x.gate('likely', 'card', () => { g.q = draw('likely', C.mostLikely); g.sec = {}; g.n++; g.ph = 'q'; });
-    if (a === 'reveal' && g.ph === 'q') g.ph = 'rev';
-  }
+    if (a === 'mode' && g.ph === 'start') { g.mode = d; LS.set('lkRMode', d); if (d === 'teams') trFixTeams(g); }
+    if (a === 'mix' && g.ph === 'start') g.teams = trSplit(onIds());
+    if (a === 'cat' && g.ph === 'start') { g.cats = lkToggleCat(g.cats, d); LS.set('lkCfg', Object.assign({}, LS.get('lkCfg', {}), { cats: g.cats })); }
+    if (a === 'len' && g.ph === 'start') { g.len = d; LS.set('lkCfg', Object.assign({}, LS.get('lkCfg', {}), { len: d })); }
+    const nx = () => x.gate('likely', 'card', () => {
+      if (tm) trFixTeams(g);
+      const t = lkParse(draw(lkKey(g.cats), lkList(g.cats)));
+      Object.assign(g, { cat: t.cat, q: t.q, sec: {}, res: null, guess: null, sGuess: null }); g.n++; g.turn = (g.n - 1) % 2; g.ph = 'q';
+    });
+    if (a === 'next') { if (g.n >= g.len && g.ph === 'rev') g.ph = 'end'; else nx(); }
+    if (a === 'skip' && g.ph === 'q') { g.n--; nx(); }
+    if (a === 'reveal' && g.ph === 'q' && Object.keys(g.sec).length) this.close(g);
+    if (a === 'skipg' && (g.ph === 'guess' || g.ph === 'steal')) g.ph = 'drum';
+    if (a === 'open' && g.ph === 'drum') { g.ph = 'rev'; g.res.win.forEach(id => { g.aw[id] = (g.aw[id] || 0) + 1; (g.hist[id] = g.hist[id] || []).push(g.q); }); }
+    if (a === 'end') g.ph = 'end';
+    if (a === 'again') Object.assign(g, { n: 0, aw: {}, hist: {}, ts: [0, 0], ph: 'start' });
+  },
+  close(g) { g.res = lkTally(g.sec); g.ph = g.mode === 'teams' ? 'guess' : 'drum'; }
 };
 
 /* ---------- קבוצות: המרגל ---------- */

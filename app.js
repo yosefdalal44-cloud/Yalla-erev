@@ -84,10 +84,11 @@ const mmss = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 function render(html) {
   document.body.classList.toggle('spicy', S.mode === 'spicy');
   document.body.classList.toggle('spyx', !!G.spyx || (typeof R !== 'undefined' && !!R && !!R.s && R.s.game === 'spy'));
-  document.body.classList.toggle('trx', !!G.trx || (typeof R !== 'undefined' && !!R && !!R.s && R.s.game === 'trivia'));
+  document.body.classList.toggle('trx', !!G.trx || !!G.lkx || (typeof R !== 'undefined' && !!R && !!R.s && (R.s.game === 'trivia' || R.s.game === 'likely')));
+  document.body.classList.toggle('lkx', !!G.lkx || (typeof R !== 'undefined' && !!R && !!R.s && R.s.game === 'likely'));
   app.innerHTML = html;
 }
-function go(fn) { stopTimer(); closeModal(); G.spyx = 0; G.trx = 0; fn(); window.scrollTo(0, 0); }
+function go(fn) { stopTimer(); closeModal(); G.spyx = 0; G.trx = 0; G.lkx = 0; fn(); window.scrollTo(0, 0); }
 
 /* ---------- מצב ---------- */
 const S = {
@@ -229,7 +230,7 @@ const GAMES = {
     { id: 'gtod', n: 'אמת או חובה', d: 'מסובבים בקבוק שבוחר באקראי מי בתור', f: gTod },
     { id: 'whoami', n: 'מי אני?', d: 'טלפון על המצח, כולם מתארים, 60 שניות', f: () => wordGame('whoami') },
     { id: 'trivia', n: 'טריוויה ישראלית', d: 'ביחד או בשתי קבוצות, מאות שאלות', f: trivia },
-    { id: 'likely', n: 'מי הכי סביר ש...', d: 'בספירה של 3 כולם מצביעים', f: likely },
+    { id: 'likely', n: 'מי הכי סביר ש...', d: 'כל אחד מצביע בסוד, ומי שנבחר הכי הרבה זוכה', f: likely },
     { id: 'spy', n: 'המרגל', d: 'לכולם אותו מקום, חוץ ממרגל אחד', f: spy },
     { id: 'taspir', n: 'שואו טיים', d: 'מסבירים מילים נגד השעון ומגיעים ביחד ליעד', f: taspir },
     { id: 'tt', n: 'שתי אמיתות ושקר', d: 'מי יצליח לעבוד על כולם?', f: twoTruths },
@@ -569,21 +570,154 @@ function trEnd() {
   if (tm || G.score / Math.max(1, n) >= .7) { beep(660, .12); setTimeout(() => beep(880, .12), 140); setTimeout(() => beep(1320, .3), 280); }
 }
 
-/* מי הכי סביר ש... */
-function likely() { G = {}; lkNext(); }
+/* ===== מי הכי סביר ש...: טקס פרסים =====
+   כל קלף = קטגוריה בטקס. כל אחד מצביע בסוד בתורו (מעבירים את הטלפון), והאפליקציה סופרת.
+   מי שקיבל הכי הרבה קולות זוכה בפרס של הקלף. בסוף: מי שזכה בהכי הרבה פרסים הוא "הכי סביר" של הערב.
+   קבוצות (רשות): אחרי ההצבעה, הקבוצה שבתור מנחשת את מי החבר׳ה בחרו. טעתה? לקבוצה השנייה יש גניבה. */
+const LK_DEF = { mode: 'solo', cats: [], len: 8 };
+const lkCats = () => window.LIKELY_CATS || [{ id: 'classic', n: 'קלאסיקות', ic: '😂', q: C.mostLikely }];
+const lkCat = id => lkCats().find(c => c.id === id) || lkCats()[0];
+function lkList(sel) { const all = lkCats(), use = sel && sel.length ? all.filter(c => sel.includes(c.id)) : all; return (use.length ? use : all).flatMap(c => c.q.map(l => c.id + '#' + l)); }
+const lkKey = sel => 'lk:' + (sel && sel.length ? sel.slice().sort().join(',') : 'all');
+const lkParse = line => { const k = line.indexOf('#'); return { cat: line.slice(0, k), q: line.slice(k + 1) }; };
+function lkToggleCat(sel, id) { if (id === 'all') return []; sel = sel.includes(id) ? sel.filter(x => x !== id) : [...sel, id]; return sel.length === lkCats().length ? [] : sel; }
+function lkCatChips(sel, on) {
+  return `<div class="tr-cats lk-cats"><button class="${sel.length ? '' : 'on'}" onclick="${on('all')}">🎲 הכול</button>${lkCats().map(c => `<button class="${sel.includes(c.id) ? 'on' : ''}" onclick="${on(c.id)}">${c.ic} ${c.n}</button>`).join('')}</div>`;
+}
+// ספירה: [[מפתח, קולות], ...] מהגבוה לנמוך. זוכה: מי שבראש. תיקו של שניים = פרס משותף, שלושה ומעלה = הקולות התפזרו
+function lkTally(votes) {
+  const cnt = {}; Object.values(votes).forEach(k => cnt[k] = (cnt[k] || 0) + 1);
+  const rows = Object.entries(cnt).sort((a, b) => b[1] - a[1]);
+  const top = rows.length ? rows.filter(r => r[1] === rows[0][1]).map(r => r[0]) : [];
+  return { rows, top, win: top.length && top.length <= 2 ? top : [] };
+}
+const LK_ENV = `<svg class="lk-env" viewBox="0 0 120 84" aria-hidden="true"><rect x="4" y="10" width="112" height="70" rx="8" fill="#f6e7c1"/><path d="M4 18l56 36 56-36" fill="none" stroke="#c9a45a" stroke-width="3"/><path class="flap" d="M4 18 Q4 10 12 10h96q8 0 8 8L60 50z" fill="#ead39a"/><circle cx="60" cy="50" r="11" fill="#b3122e"/><path d="M60 43l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7z" fill="#ffd56b"/></svg>`;
+const lkHead = (cat, n, len) => `<div class="tr-top"><span class="tr-chip">${lkCat(cat).ic} ${lkCat(cat).n}</span><span class="tr-num">פרס ${n}${len ? ' מתוך ' + len : ''}</span></div>`;
+const lkQ = (cat, q, n, len, inner = '') => `<div class="card g lk-card">${lkHead(cat, n, len)}<span class="lk-pre">מי הכי סביר ש...</span><div class="q">${esc(q)}</div>${inner}</div>`;
+// עמודות קולות: rows עם שמות מוכנים להצגה
+function lkBars(rows, name, win) {
+  const max = rows.length ? rows[0][1] : 1;
+  return `<ul class="lk-bars">${rows.map(([k, n], i) => `<li class="${win.includes(k) ? 'w' : ''}" style="--w:${n / max};--i:${i}"><span>${name(k)}</span><b>${n}</b></li>`).join('')}</ul>`;
+}
+// טקס סיום: פודיום + רשימת זוכים עם הפרסים שלהם. list = [[מפתח, שם מוגן]]
+function lkCeremony(list, aw, hist) {
+  const all = list.map(([k, n]) => [k, n, aw[k] || 0]).sort((a, b) => b[2] - a[2]);
+  const best = all.length ? all[0][2] : 0, champs = best ? all.filter(x => x[2] === best) : [];
+  const pod = all.filter(x => x[2] > 0).slice(0, 3), order = [1, 0, 2].filter(i => pod[i]);
+  return `<div class="card g lk-end"><div class="tr-trophy">🏆</div><span class="who">${champs.length > 1 ? 'תיקו בפסגה!' : 'הכי סביר של הערב'}</span>
+  <div class="q huge">${champs.length ? champs.map(x => x[1]).join(' ו') : 'אף אחד לא זכה הפעם'}</div>
+  ${champs.length ? `<p class="hint">${best} ${best === 1 ? 'פרס' : 'פרסים'}</p>` : ''}
+  ${pod.length ? `<div class="lk-pod">${order.map(i => `<div class="p${i}"><span>${pod[i][1]}</span><i>${pod[i][2]}</i><em>${i + 1}</em></div>`).join('')}</div>` : ''}
+  <ul class="lk-hist">${all.filter(x => (hist[x[0]] || []).length).map(([k, n]) => `<li><b>${n}</b>${hist[k].map(q => `<span>🏆 ${esc(q)}</span>`).join('')}</li>`).join('')}</ul></div>`;
+}
+
+function likely() { G = { lkx: 1, cfg: Object.assign({}, LK_DEF, LS.get('lkCfg', {})) }; lkSetup(); }
+function lkSet(k, v) {
+  if (k === 'cat') G.cfg.cats = lkToggleCat(G.cfg.cats, v); else G.cfg[k] = v;
+  if (k === 'mode' && v === 'teams' && !G.teams) G.teams = trSplit(S.players);
+  LS.set('lkCfg', G.cfg); lkSetup();
+}
+function lkSetup() {
+  const c = G.cfg, tm = c.mode === 'teams';
+  if (tm && !G.teams) G.teams = trSplit(S.players);
+  render(`${bar('מי הכי סביר ש...')}
+  <div class="tr-hero lk-hero"><div class="lk-logo">🏆</div><div><b>טקס הפרסים</b><small>כל אחד מצביע בסוד, והאפליקציה סופרת. ${lkList(c.cats).length} קלפים</small></div></div>
+  <div class="tr-modes">
+    <button class="${tm ? '' : 'on'}" onclick="lkSet('mode','solo')"><span>🥇</span><b>כל אחד לעצמו</b><small>מי שנבחר הכי הרבה פעמים, הוא ה״הכי סביר״ של הערב</small></button>
+    <button class="${tm ? 'on' : ''}" onclick="lkSet('mode','teams')"><span>⚔️</span><b>שתי קבוצות</b><small>אחרי ההצבעה, קבוצה מנחשת את מי החבר׳ה בחרו</small></button>
+  </div>
+  ${tm ? `<div class="tr-vs">${trTeamBox(0, G.teams[0].length, 0, G.teams[0].map(esc).join(' · '))}<span class="vs">VS</span>${trTeamBox(1, G.teams[1].length, 0, G.teams[1].map(esc).join(' · '))}</div>
+  <button class="btn ghost tr-mix" onclick="G.teams=trSplit(S.players);lkSetup()">🔀 לערבב קבוצות</button>` : ''}
+  <h2 class="sec">חפיסות</h2>${lkCatChips(c.cats, id => `lkSet('cat','${id}')`)}
+  <h2 class="sec">כמה פרסים בטקס?</h2><div class="opts" style="justify-content:flex-start">${[5, 8, 12].map(k => `<button class="${c.len === k ? 'on' : ''}" onclick="lkSet('len',${k})">${k}</button>`).join('')}</div>
+  <div class="lk-how"><b>איך משחקים?</b> קוראים את הקלף בקול. הטלפון עובר מיד ליד, וכל אחד בתורו בוחר בסוד מי הכי סביר. בסוף פותחים את המעטפה ומגלים מי זכה.</div>
+  <button class="btn gold" onclick="lkStart()">יאללה, מתחילים את הטקס!</button>`);
+}
+function lkStart() { Object.assign(G, { n: 0, aw: {}, hist: {}, ts: [0, 0] }); lkNext(); }
 function lkNext() {
+  if (G.n >= G.cfg.len) return lkEnd();
   gate('likely', 'card', () => {
-    G.q = draw('likely', C.mostLikely);
-    render(`${bar('מי הכי סביר ש...')}<div class="card g"><span class="who">מי הכי סביר ש...</span><div class="q">${esc(G.q)}</div><div id="cd"><p class="hint">בספירה של 3 כולם מצביעים על מישהו בבת אחת</p></div></div>
-    <button class="btn gold" id="cb" onclick="lkCount()">3, 2, 1...</button>
-    <button class="btn ghost" onclick="lkNext()">השאלה הבאה</button>`);
+    const t = lkParse(draw(lkKey(G.cfg.cats), lkList(G.cfg.cats)));
+    const k = G.n % S.players.length;
+    Object.assign(G, { cat: t.cat, q: t.q, votes: {}, vi: 0, order: S.players.slice(k).concat(S.players.slice(0, k)), ph: 'pass', guess: null, sGuess: null, res: null });
+    G.n++; G.turn = (G.n - 1) % 2; lkRender();
   });
 }
-function lkCount() {
-  $('#cb').disabled = true; let n = 3;
-  const show = () => { const el = $('#cd'); if (!el) return; el.innerHTML = n > 0 ? `<div class="big-n">${n}</div>` : `<div class="big-n">מצביעים!</div><p class="hint">מי שקיבל הכי הרבה אצבעות מסביר למה זה לא נכון</p>`; };
-  show(); beep(600, .1);
-  T = setInterval(() => { n--; show(); if (n > 0) beep(600, .1); else { beep(1000, .3); buzz(150); stopTimer(); } }, 900);
+// בחירה: הצבעה של מי שמחזיק את הטלפון, או ניחוש של קבוצה
+function lkPick(i) {
+  const name = S.players[i]; if (name == null) return;
+  if (G.ph === 'vote') {
+    G.votes[G.order[G.vi]] = name; G.vi++; beep(760, .06); buzz(25);
+    if (G.vi < G.order.length) G.ph = 'pass';
+    else { G.res = lkTally(G.votes); G.ph = G.cfg.mode === 'teams' ? 'guess' : 'drum'; beep(520, .1); setTimeout(() => beep(780, .15), 120); }
+  } else if (G.ph === 'guess') {
+    G.guess = name;
+    if (G.res.top.includes(name)) { G.ts[G.turn]++; G.ph = 'drum'; trFx(1); } else { G.ph = 'steal'; trFx(0); }
+  } else if (G.ph === 'steal') {
+    if (name === G.guess) return; G.sGuess = name;
+    if (G.res.top.includes(name)) { G.ts[1 - G.turn]++; trFx(1); } else trFx(0);
+    G.ph = 'drum';
+  }
+  lkRender();
+}
+function lkOpen() {
+  G.ph = 'rev'; G.res.win.forEach(n => { G.aw[n] = (G.aw[n] || 0) + 1; (G.hist[n] = G.hist[n] || []).push(G.q); });
+  [0, 160, 320].forEach((t, i) => setTimeout(() => beep([660, 880, 1320][i], i === 2 ? .3 : .1), t)); buzz([60, 40, 120]);
+  lkRender();
+}
+function lkNames(cls, click, dis = []) {
+  return `<div class="lk-names">${S.players.map((p, i) => `<button class="${cls(p)}" ${dis.includes(p) ? 'disabled' : `onclick="${click}(${i})"`}>${esc(p)}</button>`).join('')}</div>`;
+}
+function lkRender() {
+  const tm = G.cfg.mode === 'teams', ph = G.ph, t = G.turn, o = 1 - t, last = G.n >= G.cfg.len;
+  const board = tm ? `<div class="tr-vs sm">${trTeamBox(0, G.ts[0], (ph === 'steal' ? o : t) === 0 && (ph === 'guess' || ph === 'steal'))}<span class="vs">${G.n}/${G.cfg.len}</span>${trTeamBox(1, G.ts[1], (ph === 'steal' ? o : t) === 1 && (ph === 'guess' || ph === 'steal'))}</div>` : '';
+  const dots = `<div class="tr-dots">${Array.from({ length: G.cfg.len }, (_, k) => `<i class="${k < G.n - 1 || (k === G.n - 1 && ph === 'rev') ? 'done' : ''} ${k === G.n - 1 ? 'cur' : ''}"></i>`).join('')}</div>`;
+  const prog = `<div class="lk-prog">${G.order.map((p, i) => `<i class="${i < G.vi ? 'done' : i === G.vi && ph === 'pass' ? 'cur' : ''}" title="${esc(p)}"></i>`).join('')}</div>`;
+  let body = '', btns = '';
+  if (ph === 'pass') {
+    const who = G.order[G.vi];
+    body = lkQ(G.cat, G.q, G.n, G.cfg.len) + `<div class="card g lk-pass"><span class="who">🗳️ קלפי סודית · ${G.vi}/${G.order.length} הצביעו</span>${prog}
+    <p class="hint" style="margin:6px 0 0">${G.vi ? 'העבירו את הטלפון ל' : 'מתחילים! הטלפון אצל'}</p><div class="q huge">${esc(who)}</div><p class="hint">בלי להציץ 🙈</p></div>`;
+    btns = `<button class="btn gold" onclick="G.ph='vote';lkRender()">אני ${esc(who)}, להצבעה</button>${G.vi ? '' : `<button class="btn ghost" onclick="G.n--;lkNext()">קלף אחר</button>`}`;
+  } else if (ph === 'vote') {
+    const who = G.order[G.vi];
+    body = lkQ(G.cat, G.q, G.n, G.cfg.len, `<p class="lk-voter">🤫 ${esc(who)}, מי הכי סביר?</p>${lkNames(p => p === who ? 'me' : '', 'lkPick')}<p class="hint">אפשר גם לבחור בעצמך. אף אחד לא יראה את הבחירה</p>`);
+  } else if (ph === 'guess' || ph === 'steal') {
+    const st = ph === 'steal', tt = st ? o : t;
+    body = board + `<div class="tr-turn t${tt} ${st ? 'steal' : ''}">${st ? '🔥 גניבה! ' : ''}${TR_TEAMS[tt].ic} <b>${TR_TEAMS[tt].n}</b>${st ? `<small>${esc(G.guess)} לא נכון. ניחוש נכון = נקודה לכם</small>` : `<small>כולם הצביעו! את מי החבר׳ה בחרו? מתייעצים ולוחצים</small>`}</div>` +
+      lkQ(G.cat, G.q, G.n, G.cfg.len, lkNames(p => p === G.guess ? 'no' : '', 'lkPick', st ? [G.guess] : []));
+  } else if (ph === 'drum') {
+    body = board + `<div class="card g lk-drum">${lkHead(G.cat, G.n, G.cfg.len)}<span class="lk-pre">והפרס על</span><div class="q">${esc(G.q)}</div><span class="lk-pre">הולך ל...</span>${LK_ENV}
+    ${tm ? `<p class="hint">${G.res.top.includes(G.guess) ? `${TR_TEAMS[t].ic} ניחשו נכון! +1` : G.sGuess && G.res.top.includes(G.sGuess) ? `${TR_TEAMS[o].ic} גניבה מוצלחת! +1` : 'אף קבוצה לא ניחשה'}</p>` : ''}</div>`;
+    btns = `<button class="btn gold lk-open" onclick="lkOpen()">✉️ לפתוח את המעטפה</button>`;
+  } else {
+    const r = G.res;
+    body = board + dots + `<div class="card g lk-rev">${lkHead(G.cat, G.n, G.cfg.len)}<span class="lk-pre">מי הכי סביר ש...</span><p class="lk-q">${esc(G.q)}</p>
+    <div class="lk-win">${r.win.length ? '🏆 ' + r.win.map(esc).join(' ו') : '🤷 הקולות התפזרו'}</div>
+    <p class="hint">${r.win.length > 1 ? 'תיקו! הפרס מתחלק' : r.win.length ? 'עכשיו הזוכה מסביר/ה למה זה לא נכון 😄' : 'אין זוכה בקלף הזה'}</p>
+    ${lkBars(r.rows, esc, r.win)}</div>` + lkLeader();
+    btns = `<button class="btn gold" onclick="lkNext()">${last ? 'לטקס הסיום 🏆' : 'הפרס הבא'}</button>${last ? '' : `<button class="btn ghost" onclick="lkEnd()">סיום והכתרה</button>`}`;
+  }
+  render(`${bar('מי הכי סביר ש...')}${ph === 'pass' || ph === 'vote' ? dots : ''}${body}${btns}`);
+}
+// טבלת פרסים קטנה
+function lkLeader() {
+  const all = S.players.map(p => [p, G.aw[p] || 0]).filter(x => x[1]).sort((a, b) => b[1] - a[1]);
+  return all.length ? `<div class="scores">${all.map(([p, x], i) => `<span class="sc">${i === 0 ? '👑 ' : ''}${esc(p)}<em>${x}🏆</em></span>`).join('')}</div>` : '';
+}
+function lkEnd() {
+  const tm = G.cfg.mode === 'teams';
+  let teams = '';
+  if (tm) {
+    const [a, b] = G.ts, w = a === b ? -1 : a > b ? 0 : 1;
+    teams = `<div class="card g tr-end"><span class="who">${w < 0 ? 'תיקו בין הקבוצות!' : 'הקבוצה המנצחת'}</span><div class="q">${w < 0 ? '🤝' : `${TR_TEAMS[w].ic} ${TR_TEAMS[w].n}`}</div>
+    <div class="tr-vs">${trTeamBox(0, a, w === 0, G.teams[0].map(esc).join(' · '))}<span class="vs">VS</span>${trTeamBox(1, b, w === 1, G.teams[1].map(esc).join(' · '))}</div></div>`;
+  }
+  render(`${bar('מי הכי סביר ש...')}${lkCeremony(S.players.map(p => [p, esc(p)]), G.aw, G.hist)}${teams}
+  <button class="btn gold" onclick="lkStart()">עוד טקס!</button>
+  ${tm ? `<button class="btn ghost" onclick="G.teams=trSplit(S.players);lkStart()">🔀 קבוצות חדשות וטקס</button>` : ''}
+  <button class="btn ghost" onclick="lkSetup()">הגדרות</button>`);
+  [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, i === 3 ? .4 : .12), i * 150));
 }
 
 /* המרגל: האפליקציה משחקת עם שני הצדדים.
