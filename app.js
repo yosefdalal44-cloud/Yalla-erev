@@ -214,7 +214,7 @@ function home() {
   <h2 class="hm-h">מה משחקים הערב?</h2>
   <div class="choose">
     ${tile('c', 'couplesSetup', 'זוגות', 'ערב לאור נרות: 6 משחקים לדייט בבית או בחוץ', ['2 משתתפים', '6 משחקים'])}
-    ${tile('g', 'groupsSetup', 'חבר׳ה', 'אמת או חובה, מי אני, טריוויה, המרגל ועוד', ['3 עד 15', '8 משחקים'])}
+    ${tile('g', 'groupsSetup', 'קבוצות', 'אמת או חובה, מי אני, טריוויה, המרגל ועוד', ['3 עד 15', '8 משחקים'])}
     ${tile('f', 'flowSetup', 'זורמת או לא זורמת?', '"הוא מושלם, אבל..." כל אחד מחליט אם הוא זורם', ['2 עד 15', '360 קלפים'])}
     ${tile('s', 'spicyGate', 'זוגות 18+', 'אחרי חצות: שלוש רמות חום ומשימות טיזינג', ['18+ בלבד', '300+ קלפים'])}
   </div>
@@ -251,7 +251,7 @@ function saveCouple() {
 function groupsSetup() {
   S.mode = 'groups';
   const n = S.players.length;
-  render(`${barHome('החבר׳ה')}
+  render(`${barHome('קבוצות')}
   <p class="note">מכניסים את כל המשתתפים, 3 עד 15. כולם משחקים ביחד, בלי קבוצה נגד קבוצה.</p>
   <form class="row" onsubmit="addPlayer(event)"><input id="pn" class="inp" placeholder="שם משתתף" maxlength="16" autocomplete="off" ${n >= 15 ? 'disabled' : ''}><button class="icon" style="width:56px;height:56px;background:var(--gold);color:#2a1a00;font-size:28px" aria-label="הוספה">+</button></form>
   <div class="chips">${S.players.map((p, i) => `<span class="chip">${esc(p)}<button onclick="delPlayer(${i})" aria-label="הסרת ${esc(p)}">×</button></span>`).join('') || '<span class="note">עוד אין משתתפים</span>'}</div>
@@ -310,7 +310,7 @@ function menu() {
   if (S.mode === 'spicy') return spDeck();
   if (S.mode === 'flow') return home();
   const c = S.mode === 'couples';
-  render(`<header class="bar"><button class="icon" onclick="go(${c ? 'couplesSetup' : 'groupsSetup'})" aria-label="עריכת שמות">→</button><h1>${c ? esc(S.couple[0]) + ' ו' + esc(S.couple[1]) : 'הערב של החבר׳ה'}</h1><span class="pill ${isOpen() ? 'open' : ''}">${isOpen() ? 'הערב פתוח' : 'ניסיון חינם'}</span></header>
+  render(`<header class="bar"><button class="icon" onclick="go(${c ? 'couplesSetup' : 'groupsSetup'})" aria-label="עריכת שמות">→</button><h1>${c ? esc(S.couple[0]) + ' ו' + esc(S.couple[1]) : 'בוחרים משחק'}</h1><span class="pill ${isOpen() ? 'open' : ''}">${isOpen() ? 'הערב פתוח' : 'ניסיון חינם'}</span></header>
   ${c ? CP_HERO : `<div class="together"><span class="gm-av">${S.players.slice(0, 5).map(p => `<i>${esc(p.slice(0, 1))}</i>`).join('')}${S.players.length > 5 ? `<i>+${S.players.length - 5}</i>` : ''}</span><span><b>${S.players.length} משחקים ביחד</b>${S.players.map(esc).join(' · ')}</span></div><h2 class="hm-h">בוחרים משחק</h2>`}
   <div class="games ${c ? 'c-mode' : 'g-mode'}">${GAMES[S.mode].map((g, i) => `<button class="game" data-g="${g.id}" onclick="startGame('${g.id}')"><span class="n">${c || !GM_IC[g.id] ? i + 1 : `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${GM_IC[g.id]}</svg>`}</span><span><b>${g.n}</b><small>${g.d}</small></span></button>`).join('')}</div>
   ${isOpen() ? '' : `<button class="btn ${c ? 'pink' : 'gold'}" onclick="paywall(menu)">לפתוח את כל הערב ב־${PRICE[S.mode]} ₪</button>`}`);
