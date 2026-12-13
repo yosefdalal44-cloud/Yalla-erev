@@ -306,11 +306,11 @@ function startGroups() { go(menu); }
 /* ---------- תפריט ---------- */
 const GAMES = {
   couples: [
+    { id: 'wheel', n: 'גלגל הלב', d: 'מסובבים בתורות: משימות נועזות ומילים חמות', f: wheel },
     { id: 'knowme', n: 'כמה את/ה מכיר/ה אותי', d: 'אחד עונה בסתר, השני מנחש. מי מכיר יותר?', f: knowMe },
     { id: 'deep', n: 'שאלות עומק', d: 'שלוש רמות, מקליל ועד הכי עמוק', f: deep },
     { id: 'ctod', n: 'אמת או חובה זוגי', d: 'רומנטי, מצחיק וקצת מביך', f: cTod },
     { id: 'cwyr', n: 'מה הייתם מעדיפים', d: 'בוחרים בסתר ומגלים כמה אתם מתואמים', f: cWyr },
-    { id: 'chal', n: 'אתגר ערב', d: 'משימות קטנות שעושים ביחד, עם טיימר', f: cChal },
     { id: 'mem', n: 'הזיכרון שלנו', d: 'מי זוכר יותר את הרגעים שלכם?', f: cMem }
   ],
   groups: [
@@ -482,22 +482,6 @@ function cwChoose(i, c) {
   <button class="btn pink" onclick="cwNext()">השאלה הבאה</button>`);
 }
 
-/* אתגר ערב */
-function cChal() { G = { done: 0 }; chNext(); }
-function chNext() {
-  gate('chal', 'card', () => {
-    G.q = draw('chal', C.cChallenge);
-    render(`${bar('אתגר ערב')}<div class="scores"><span class="sc">אתגרים שבוצעו<em>${G.done}</em></span></div>
-    <div class="card c"><span class="who">אתגר לשניכם</span><div class="q">${esc(gx(G.q))}</div><div id="tm"></div></div>
-    <button class="btn ghost" id="tb" onclick="chTimer()">טיימר 2 דקות</button>
-    <button class="btn pink" onclick="G.done++;chNext()">בוצע! לאתגר הבא</button>`);
-  });
-}
-function chTimer() {
-  $('#tb').disabled = true;
-  timer(120, l => { const t = $('#tm'); if (t) t.innerHTML = `<div class="timer ${l <= 10 ? 'low' : ''}">${mmss(l)}</div>`; }, () => toast('נגמר הזמן!'));
-}
-
 /* הזיכרון שלנו */
 function cMem() { G = { score: [0, 0] }; mmNext(); }
 function mmNext() {
@@ -510,6 +494,71 @@ function mmNext() {
   });
 }
 function mmScore(w) { if (w === 2) { G.score[0]++; G.score[1]++; } else if (w >= 0) G.score[w]++; if (w >= 0) beep(990, .12); mmNext(); }
+
+/* גלגל הלב: כל אחד בתורו מסובב, הגלגל בוחר סוג משימה (כל הסוגים יוצאים לפני שסוג חוזר, אף פעם לא פעמיים ברצף) */
+const WH_MS = 4800;
+const WH = () => window.WHEEL_CATS || [];
+const WH_EASE = [.18, .72, .14, 1];
+// נקודות על עקומת ההאטה, כדי שהתקתוקים יתאימו בדיוק למעבר בין הפלחים
+const WH_CURVE = (() => { const [a, b, c, d] = WH_EASE, o = []; for (let i = 0; i <= 600; i++) { const t = i / 600, u = 1 - t; o.push([3 * u * u * t * a + 3 * u * t * t * c + t * t * t, 3 * u * u * t * b + 3 * u * t * t * d + t * t * t]); } return o; })();
+function whRot(from, idx, n) { const st = 360 / n; return Math.ceil(from / 360) * 360 + 360 * 6 + (360 - idx * st) % 360 + (Math.random() - .5) * st * .6; }
+function whTicks(from, to, el) {
+  const st = 360 / WH().length; let last = Math.floor((from + st / 2) / st), prev = -99;
+  for (const [x, y] of WH_CURVE) {
+    const k = Math.floor((from + (to - from) * y + st / 2) / st);
+    if (k !== last) { last = k; const t = x * WH_MS - el; if (t > 0 && t - prev > 38) { prev = t; setTimeout(() => { beep(1500, .018); buzz(6); }, t); } }
+  }
+  const end = WH_MS - el; if (end > 0) setTimeout(() => { beep(660, .1); setTimeout(() => beep(990, .2), 120); buzz(60); }, end);
+}
+let WH_SVG = '';
+function whSvg() {
+  if (WH_SVG) return WH_SVG;
+  const cs = WH(), n = cs.length, st = 360 / n, P = (a, r) => `${(r * Math.sin(a * Math.PI / 180)).toFixed(2)} ${(-r * Math.cos(a * Math.PI / 180)).toFixed(2)}`;
+  const sl = cs.map((c, i) => { const a0 = i * st - st / 2, a1 = a0 + st;
+    return `<path d="M0 0L${P(a0, 100)}A100 100 0 0 1 ${P(a1, 100)}Z" fill="${c.col}"/>`; }).join('');
+  const lb = cs.map((c, i) => `<g transform="rotate(${i * st})" fill="${c.ink || '#fff'}"><text y="-74" class="wh-ic">${c.ic}</text>${c.l.map((w, j) => `<text y="${(c.l.length === 1 ? -50 : -55) + j * 12}" class="wh-l">${w}</text>`).join('')}</g>`).join('');
+  const sep = cs.map((_, i) => `<path d="M0 0L${P(i * st - st / 2, 100)}"/>`).join('');
+  const bulbs = Array.from({ length: 20 }, (_, i) => `<circle class="wh-b ${i % 2 ? 't2' : ''}" cx="${(104 * Math.sin(i * 18 * Math.PI / 180)).toFixed(2)}" cy="${(-104 * Math.cos(i * 18 * Math.PI / 180)).toFixed(2)}" r="2.4"/>`).join('');
+  return WH_SVG = `<svg viewBox="-112 -112 224 224" aria-hidden="true"><defs><radialGradient id="whSh" r=".5"><stop offset=".25" stop-color="#fff" stop-opacity=".22"/><stop offset=".7" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></radialGradient></defs>
+  <circle r="109" fill="#2a1219"/>${sl}<circle r="100" fill="url(#whSh)"/><g stroke="#f5c06a" stroke-width="1.3" opacity=".75">${sep}</g>${lb}
+  <circle r="104" fill="none" stroke="#f5c06a" stroke-width="5.5"/><g fill="#fff4d6">${bulbs}</g></svg>`;
+}
+const WH_HEART = 'M0 9C0-3-18-5-18 7c0 11 18 19 18 25 0-6 18-14 18-25C18-5 0-3 0 9z';
+/* o: {from, to, el, spun, on} */
+function whWheel(o) {
+  const left = Math.max(0, WH_MS - o.el), go = o.spun && left > 0, st = 360 / WH().length, h = st / 2 * Math.PI / 180;
+  return `<div class="wh ${o.spun ? (left > 0 ? 'spun' : 'done') : ''}" style="--d:${o.spun ? left : 0}ms">
+  <div class="wh-disc ${go ? 'go' : ''}" style="--from:${o.from}deg;--to:${o.to}deg;${go ? `animation-delay:-${o.el}ms` : ''}">${whSvg()}</div>
+  ${o.spun ? `<svg class="wh-glow" viewBox="-112 -112 224 224" aria-hidden="true"><path d="M0 0L${(-100 * Math.sin(h)).toFixed(2)} ${(-100 * Math.cos(h)).toFixed(2)}A100 100 0 0 1 ${(100 * Math.sin(h)).toFixed(2)} ${(-100 * Math.cos(h)).toFixed(2)}Z"/></svg>` : ''}
+  <svg class="wh-ptr" viewBox="-22 -10 44 46" aria-hidden="true"><path d="${WH_HEART}" transform="translate(0 -4) scale(1.05)" fill="#f5c06a" stroke="#7a4a12" stroke-width="1.6"/></svg>
+  <button class="wh-hub" ${o.on ? `onclick="${o.on}"` : 'disabled'} aria-label="סובב אותי"><svg viewBox="-22 -10 44 46" aria-hidden="true"><path d="${WH_HEART}" fill="#e0607e"/></svg></button></div>`;
+}
+const whHead = (hearts, name) => `<div class="wh-head"><span class="wh-hearts">💞 <b>${hearts}</b> ${hearts === 1 ? 'משימה' : 'משימות'} ביחד</span><span class="wh-turn">התור של <b>${name}</b></span></div>`;
+const whCard = (c, who, q) => `<div class="card c wh-card" style="--wc:${c.col}"><div class="wh-chip"><i>${c.ic}</i><b>${c.n}</b>${c.hot ? '<em>חם</em>' : ''}</div><span class="who">${who}</span><div class="q">${esc(q)}</div><p class="hint">${c.d}</p></div>`;
+/* בוחר סוג משימה וקלף ומכין סיבוב חדש (משותף לטלפון אחד ולחדר) */
+function whPick(g) {
+  const cs = WH(), [c, b] = fairNext(cs.map((_, i) => i), g.bag, g.cat);
+  g.bag = b; g.cat = c; g.q = draw('wh' + c, cs[c].cards);
+  g.from = g.rot; g.rot = whRot(g.rot, c, cs.length); g.t0 = Date.now(); g.n = (g.n || 0) + 1; g.ph = 'card';
+}
+function wheel() {
+  const t = S.cg[0] !== S.cg[1] ? (Math.random() < .5 ? 0 : 1) : 0;
+  G = { t, hearts: 0, rot: 0, from: 0, t0: 0, bag: [], cat: null, ph: 'spin' }; whView();
+}
+function whView() {
+  const el = Date.now() - G.t0, left = Math.max(0, WH_MS - el), name = esc(S.couple[G.t]);
+  const top = `${bar('גלגל הלב')}${whHead(G.hearts, name)}${whWheel({ from: G.from, to: G.rot, el, spun: G.ph === 'card', on: G.ph === 'spin' ? 'whSpin()' : '' })}`;
+  if (G.ph === 'spin') return render(`${top}<p class="wh-call">${name}, ${gi(G.t, 'תורך', 'תורך')}. ${gi(G.t, 'מוכן', 'מוכנה')}?</p><button class="btn pink wh-go" onclick="whSpin()">סובב אותי</button>`);
+  render(`${top}<div ${afterAttr(left)}>${whCard(WH()[G.cat], `${name} ${gi(G.t, 'מבצע', 'מבצעת')}`, gc(G.q, G.t))}
+  <button class="btn pink" onclick="whDone(1)">עשיתי! 💞</button>
+  <div class="two"><button class="btn ghost" onclick="whOther()">קלף אחר</button><button class="btn ghost" onclick="whDone(0)">ויתור, התור עובר</button></div></div>`);
+}
+function whSpin() {
+  if (G.ph !== 'spin') return;
+  gate('wheel', 'card', () => { whPick(G); whTicks(G.from, G.rot, 0); buzz(20); whView(); });
+}
+function whOther() { gate('wheel', 'card', () => { G.q = draw('wh' + G.cat, WH()[G.cat].cards); G.t0 = 0; whView(); }); }
+function whDone(ok) { if (ok) { G.hearts++; beep(990, .12); } G.t = 1 - G.t; G.ph = 'spin'; G.t0 = 0; whView(); }
 
 /* ================= קבוצות ================= */
 const SPICE = ['קליל', 'חצוף', 'ממש חצוף'];

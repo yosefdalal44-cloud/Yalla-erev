@@ -625,6 +625,25 @@ function textAsk(g, label, waitFor) {
 }
 function roomText() { const el = $('#ans'), v = el && el.value.trim(); if (!v) return shake(el); roomA('ans', v); }
 
+RG.wheel = {
+  tr: 'couples', n: 'גלגל הלב', d: 'כל אחד בתורו מסובב, והגלגל מופיע אצל שניכם', min: 2, max: 2,
+  init: g => Object.assign(g, { t: Math.random() < .5 ? 0 : 1, hearts: 0, ph: 'spin', rot: 0, from: 0, t0: 0, bag: [], cat: null, n: 0 }),
+  view(g) {
+    const ids = coupleIds(), t = ids[g.t], mine = t === myId(), can = mine || amHost();
+    const el = Date.now() - (R.skew || 0) - g.t0, left = Math.max(0, WH_MS - el);
+    if (g.ph === 'card' && left > 0 && R.ui.whS !== g.n) { R.ui.whS = g.n; whTicks(g.from, g.rot, el); }
+    const top = whHead(g.hearts, nm(t)) + whWheel({ from: g.from, to: g.rot, el, spun: g.ph === 'card', on: g.ph === 'spin' && can ? A('spin') : '' });
+    if (g.ph === 'spin') return top + (can ? `<p class="wh-call">${mine ? `${rgi(t, 'תורך', 'תורך')}. ${rgi(t, 'מוכן', 'מוכנה')}?` : `התור של ${nm(t)}`}</p>` + mainBtn('סובב אותי', A('spin'), 'style="font-size:22px"') : waitLine(`מחכים ש${nm(t)} ${rgi(t, 'יסובב', 'תסובב')} את הגלגל`));
+    return top + `<div ${afterAttr(left)}>` + whCard(WH()[g.cat], mine ? rgi(t, 'אתה מבצע', 'את מבצעת') : `${nm(t)} ${rgi(t, 'מבצע', 'מבצעת')}`, rgc(g.q, t)) +
+      mainBtn('עשינו! 💞', A('done', 1)) + `<div class="two">${ghostBtn('קלף אחר', A('other'))}${ghostBtn('ויתור, התור עובר', A('done', 0))}</div></div>`;
+  },
+  act(g, a, d, x) {
+    const t = coupleIds()[g.t];
+    if (a === 'spin' && g.ph === 'spin' && (x.host || x.from === t)) return x.gate('wheel', 'card', () => whPick(g));
+    if (a === 'other' && g.ph === 'card') return x.gate('wheel', 'card', () => { g.q = draw('wh' + g.cat, WH()[g.cat].cards); g.t0 = 0; });
+    if (a === 'done' && g.ph === 'card') { if (d) g.hearts++; g.t = 1 - g.t; g.ph = 'spin'; g.t0 = 0; }
+  }
+};
 RG.knowme = {
   tr: 'couples', n: 'כמה את/ה מכיר/ה אותי', d: 'עונים ומנחשים בו זמנית, כל אחד בטלפון שלו', min: 2, max: 2,
   init: g => Object.assign(g, { t: 0, sc: [0, 0], ph: 'start' }),
@@ -699,22 +718,6 @@ RG.cwyr = {
       g.sec[x.from] = d ? 1 : 0;
       if (allIn(g, ids)) { g.total++; if (g.sec[ids[0]] === g.sec[ids[1]]) g.match++; g.ph = 'rev'; }
     }
-  }
-};
-RG.chal = {
-  tr: 'couples', n: 'אתגר ערב', d: 'משימות קטנות ביחד, עם טיימר אצל שניכם', min: 2, max: 2,
-  init: g => Object.assign(g, { done: 0, ph: 'start' }),
-  view(g) {
-    const sc = `<div class="scores"><span class="sc">אתגרים שבוצעו<em>${g.done}</em></span></div>`;
-    if (g.ph === 'start') return card(`<span class="who">אתגר ערב</span><div class="q">משימות קטנות שעושים ביחד</div>`) + mainBtn('אתגר ראשון', A('next'));
-    return sc + card(`<span class="who">אתגר לשניכם</span><div class="q">${esc(gx(g.q))}</div>${timerEl(g, 10)}`) +
-      (g.end ? '' : ghostBtn('טיימר 2 דקות', A('timer'))) + mainBtn('בוצע! לאתגר הבא', A('done'));
-  },
-  act(g, a, d, x) {
-    const nx = () => x.gate('chal', 'card', () => { g.q = draw('chal', C.cChallenge); g.end = 0; g.ph = 'q'; });
-    if (a === 'next') return nx();
-    if (a === 'timer' && g.ph === 'q') startTimer(g, 120);
-    if (a === 'done' && g.ph === 'q') { g.done++; nx(); }
   }
 };
 RG.mem = {
@@ -797,7 +800,7 @@ RG.spicy = {
   }
 };
 
-const ROOM_ORDER = [['flow', ['flow']], ['groups', ['gtod', 'whoami', 'trivia', 'likely', 'spy', 'taspir', 'tt', 'charades']], ['couples', ['knowme', 'deep', 'ctod', 'cwyr', 'chal', 'mem']], ['spicy', ['spicy']]];
+const ROOM_ORDER = [['flow', ['flow']], ['groups', ['gtod', 'whoami', 'trivia', 'likely', 'spy', 'taspir', 'tt', 'charades']], ['couples', ['wheel', 'knowme', 'deep', 'ctod', 'cwyr', 'mem']], ['spicy', ['spicy']]];
 
 /* ================= מנוע החדר ================= */
 function roomA(a, d) {
