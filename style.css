@@ -158,49 +158,123 @@ button{cursor:pointer;border:0;background:none}
 .shake{animation:shake .35s}
 @keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 
-/* ===== זוגות 18+: ערב בגוון יין, זהב וקטיפה ===== */
-.mode.s{background:#2b0f1c;color:#f6e7ea}
-.mode.s .ic{background:#4a1630}
+/* ===== זוגות 18+: "אחרי חצות". קטיפה בורדו, זהב ארט־דקו, מסכת נשף. גוון לפי רמה (data-heat) ===== */
+.mode.s{background:linear-gradient(135deg,#4a0d24,#1c0710 70%);color:#f6e7ea;box-shadow:inset 0 0 0 1px rgba(230,182,106,.35),var(--shadow)}
+.mode.s .ic{background:radial-gradient(circle at 40% 35%,#7a1239,#2b0a19);box-shadow:inset 0 0 0 1.5px rgba(230,182,106,.6)}
+.mode.s b{color:#ffe3a3}
 .mode.s small,.mode.s .go{color:#d8a9b6}
 body.spicy{
-  --bg:#150a10;--paper:#25111b;--ink:#f8ebee;--muted:#c79dab;--line:#41202f;
-  --red:#b0174f;--red-d:#6e0c31;--gold:#e6b66a;--gold-d:#a77a33;
-  --shadow:0 14px 34px -14px rgba(0,0,0,.8);
-  background:radial-gradient(120% 70% at 50% 0%,#3a0f24 0%,#150a10 60%) fixed;color:var(--ink)
+  --bg:#12060b;--paper:#24101a;--ink:#f8ebee;--muted:#c99aa9;--line:#43202f;
+  --sa:#e0315f;--sa-d:#7a0f33;--red:var(--sa);--red-d:var(--sa-d);--gold:#e6b66a;--gold-d:#a77a33;
+  --shadow:0 18px 40px -16px rgba(0,0,0,.9);
+  background:
+    radial-gradient(70% 40% at 50% -4%,color-mix(in srgb,var(--sa) 38%,transparent),transparent 70%),
+    radial-gradient(90% 50% at 50% 110%,rgba(110,12,49,.55),transparent 70%),
+    repeating-linear-gradient(90deg,rgba(0,0,0,.34) 0 3px,rgba(255,255,255,0) 22px,rgba(255,120,160,.05) 34px,rgba(0,0,0,.28) 52px),
+    linear-gradient(180deg,#2a0815,#12060b 55%,#1a0710);
+  background-attachment:fixed;color:var(--ink)
 }
+html:has(body.spicy){background:#12060b}
+body.spicy[data-heat="0"]{--sa:#e8678e;--sa-d:#8a2c4c}
+body.spicy[data-heat="1"]{--sa:#e0315f;--sa-d:#7a0f33}
+body.spicy[data-heat="2"]{--sa:#c8102e;--sa-d:#5a0716}
+/* שוליים כהים ונצנוץ זהב עדין */
+body.spicy::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(2px 2px at 14% 22%,rgba(255,227,163,.7),transparent),radial-gradient(2px 2px at 82% 16%,rgba(255,227,163,.5),transparent),radial-gradient(1.6px 1.6px at 66% 40%,rgba(255,227,163,.5),transparent),radial-gradient(2px 2px at 24% 76%,rgba(255,227,163,.4),transparent),radial-gradient(120% 90% at 50% 40%,transparent 55%,rgba(0,0,0,.55));
+  animation:spTw 5s ease-in-out infinite}
+@keyframes spTw{50%{opacity:.55}}
+body.spicy #app{position:relative;z-index:1}
 body.spicy .bar{background:transparent;backdrop-filter:blur(8px)}
-body.spicy .bar h1{color:var(--gold)}
-body.spicy .card::before{border-color:rgba(230,182,106,.25)}
-.card.s{border-top:0;background:linear-gradient(160deg,#2e1220,#1d0c15);box-shadow:inset 0 0 0 1px rgba(230,182,106,.3),var(--shadow)}
-.card.s .q{color:#fff}
-.pill.stop{background:transparent;border:2px solid var(--gold);color:var(--gold);min-height:40px;padding:6px 14px;font-size:14px;cursor:pointer}
-.heat0{border-color:#8a4a62!important}.heat1{border-color:#b0174f!important}.heat2{border-color:var(--gold)!important}
-body.spicy .choice{background:#1d0c15;color:var(--ink)}
-.tag.kt{background:#5a2a7a}.tag.kd{background:#b0174f}.tag.kc{background:#a77a33}.tag.kf{background:linear-gradient(90deg,#b0174f,#e6b66a)}
-.deck{width:100%;position:relative;height:min(62vh,440px);margin:8px auto 18px;max-width:320px;cursor:pointer}
-.deck::before,.deck::after{content:"";position:absolute;inset:0;border-radius:26px;background:#3a1427;box-shadow:var(--shadow)}
-.deck::before{transform:rotate(-5deg) translate(6px,6px)}.deck::after{transform:rotate(4deg) translate(-4px,4px);background:#2e1020}
-.back,.face.fb{position:absolute;inset:0;z-index:1;border-radius:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;
-  background:repeating-linear-gradient(45deg,rgba(230,182,106,.06) 0 10px,transparent 10px 20px),linear-gradient(160deg,#7a1239,#2b0a19);
-  box-shadow:inset 0 0 0 2px rgba(230,182,106,.55),inset 0 0 0 10px #2b0a19,inset 0 0 0 11px rgba(230,182,106,.35),var(--shadow)}
-.back span{font:400 22px "Secular One",Heebo,sans-serif;color:var(--gold)}
-.back b{direction:ltr;unicode-bidi:isolate;font:400 84px/1 "Secular One",Heebo,sans-serif;color:#fff}
-.back small,.face.fb small{color:#e7c6cf;font-size:14px}
+body.spicy .bar h1{color:var(--gold);font-family:"Frank Ruhl Libre","Secular One",serif;font-weight:900;letter-spacing:.5px;text-shadow:0 0 18px rgba(230,182,106,.35)}
+body.spicy .icon,body.spicy .pill{background:#2a0f1b;color:var(--ink);box-shadow:inset 0 0 0 1px rgba(230,182,106,.25)}
+body.spicy .pill.open{background:var(--gold);color:#2b0a19}
+body.spicy .note,body.spicy .hint{color:var(--muted)}
+body.spicy .sec{color:var(--gold)}
+body.spicy .inp{background:#1a0911;border-color:var(--line);color:var(--ink)}
+body.spicy .inp:focus{border-color:var(--gold)}
+body.spicy .btn{background:linear-gradient(180deg,color-mix(in srgb,var(--sa) 78%,#fff),var(--sa));color:#fff;box-shadow:0 6px 0 var(--sa-d),0 12px 28px -12px var(--sa)}
+body.spicy .btn:active{box-shadow:0 2px 0 var(--sa-d)}
+body.spicy .btn.ghost{background:#24101a;color:var(--ink);box-shadow:inset 0 0 0 1.5px rgba(230,182,106,.28),0 6px 0 #0a0306}
+/* הקלף: קטיפה כהה במסגרת ארט־דקו כפולה */
+body.spicy .card::before{border:1px solid rgba(230,182,106,.35);inset:9px;border-radius:19px;box-shadow:inset 0 0 0 3px #1c0912,inset 0 0 0 4px rgba(230,182,106,.15)}
+.card.s{border-top:0;overflow:hidden;background:radial-gradient(110% 70% at 50% 0%,color-mix(in srgb,var(--sa,#b0174f) 22%,#2a0f1b),#170810 72%);box-shadow:inset 0 0 0 1px rgba(230,182,106,.4),0 0 54px -24px var(--sa,#b0174f),var(--shadow)}
+.card.s::after{content:"";position:absolute;top:0;left:30%;right:30%;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+.card.s .q{color:#fff5f0;font-family:"Frank Ruhl Libre","Secular One",serif;font-weight:700;line-height:1.3}
+.card.s .q.huge{font-family:"Frank Ruhl Libre","Secular One",serif;font-weight:900;color:var(--gold);text-shadow:0 0 26px rgba(230,182,106,.35)}
+body.spicy .who{background:#170810;color:var(--gold);box-shadow:inset 0 0 0 1px rgba(230,182,106,.45)}
+.sp-art{width:118px;height:66px;margin:-4px auto 2px}
+.sp-art svg,.sp-hero svg,.back svg:not(.sp-kind){width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 0 14px rgba(224,49,95,.4))}
+.sp-feather{transform-origin:124px 30px;animation:spFeather 4s ease-in-out infinite}
+@keyframes spFeather{50%{transform:rotate(-6deg)}}
+.sp-tw{animation:spTw 2.4s ease-in-out infinite}.sp-tw.t2{animation-delay:1.1s}
+.sp-hero{text-align:center;margin:2px 0 10px}
+.sp-hero svg{width:170px;height:96px;margin:0 auto}
+.sp-hero b{display:block;font:900 34px/1.1 "Frank Ruhl Libre","Secular One",serif;color:var(--gold);text-shadow:0 0 24px rgba(230,182,106,.4);margin-top:4px}
+.sp-hero small{color:var(--muted);font-size:14px}
+/* כניסה: חבל קטיפה */
+.sp-gate{padding-top:18px}
+.sp-rope svg{width:min(240px,80%);height:auto;display:block;margin:0 auto}
+.sp-swag{animation:spSwag 3.5s ease-in-out infinite;transform-origin:130px 38px}
+@keyframes spSwag{50%{transform:scaleY(.9)}}
+.sp-rules{list-style:none;padding:0;margin:12px auto 4px;text-align:start;max-width:300px;display:grid;gap:8px}
+.sp-rules li{position:relative;padding-inline-start:28px;color:#f2dbe2;font-size:16px}
+.sp-rules li::before{content:"";position:absolute;inset-inline-start:4px;top:6px;width:10px;height:10px;transform:rotate(45deg);background:var(--gold);box-shadow:0 0 10px rgba(230,182,106,.6)}
+/* בחירת רמה עם להבות */
+.pill.stop{background:transparent;border:1.5px solid var(--gold);color:var(--gold);min-height:40px;padding:6px 14px;font-size:14px;cursor:pointer}
+.sp-heat .choice{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;text-align:start;padding:12px 16px}
+.sp-heat .choice .sp-fl{grid-row:span 2}
+.sp-heat .choice b{font:700 21px "Frank Ruhl Libre","Secular One",serif}
+.sp-heat .choice small{color:var(--muted);font-size:13px;font-weight:500}
+.sp-fl{display:inline-flex;gap:1px;justify-content:center}
+.sp-fl svg{width:20px;height:20px;fill:#4a1f2e}
+.sp-fl svg.on{fill:var(--sa,#e0315f);filter:drop-shadow(0 0 6px var(--sa,#e0315f))}
+.card .sp-fl svg{width:28px;height:28px}
+.heat0{border-color:#8a4a62!important}.heat1{border-color:#c8285a!important}.heat2{border-color:var(--gold)!important}
+.heat0 .sp-fl svg.on{fill:#e8678e}.heat1 .sp-fl svg.on{fill:#e0315f}.heat2 .sp-fl svg.on{fill:#ff3b3b}
+body.spicy .choice{background:#1a0911;color:var(--ink)}
+body.spicy .choice.picked{box-shadow:0 0 0 3px var(--gold) inset}
+.tag.kt{background:#6a2a8a}.tag.kd{background:#c8102e}.tag.kc{background:#a77a33}.tag.km{background:linear-gradient(90deg,#7a1239,#c8285a)}.tag.kf{background:linear-gradient(90deg,#b0174f,#e6b66a)}
+.sp-kind{width:46px;height:38px;display:block;margin:0 auto 4px;overflow:visible}
+/* משימת טיזינג פעילה */
+.sp-mis{margin:2px 0 10px;padding:10px 14px;border-radius:16px;background:rgba(26,9,17,.85);box-shadow:inset 0 0 0 1px rgba(230,182,106,.45),0 0 26px -10px var(--sa);text-align:center;animation:spPulse 2.6s ease-in-out infinite}
+.sp-mis p{margin:6px 0 2px;font:700 16px/1.35 "Frank Ruhl Libre",Heebo,serif;color:#fff1f4}
+.sp-mis small{color:var(--gold);font-weight:700;font-size:13px}
+@keyframes spPulse{50%{box-shadow:inset 0 0 0 1px rgba(230,182,106,.8),0 0 34px -8px var(--sa)}}
+/* החפיסה */
+.deck{width:100%;position:relative;height:min(58vh,420px);margin:8px auto 18px;max-width:310px;cursor:pointer}
+.deck::before,.deck::after{content:"";position:absolute;inset:0;border-radius:24px;background:#3a0f22;box-shadow:var(--shadow),inset 0 0 0 1px rgba(230,182,106,.25)}
+.deck::before{transform:rotate(-5deg) translate(6px,6px)}.deck::after{transform:rotate(4deg) translate(-4px,4px);background:#2a0a18}
+.back,.face.fb{position:absolute;inset:0;z-index:1;border-radius:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;
+  background:
+    linear-gradient(135deg,transparent 46%,rgba(230,182,106,.12) 47% 53%,transparent 54%) 0 0/34px 34px,
+    linear-gradient(45deg,transparent 46%,rgba(230,182,106,.12) 47% 53%,transparent 54%) 0 0/34px 34px,
+    repeating-linear-gradient(90deg,rgba(0,0,0,.28) 0 2px,transparent 14px,rgba(255,140,170,.06) 22px,rgba(0,0,0,.22) 34px),
+    radial-gradient(90% 70% at 50% 35%,color-mix(in srgb,var(--sa,#b0174f) 70%,#3a0a1d),#2a0715 80%);
+  box-shadow:inset 0 0 0 2px rgba(230,182,106,.7),inset 0 0 0 10px #1c0610,inset 0 0 0 11px rgba(230,182,106,.45),var(--shadow)}
+.back svg:not(.sp-kind){width:150px;height:84px}
+.back span{font:900 22px "Frank Ruhl Libre","Secular One",serif;color:var(--gold);letter-spacing:1px}
+.back b{direction:ltr;unicode-bidi:isolate;font:400 66px/1 "Secular One",Heebo,sans-serif;color:#fff;text-shadow:0 0 24px rgba(255,140,170,.55)}
+.back small,.face.fb small{color:#ecc7d1;font-size:14px}
+.back .sp-deco{position:absolute;inset:22px;border:1px solid rgba(230,182,106,.4);border-radius:14px;pointer-events:none}
+.back .sp-deco::before,.back .sp-deco::after{content:"◆";position:absolute;left:50%;transform:translateX(-50%);color:var(--gold);font-size:12px}
+.back .sp-deco::before{top:-9px}.back .sp-deco::after{bottom:-9px}
 .deck:active .back{transform:translateY(-6px)}
-.flip{width:100%;perspective:1200px;height:min(60vh,430px);max-width:340px;margin:8px auto 4px;cursor:pointer;transition:transform .22s,opacity .22s}
+.flip{width:100%;perspective:1200px;height:min(58vh,420px);max-width:340px;margin:8px auto 4px;cursor:pointer;transition:transform .22s,opacity .22s}
 .flip .inner{position:relative;height:100%;transition:transform .6s cubic-bezier(.2,.7,.2,1);transform-style:preserve-3d;animation:deal .35s}
 .flip.open .inner{transform:rotateY(180deg)}
-.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:26px}
-.face.fb b{font:400 34px "Secular One",Heebo,sans-serif;color:#fff}
-.face.ff{transform:rotateY(180deg);background:linear-gradient(160deg,#2e1220,#1d0c15);box-shadow:inset 0 0 0 1px rgba(230,182,106,.4),var(--shadow);padding:28px 22px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
-.face.ff .q{color:#fff}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:24px}
+.face.fb b{font:900 34px "Frank Ruhl Libre","Secular One",serif;color:#fff}
+.face.fb .sp-kind{width:64px;height:54px;filter:drop-shadow(0 0 12px rgba(255,140,170,.5))}
+.face.ff{transform:rotateY(180deg);background:radial-gradient(110% 70% at 50% 0%,color-mix(in srgb,var(--sa,#b0174f) 20%,#2a0f1b),#160710 75%);box-shadow:inset 0 0 0 1px rgba(230,182,106,.5),inset 0 0 0 9px #160710,inset 0 0 0 10px rgba(230,182,106,.22),var(--shadow);padding:28px 22px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.face.ff .q{color:#fff5f0;font-family:"Frank Ruhl Libre","Secular One",serif;font-weight:700;line-height:1.3}
 .flip.outL{transform:translateX(-120%) rotate(-12deg);opacity:0}.flip.outR{transform:translateX(120%) rotate(12deg);opacity:0}
-.match.yes{box-shadow:inset 0 0 0 2px var(--gold),0 0 40px -6px rgba(230,182,106,.6)}
-body.spicy .btn.ghost{background:#25111b;color:var(--ink);box-shadow:0 6px 0 #0d0609}
-body.spicy .opts button{background:#1d0c15;border-color:var(--line);color:var(--ink)}
-body.spicy .opts button.on{background:var(--red);border-color:var(--red)}
+.match.yes{box-shadow:inset 0 0 0 2px var(--gold),0 0 46px -6px rgba(230,182,106,.65)}
+body.spicy .opts button{background:#1a0911;border-color:var(--line);color:var(--ink)}
+body.spicy .opts button.on{background:var(--sa);border-color:var(--sa)}
 body.spicy #modal .ticket{background:linear-gradient(160deg,#7a1239,#2b0a19)}
-@media (prefers-reduced-motion:reduce){.flip .inner{transition:none}}
+body.spicy .gsel button{background:#1a0911;border-color:var(--line);color:var(--ink)}
+body.spicy .gsel button.on{background:var(--gold);border-color:var(--gold);color:#1d0c15}
+@media (prefers-reduced-motion:reduce){.flip .inner{transition:none}.sp-feather,.sp-swag,.sp-mis,body.spicy::after{animation:none}}
 
 /* ===== תסביר! ===== */
 .cats{display:flex;flex-wrap:wrap;gap:8px}
@@ -285,8 +359,6 @@ body.room-still .card{animation:none}
 .gsel{display:flex;gap:8px;margin:8px 0 4px}
 .gsel button{flex:1;min-height:42px;border-radius:14px;background:var(--paper);border:2px solid var(--line);font-weight:700;font-size:15px;color:var(--muted)}
 .gsel button.on{background:var(--ink);border-color:var(--ink);color:#fff}
-body.spicy .gsel button{background:#1d0c15;border-color:var(--line);color:var(--ink)}
-body.spicy .gsel button.on{background:var(--gold);border-color:var(--gold);color:#1d0c15}
 .face.fb small b{font:inherit;font-weight:700;color:#fff}
 
 /* ===== משחקים ביחד + בקבוק שבוחר מי בתור ===== */

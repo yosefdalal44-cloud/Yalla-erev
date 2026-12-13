@@ -744,25 +744,25 @@ RG.spicy = {
   view(g) {
     const ids = coupleIds();
     const head = t => `<div class="sp-head"><b>${t}</b><button class="pill stop" onclick="${A('stop')}">עצירה</button></div>`;
-    if (g.ph === 'age') return card(`<div class="q">רק לגיל 18 ומעלה</div><p>החפיסה מיועדת לזוגות בוגרים שמשחקים בהסכמה מלאה של שניהם.</p><p class="hint">בכל קלף אפשר לדלג בלי הסבר, ובכל רגע אפשר לעצור.</p>
-      ${amHost() ? `<h2 class="sec">מילת ביטחון</h2><input id="sw" class="inp" value="${esc(g.safe)}" maxlength="16" autocomplete="off"><p class="hint">מי שאומר אותה, הכול עוצר. בלי שאלות.</p>` : ''}`) +
-      (amHost() ? mainBtn('שנינו מעל 18', `roomA('age',$('#sw').value.trim())`) : waitLine('מחכים לאישור גיל אצל המארגן'));
+    if (g.ph === 'age') return card(`${SP_ROPE}<div class="q">החדר הזה רק לגיל 18 ומעלה</div><ul class="sp-rules"><li>שניכם מעל גיל 18 ושניכם רוצים לשחק</li><li>על כל קלף אפשר לדלג, בלי הסבר ובלי לחץ</li><li>מילת ביטחון אחת עוצרת הכול, בכל רגע</li></ul>
+      ${amHost() ? `<h2 class="sec">מילת ביטחון</h2><input id="sw" class="inp" value="${esc(g.safe)}" maxlength="16" autocomplete="off"><p class="hint">מי שאומר אותה, הכול עוצר. בלי שאלות.</p>` : ''}`, 'sp-gate') +
+      (amHost() ? mainBtn('שנינו מעל 18, נכנסים', `roomA('age',$('#sw').value.trim())`) : waitLine('מחכים לאישור גיל אצל המארגן'));
     if (g.ph === 'lvl') {
       const mine = g.sec[myId()];
       return card(`<div class="q">עד כמה חם בא לך הערב?</div><p class="hint">הבחירה סודית. משחקים ברמה הנמוכה מבין שניכם, כך שאף אחד לא נדחף מעבר למה שנוח לו.</p>
-        <div class="choices">${HEAT.map((h, k) => `<button class="choice heat${k} ${mine === k ? 'picked' : ''}" onclick="${A('lvl', k)}">${h}</button>`).join('')}</div>
+        <div class="choices sp-heat">${spHeatBtns(mine, k => A('lvl', k))}</div>
         <p class="hint">${mine == null ? '' : 'בחרת! מחכים לבחירה השנייה'}</p>`);
     }
     if (g.ph === 'stop') return card(`<div class="q">עצרנו. הכול בסדר.</div><p>מילת הביטחון: <b>${esc(g.safe)}</b>. היא עובדת תמיד, גם באמצע קלף.</p><p class="hint">רגע לנשום, לשתות מים ולשאול אחד את השני מה שלומו. ממשיכים רק אם שניכם באמת רוצים.</p>`) +
       mainBtn('ממשיכים ברמה הזאת', A('deck')) + (g.lvl > 0 ? ghostBtn(`ממשיכים ברמה ${HEAT[g.lvl - 1]}`, A('down')) : '') + (amHost() ? ghostBtn('מספיק להערב', A('_menu')) : '');
-    if (g.ph === 'deck') return head(HEAT[g.lvl]) + `<div class="deck" onclick="${A('draw')}"><div class="back"><span>יאללה ערב</span><b>18+</b><small>לחצו לשליפת קלף</small></div></div>
+    if (g.ph === 'deck') return head(HEAT[g.lvl]) + spMisBar(g.mis) + `<div class="deck" onclick="${A('draw')}">${spBack()}</div>
       <div class="opts">${HEAT.map((h, k) => `<button class="${k === g.lvl ? 'on' : ''}" ${k > g.max ? 'disabled style="opacity:.35"' : `onclick="${A('set', k)}"`}>${h}</button>`).join('')}</div>
       <p class="hint" style="text-align:center">אפשר לעלות רק עד הרמה שהשני בחר. מילת ביטחון: ${esc(g.safe)}</p>`;
     if (g.ph === 'card') {
       const who = g.kind === 'c' ? 'שניכם' : nm(ids[g.t]);
-      return head(HEAT[g.lvl]) + `<div class="card s"><span class="tag k${g.kind}">${KIND[g.kind]} · ${who}</span>${g.kind === 'c' ? '' : `<p class="hint">${roleLine(g.kind, nm(ids[g.t]), nm(other(ids[g.t])), pgen(ids[g.t]), pgen(other(ids[g.t])))}</p>`}<div class="q">${esc(g.kind === 'c' ? gx(g.q) : rgc(g.q, ids[g.t]))}</div>${timerEl(g, 10)}</div>
+      return head(HEAT[g.lvl]) + spMisBar(g.mis) + `<div class="card s sp-kc">${spKind(g.kind)}<span class="tag k${g.kind}">${KIND[g.kind]} · ${who}</span>${g.kind === 'c' ? '' : `<p class="hint">${roleLine(g.kind, nm(ids[g.t]), nm(other(ids[g.t])), pgen(ids[g.t]), pgen(other(ids[g.t])))}</p>`}${g.kind === 'm' ? `<p class="hint">לשלושת הקלפים הבאים</p>` : ''}<div class="q">${esc(g.kind === 'c' ? gx(g.q) : rgc(g.q, ids[g.t]))}</div>${timerEl(g, 10)}</div>
         ${g.kind === 'c' && !g.end ? ghostBtn('טיימר דקה', A('timer')) : ''}
-        <div class="two"><button class="btn ghost" onclick="${A('next', 0)}">דילוג</button><button class="btn" onclick="${A('next', 1)}">עשינו</button></div>`;
+        <div class="two"><button class="btn ghost" onclick="${A('next', 0)}">דילוג</button><button class="btn" onclick="${A('next', 1)}">${g.kind === 'm' ? 'קיבלתי' : 'עשינו'}</button></div>`;
     }
     if (g.ph === 'fx') {
       const mine = g.sec[myId()];
@@ -784,10 +784,14 @@ RG.spicy = {
     if (a === 'set' && d <= g.max) { g.lvl = d; return; }
     if (a === 'timer') { startTimer(g, 60); return; }
     if (a === 'fx' && g.ph === 'fx' && ids.includes(x.from)) { g.sec[x.from] = d ? 1 : 0; if (allIn(g, ids)) { g.match = ids.every(id => g.sec[id] === 1); g.sec = {}; g.ph = 'fxr'; } return; }
-    if (a === 'next' && (g.ph === 'card' || g.ph === 'fxr')) { if (d) g.kept++; if (g.kind !== 'c' && g.kind !== 'f') g.t = 1 - g.t; a = 'draw'; }
+    if (a === 'next' && (g.ph === 'card' || g.ph === 'fxr')) {
+      if (g.kind !== 'm' && g.mis && --g.mis.left <= 0) g.mis = null;
+      if (g.kind === 'm' && d) g.mis = { who: nm(ids[g.t]), q: esc(rgc(g.q, ids[g.t])), left: SP_MIS_LEN };
+      if (d) g.kept++; if (g.kind !== 'c' && g.kind !== 'f') g.t = 1 - g.t; a = 'draw';
+    }
     if (a === 'draw' && g.ph !== 'fx') x.gate('spicy', 'card', () => {
       g.n++; g.end = 0; const L = C.spicy[g.lvl];
-      g.kind = g.n % 6 === 0 ? 'f' : rnd(['t', 't', 'd', 'd', 'd', 'c']);
+      g.kind = spKindPick(g.n, L, g.mis && g.mis.left > 0);
       g.q = draw('sp' + g.lvl + g.kind, L[g.kind]); g.sec = {}; g.ph = g.kind === 'f' ? 'fx' : 'card';
     });
   }

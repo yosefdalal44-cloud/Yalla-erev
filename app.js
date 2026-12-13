@@ -83,7 +83,6 @@ const mmss = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 
 const THEME_CLS = { gtod: 'todx', taspir: 'tsx', tt: 'ttx', charades: 'chx' };
 function render(html) {
-  document.body.classList.toggle('spicy', S.mode === 'spicy');
   document.body.classList.toggle('spyx', !!G.spyx || (typeof R !== 'undefined' && !!R && !!R.s && R.s.game === 'spy'));
   document.body.classList.toggle('trx', !!G.trx || !!G.lkx || (typeof R !== 'undefined' && !!R && !!R.s && (R.s.game === 'trivia' || R.s.game === 'likely')));
   document.body.classList.toggle('lkx', !!G.lkx || (typeof R !== 'undefined' && !!R && !!R.s && R.s.game === 'likely'));
@@ -96,6 +95,12 @@ function render(html) {
   document.body.classList.toggle('cpx', cp);
   if (cpId) document.body.dataset.cp = cpId; else delete document.body.dataset.cp;
   if (cpId && CP_ART[cpId]) html = html.replace(/<div class="card c(?: [^"]*)?"[^>]*>/, m => m + cpArt(cpId));
+  // זוגות 18+: "אחרי חצות" (body.spicy), גוון לפי רמת החום, מסכה בראש הקלף
+  const sp = S.mode === 'spicy' || rg === 'spicy';
+  document.body.classList.toggle('spicy', sp);
+  const hl = sp ? (rg === 'spicy' ? (R.s.g && R.s.g.lvl) : SP.lvl) : null;
+  if (sp && hl != null) document.body.dataset.heat = hl; else delete document.body.dataset.heat;
+  if (sp) html = html.replace(/<div class="card s(?: (?!sp-gate|sp-kc)[^"]*)?"[^>]*>/, m => m + `<div class="sp-art">${SP_MASK}</div>`);
   app.innerHTML = html;
 }
 function go(fn) { stopTimer(); closeModal(); G.spyx = 0; G.trx = 0; G.lkx = 0; G.id = 0; fn(); window.scrollTo(0, 0); }
@@ -172,7 +177,7 @@ function home() {
     <button class="mode c" onclick="go(couplesSetup)"><span class="ic"><svg width="40" height="40" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.5-9.2C1 8.3 3.3 5 6.6 5c2 0 3.5 1.1 4.4 2.6h2C13.9 6.1 15.4 5 17.4 5c3.3 0 5.6 3.3 4.1 6.8C19.5 16.4 12 21 12 21z"/></svg></span><span><b>זוגות</b><small>6 משחקים לדייט בבית או בחוץ</small></span><span class="go">‹</span></button>
     <button class="mode g" onclick="go(groupsSetup)"><span class="ic"><svg width="42" height="42" viewBox="0 0 24 24" fill="#2a1a00" aria-hidden="true"><circle cx="8" cy="8" r="3.2"/><circle cx="16.5" cy="8.5" r="2.7"/><path d="M2 19c0-3.3 2.7-6 6-6s6 2.7 6 6z"/><path d="M13.6 13.4A5 5 0 0 1 22 17v2h-6.6a7 7 0 0 0-1.8-5.6z"/></svg></span><span><b>קבוצות</b><small>8 משחקים ל־3 עד 15 איש</small></span><span class="go">‹</span></button>
     <button class="mode f" onclick="go(flowSetup)"><span class="ic"><svg width="40" height="40" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M7 10v11H3V10zm2 11h8.3a2 2 0 0 0 2-1.6l1.3-6.5A2 2 0 0 0 18.6 10H14l.7-3.4a1.6 1.6 0 0 0-2.9-1.2L9 9.6z"/></svg></span><span><b>זורמת או לא זורמת?</b><small>לבנות ולבנים, מזוג ועד 15 איש</small></span><span class="go">‹</span></button>
-    <button class="mode s" onclick="go(spicyGate)"><span class="ic"><svg width="40" height="40" viewBox="0 0 24 24" fill="#e6b66a" aria-hidden="true"><path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2.2 1-3.6 2-4.8.3 1.6 1 2.6 2 3.1C10.6 8.2 11 5 12 2z"/></svg></span><span><b>זוגות 18+</b><small>חפיסה חמה ב־3 רמות. רק לבוגרים</small></span><span class="go">‹</span></button>
+    <button class="mode s" onclick="go(spicyGate)"><span class="ic"><svg width="40" height="40" viewBox="0 0 24 24" fill="#e6b66a" aria-hidden="true"><path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2.2 1-3.6 2-4.8.3 1.6 1 2.6 2 3.1C10.6 8.2 11 5 12 2z"/></svg></span><span><b>זוגות 18+</b><small>אחרי חצות: 300+ קלפים ומשימות טיזינג</small></span><span class="go">‹</span></button>
   </div>
   <ol class="how">
     <li><i>1</i>בוחרים מסלול ומכניסים שמות</li>
@@ -946,28 +951,61 @@ function ttDone(ok) { if (ok) { const p = curPlayer(); G.pts[p] = (G.pts[p] || 0
 
 
 /* ================= זוגות 18+ ================= */
+/* עיצוב "אחרי חצות" (body.spicy): קטיפה בורדו, מסגרות ארט־דקו בזהב, מסכת נשף. גוון לפי רמה (data-heat) */
 const HEAT = ['פלרטטני', 'חם', 'נועז'];
+const HEAT_D = ['מבטים, לחישות ונשיקות', 'מגע, מסאז׳ים ובגדים שיורדים', 'בלי בלמים, בתוך הגבולות שלכם'];
+const SP_FLAME = 'M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2.2 1-3.6 2-4.8.3 1.6 1 2.6 2 3.1C10.6 8.2 11 5 12 2z';
+const spFlames = k => `<span class="sp-fl">${[0, 1, 2].map(i => `<svg viewBox="0 0 24 24" class="${i <= k ? 'on' : ''}"><path d="${SP_FLAME}"/></svg>`).join('')}</span>`;
+const SP_MASK = `<svg viewBox="0 0 160 90" aria-hidden="true"><defs><linearGradient id="spG" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#ffe3a3"/><stop offset=".5" stop-color="#e6b66a"/><stop offset="1" stop-color="#9c6b28"/></linearGradient></defs>
+  <path class="sp-feather" d="M124 30c10-22 26-28 30-26-6 6-10 16-20 28 8-6 14-6 18-4-8 4-14 10-24 12z" fill="#b0174f" stroke="url(#spG)" stroke-width="1.6"/>
+  <path d="M80 34c-14-14-40-20-62-10-6 3-8 10-4 18 6 14 22 22 38 20 12-1 20-8 28-16 8 8 16 15 28 16 16 2 32-6 38-20 4-8 2-15-4-18-22-10-48-4-62 10z" fill="#3a0a1d" stroke="url(#spG)" stroke-width="3"/>
+  <path d="M30 42c6-8 22-10 30-2-4 8-12 12-20 11-6 0-10-4-10-9zM130 42c-6-8-22-10-30-2 4 8 12 12 20 11 6 0 10-4 10-9z" fill="#120409" stroke="url(#spG)" stroke-width="2"/>
+  <g fill="url(#spG)"><circle cx="80" cy="50" r="2.6"/><circle cx="20" cy="30" r="1.8"/><circle cx="140" cy="30" r="1.8"/><circle cx="46" cy="64" r="1.6"/><circle cx="114" cy="64" r="1.6"/></g>
+  <path class="sp-tw" d="M14 10l1.6 3.8 3.8 1.6-3.8 1.6L14 20.8l-1.6-3.8-3.8-1.6 3.8-1.6z" fill="#ffe3a3"/><path class="sp-tw t2" d="M98 4l1.2 2.8 2.8 1.2-2.8 1.2L98 12l-1.2-2.8L94 8l2.8-1.2z" fill="#ffe3a3"/></svg>`;
+/* חבל קטיפה בכניסה לחדר: שני עמודי זהב וחבל אדום */
+const SP_ROPE = `<div class="sp-rope" aria-hidden="true"><svg viewBox="0 0 260 120"><defs><linearGradient id="spP" x1="0" x2="1"><stop offset="0" stop-color="#8a5a1c"/><stop offset=".45" stop-color="#ffe3a3"/><stop offset="1" stop-color="#8a5a1c"/></linearGradient><linearGradient id="spR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0315f"/><stop offset="1" stop-color="#6e0c31"/></linearGradient></defs>
+  <ellipse cx="130" cy="112" rx="120" ry="6" fill="#000" opacity=".35"/>
+  <g><rect x="28" y="28" width="10" height="78" rx="4" fill="url(#spP)"/><circle cx="33" cy="22" r="9" fill="url(#spP)"/><ellipse cx="33" cy="106" rx="20" ry="5" fill="url(#spP)"/></g>
+  <g><rect x="222" y="28" width="10" height="78" rx="4" fill="url(#spP)"/><circle cx="227" cy="22" r="9" fill="url(#spP)"/><ellipse cx="227" cy="106" rx="20" ry="5" fill="url(#spP)"/></g>
+  <path class="sp-swag" d="M38 38Q130 98 222 38" fill="none" stroke="url(#spR)" stroke-width="9" stroke-linecap="round"/>
+  <path d="M38 38Q130 98 222 38" fill="none" stroke="#ff8fb0" stroke-width="1.6" stroke-dasharray="2 9" opacity=".6"/>
+  <g transform="translate(130 50)"><circle r="17" fill="#120409" stroke="url(#spP)" stroke-width="2.4"/><text y="6" text-anchor="middle" direction="ltr" unicode-bidi="bidi-override" font-family="Secular One,Heebo,sans-serif" font-size="16" fill="#ffe3a3">18+</text></g></svg></div>`;
+/* סמל לכל סוג קלף (בגב הקלף ההפוך) */
+const SP_KIND_ART = {
+  t: '<path d="M4 13c4-6 10-7 14-4 4-3 10-2 14 4-4 4-9 7-14 7S8 17 4 13z" fill="#b0174f" stroke="#e6b66a" stroke-width="1.4"/><path d="M4 13q14 3 28 0" stroke="#3a0a1d" stroke-width="1.6" fill="none"/>',
+  d: `<path d="${SP_FLAME}" transform="translate(6 2) scale(1)" fill="#b0174f" stroke="#e6b66a" stroke-width="1.2"/>`,
+  c: '<circle cx="14" cy="14" r="8" fill="none" stroke="#e6b66a" stroke-width="2.6"/><circle cx="22" cy="14" r="8" fill="none" stroke="#e0315f" stroke-width="2.6"/>',
+  m: '<path d="M10 4h16M10 26h16M12 4c0 7 10 7 10 11s-10 4-10 11M24 4c0 7-10 7-10 11s10 4 10 11" fill="none" stroke="#e6b66a" stroke-width="2" stroke-linecap="round"/><path d="M14 23q4-3 8 0v2h-8z" fill="#e0315f"/>',
+  f: '<circle cx="18" cy="11" r="6" fill="#120409" stroke="#e6b66a" stroke-width="2"/><path d="M15 15l-3 12h12l-3-12" fill="#120409" stroke="#e6b66a" stroke-width="2" stroke-linejoin="round"/>'
+};
+const spKind = k => `<svg class="sp-kind" viewBox="0 0 36 30" aria-hidden="true">${SP_KIND_ART[k] || ''}</svg>`;
+const spBack = () => `<div class="back"><span class="sp-deco"></span>${SP_MASK}<b>18+</b><span>אחרי חצות</span><small>לחצו לשליפת קלף</small></div>`;
 /* מי עונה ומי שואל באמת/חובה זוגי. a = מי שבתור, b = בן/בת הזוג (שמות כבר מוגנים), ga/gb = מין */
 function roleLine(k, a, b, ga, gb) {
   return k === 't' ? `<b>${a}</b> ${gx('{עונה|עונה}', ga)}, <b>${b}</b> ${gx('{שואל|שואלת}', gb)}`
+    : k === 'm' ? `המשימה של <b>${a}</b>, <b>${b}</b> ${gx('{שומר|שומרת}', gb)} שהיא מתקיימת`
     : `<b>${a}</b> ${gx('{מבצע|מבצעת}', ga)}, <b>${b}</b> ${gx('{מקריא|מקריאה}', gb)}`;
 }
-const KIND = { t: 'אמת', d: 'חובה', c: 'אתגר לשניכם', f: 'התאמת פנטזיות' };
-let SP = { safe: LS.get('safe', 'אננס'), lvl: 0, turn: 0, n: 0, kept: 0 };
+const KIND = { t: 'אמת', d: 'חובה', c: 'אתגר לשניכם', f: 'התאמת פנטזיות', m: 'משימת טיזינג' };
+const SP_MIS_LEN = 3;
+/* סוג הקלף הבא: כל 6 קלפים פנטזיה, באמצע משימת טיזינג (אם אין כבר אחת פעילה) */
+const spKindPick = (n, L, misOn) => n % 6 === 0 ? 'f' : n % 6 === 3 && L.m && !misOn ? 'm' : rnd(['t', 't', 'd', 'd', 'd', 'c']);
+/* באנר המשימה הפעילה */
+const spMisBar = m => m && m.left > 0 ? `<div class="sp-mis"><span class="tag km">⏳ משימה של ${m.who}</span><p>${m.q}</p><small>${m.left === 1 ? 'קלף אחרון' : `עוד ${m.left} קלפים`}</small></div>` : '';
+let SP = { safe: LS.get('safe', 'אננס'), lvl: 0, turn: 0, n: 0, kept: 0, mis: null };
 
 function spicyGate() {
   S.mode = 'spicy';
-  if (LS.get('age18', false)) return spicySetup();
-  render(`${barHome('זוגות 18+')}<div class="card s"><div class="q">רק לגיל 18 ומעלה</div>
-  <p>החפיסה הזאת מיועדת לזוגות בוגרים שמשחקים בהסכמה מלאה של שניהם.</p>
-  <p class="hint">בכל קלף אפשר לדלג בלי הסבר, ובכל רגע אפשר לעצור.</p></div>
-  <button class="btn" onclick="LS.set('age18',true);spicySetup()">שנינו מעל 18</button>
-  <button class="btn ghost" onclick="go(home)">חזרה</button>`);
+  if (LS.get('age18s', false)) return spicySetup();
+  render(`${barHome('זוגות 18+')}<div class="card s sp-gate">${SP_ROPE}<div class="q">החדר הזה רק לגיל 18 ומעלה</div>
+  <ul class="sp-rules"><li>שניכם מעל גיל 18 ושניכם רוצים לשחק</li><li>על כל קלף אפשר לדלג, בלי הסבר ובלי לחץ</li><li>מילת ביטחון אחת עוצרת הכול, בכל רגע</li></ul></div>
+  <button class="btn" onclick="LS.set('age18s',true);LS.set('age18',true);spicySetup()">שנינו מעל 18, נכנסים</button>
+  <button class="btn ghost" onclick="go(home)">לא עכשיו</button>`);
 }
 function spicySetup() {
   S.mode = 'spicy';
   const [a, b] = S.couple;
-  render(`${barHome('זוגות 18+')}
+  render(`${barHome('אחרי חצות')}<div class="sp-hero">${SP_MASK}<b>אחרי חצות</b><small>חפיסה חמה לזוגות · ${C.spicy.reduce((s, l) => s + Object.values(l).reduce((x, v) => x + v.length, 0), 0)} קלפים</small></div>
   <p class="note">השמות שלכם (ומי גבר ומי אישה, בשביל הלשון בקלפים), ומילת ביטחון אחת: מי שאומר אותה, הכול עוצר, בלי שאלות.</p>
   <h2 class="sec">שם ראשון</h2><input id="n1" class="inp" value="${esc(a)}" placeholder="שם" maxlength="16" autocomplete="off">${gSel(0)}
   <h2 class="sec">שם שני</h2><input id="n2" class="inp" value="${esc(b)}" placeholder="שם" maxlength="16" autocomplete="off">${gSel(1)}
@@ -978,19 +1016,20 @@ function spSave() {
   const a = $('#n1').value.trim(), b = $('#n2').value.trim(), w = $('#sw').value.trim();
   if (!a) return shake($('#n1')); if (!b || a === b) return shake($('#n2')); if (!w) return shake($('#sw'));
   if (!gOk()) return;
-  S.couple = [a, b]; LS.set('couple', S.couple); SP.safe = w; LS.set('safe', w);
+  S.couple = [a, b]; LS.set('couple', S.couple); SP.safe = w; LS.set('safe', w); SP.mis = null;
   SP.pick = []; pass(a, 'בוחרים רמה בסתר', () => spPick(0));
 }
+const spHeatBtns = (on, fn) => HEAT.map((h, k) => `<button class="choice heat${k} ${on === k ? 'picked' : ''}" onclick="${fn(k)}">${spFlames(k)}<b>${h}</b><small>${HEAT_D[k]}</small></button>`).join('');
 function spPick(i) {
   render(`${barHome('בוחרים רמה בסתר')}<div class="card s"><span class="who">${esc(S.couple[i])}</span><div class="q">עד כמה חם בא לך הערב?</div>
   <p class="hint">הבחירה סודית. משחקים ברמה הנמוכה מבין שניכם, כך שאף אחד לא נדחף מעבר למה שנוח לו.</p>
-  <div class="choices">${HEAT.map((h, k) => `<button class="choice heat${k}" onclick="spChoose(${i},${k})">${h}</button>`).join('')}</div></div>`);
+  <div class="choices sp-heat">${spHeatBtns(null, k => `spChoose(${i},${k})`)}</div></div>`);
 }
 function spChoose(i, k) {
   SP.pick[i] = k;
   if (i === 0) return pass(S.couple[1], 'בוחרים רמה בסתר', () => spPick(1));
   SP.lvl = Math.min(SP.pick[0], SP.pick[1]);
-  render(`${barHome('זוגות 18+')}<div class="card s"><p class="hint">משחקים הערב ברמה</p><div class="q huge">${HEAT[SP.lvl]}</div>
+  render(`${barHome('אחרי חצות')}<div class="card s"><p class="hint">משחקים הערב ברמה</p>${spFlames(SP.lvl)}<div class="q huge">${HEAT[SP.lvl]}</div>
   <p class="hint">מילת הביטחון: <b>${esc(SP.safe)}</b>. אפשר לרדת רמה בכל רגע.</p></div>
   <button class="btn" onclick="go(spDeck)">לחפיסה</button>`);
 }
@@ -999,7 +1038,7 @@ function spBar() {
 }
 function spDeck() {
   if (!S.couple[0] || SP.pick == null) return spicySetup();
-  render(`${spBar()}<div class="deck" onclick="spDraw()"><div class="back"><span>יאללה ערב</span><b>18+</b><small>לחצו לשליפת קלף</small></div></div>
+  render(`${spBar()}${spMisBar(SP.mis)}<div class="deck" onclick="spDraw()">${spBack()}</div>
   <div class="opts">${HEAT.map((h, k) => `<button class="${k === SP.lvl ? 'on' : ''}" ${k > Math.max(...SP.pick) ? 'disabled style="opacity:.35"' : ''} onclick="SP.lvl=${k};spDeck()">${h}</button>`).join('')}</div>
   <p class="hint" style="text-align:center">אפשר לעלות רק עד הרמה שהשני בחר. מילת ביטחון: ${esc(SP.safe)}</p>`);
 }
@@ -1007,21 +1046,32 @@ function spDraw() {
   gate('spicy', 'card', () => {
     SP.n++;
     const L = C.spicy[SP.lvl];
-    const kind = SP.n % 6 === 0 ? 'f' : rnd(['t', 't', 'd', 'd', 'd', 'c']);
+    const kind = spKindPick(SP.n, L, SP.mis && SP.mis.left > 0);
     SP.kind = kind; SP.q = draw('sp' + SP.lvl + kind, L[kind]);
     if (kind === 'f') { SP.fx = []; return spFantasyIntro(); }
     const who = kind === 'c' ? 'שניכם' : S.couple[SP.turn];
-    render(`${spBar()}<div class="flip" id="fl" onclick="this.classList.add('open')"><div class="inner">
-      <div class="face fb"><span class="tag k${kind}">${KIND[kind]}</span><b>${esc(who)}</b>${kind === 'c' ? '' : `<small>${roleLine(kind, esc(S.couple[SP.turn]), esc(S.couple[1 - SP.turn]), S.cg[SP.turn], S.cg[1 - SP.turn])}</small>`}<small>לחצו להפוך</small></div>
-      <div class="face ff"><span class="tag k${kind}">${KIND[kind]} · ${esc(who)}</span><div class="q">${esc(kind === 'c' ? gx(SP.q) : gc(SP.q, SP.turn))}</div>${kind === 'c' ? '<div id="tm"></div>' : ''}</div>
+    render(`${spBar()}${spMisBar(SP.mis)}<div class="flip" id="fl" onclick="this.classList.add('open')"><div class="inner">
+      <div class="face fb">${spKind(kind)}<span class="tag k${kind}">${KIND[kind]}</span><b>${esc(who)}</b>${kind === 'c' ? '' : `<small>${roleLine(kind, esc(S.couple[SP.turn]), esc(S.couple[1 - SP.turn]), S.cg[SP.turn], S.cg[1 - SP.turn])}</small>`}<small>לחצו להפוך</small></div>
+      <div class="face ff"><span class="tag k${kind}">${KIND[kind]} · ${esc(who)}</span>${kind === 'm' ? `<p class="hint">לשלושת הקלפים הבאים</p>` : ''}<div class="q">${esc(kind === 'c' ? gx(SP.q) : gc(SP.q, SP.turn))}</div>${kind === 'c' ? '<div id="tm"></div>' : ''}</div>
     </div></div>
     ${kind === 'c' ? '<button class="btn ghost" id="tb" onclick="spTimer()">טיימר דקה</button>' : ''}
-    <div class="two"><button class="btn ghost" onclick="spNext(0)">דילוג</button><button class="btn" onclick="spNext(1)">עשינו</button></div>`);
+    <div class="two"><button class="btn ghost" onclick="spNext(0)">דילוג</button><button class="btn" onclick="spNext(1)">${kind === 'm' ? 'קיבלתי' : 'עשינו'}</button></div>`);
     swipe($('#fl'), () => spNext(0));
   });
 }
 function spTimer() { $('#tb').disabled = true; timer(60, l => { const t = $('#tm'); if (t) t.innerHTML = `<div class="timer ${l <= 10 ? 'low' : ''}">${mmss(l)}</div>`; }, () => toast('נגמר הזמן')); }
-function spNext(done) { stopTimer(); if (done) { SP.kept++; beep(700, .1); } if (SP.kind !== 'c') SP.turn = 1 - SP.turn; spDraw(); }
+/* ספירה לאחור של משימה פעילה. מחזיר true אם הקלף הנוכחי הוא המשימה עצמה */
+function spMisTick() {
+  if (SP.kind === 'm' || !SP.mis || SP.mis.left <= 0) return;
+  if (--SP.mis.left <= 0) { toast(`המשימה של ${SP.mis.name} הסתיימה`); SP.mis = null; }
+}
+function spNext(done) {
+  stopTimer();
+  spMisTick();
+  if (SP.kind === 'm' && done) SP.mis = { who: esc(S.couple[SP.turn]), name: S.couple[SP.turn], q: esc(gc(SP.q, SP.turn)), left: SP_MIS_LEN };
+  if (done) { SP.kept++; beep(700, .1); }
+  if (SP.kind !== 'c') SP.turn = 1 - SP.turn; spDraw();
+}
 function swipe(el, fn) {
   if (!el) return; let x0 = null;
   el.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; el.style.transition = 'none'; }, { passive: true });
