@@ -403,8 +403,10 @@ RG.spy = {
       const open = R.ui.intel;
       const intel = g.ai ? (dk ? `<button class="card g role dossier intel ${R.ui.seen === dk ? '' : 'fresh'}" onclick="R.ui.intel=!R.ui.intel;R.ui.seen=${dk};roomRender()">${open ? spyStamp('לעיניך בלבד') + mine.filter(Boolean).map(it => `<div class="intel-row">${spyIntelHtml(it, spy)}</div>`).reverse().join('') + '<small>לחצו להסתרה</small>' : `<div class="env">✉️</div><div class="q">${R.ui.seen === dk ? 'ההודעות הסודיות שלך' : 'הגיעה הודעה סודית!'}</div><small>${dk} מתוך ${g.drops.length} · לחצו לפתוח, בלי שיציצו</small>`}</button>`
         : `<p class="hint" style="text-align:center">✉️ הודעה סודית ראשונה בדרך...</p>`) : '';
-      return `<div class="radar"><i class="sweep"></i>${timerEl(g, 10)}</div>` + intel + role + card(`<span class="who">חוקרים</span><div class="q">${nm(g.first)} שואל/ת ראשון/ה</div><p class="hint">כל אחד שואל מישהו אחר שאלה אחת על המקום. כשנגמר הזמן מצביעים.</p>
-        ${g.ai ? `<div class="drops">${g.drops.map((_, k) => `<i class="${k < dk ? 'done' : ''}"></i>`).join('')}</div>` : ''}`, 'dossier') +
+      const t = g.turn, me = myId();
+      return `<div class="radar"><i class="sweep"></i>${timerEl(g, 10)}</div>` + intel +
+        spyTurnHtml(t.from === me ? 'את/ה' : nm(t.from), t.to === me ? '<b class="me">אותך</b>' : `את <b>${nm(t.to)}</b>`, t.q, `<div class="two"><button class="btn ghost" onclick="${A('nq', 1)}">שאלה אחרת</button><button class="btn" onclick="${A('nq', 0)}">ענו, לשאלה הבאה</button></div>`) +
+        (g.ai ? `<div class="drops">${g.drops.map((_, k) => `<i class="${k < dk ? 'done' : ''}"></i>`).join('')}</div>` : '') + role +
         (amHost() ? `<button class="btn gold" onclick="${A('vote0')}">להצבעה על המרגל</button>` : '');
     }
     if (g.ph === 'vote') {
@@ -428,6 +430,7 @@ RG.spy = {
   act(g, a, d, x) {
     let auto = false;
     if (a === 'vote' && g.ph === 'vote' && d !== x.from && P().some(p => p.id === d)) { g.sec[x.from] = d; if (allIn(g)) { a = 'reveal'; auto = true; } else return; }
+    if (a === 'nq' && g.ph === 'talk' && g.turn) { const t = g.turn; g.turn = d ? { from: t.from, to: t.to, q: draw('spyAsk', window.SPY_ASK) } : spyTurn(P().map(p => p.id), t.to, t.from); return; }
     if (!x.host && !auto) return;
     if (a === 'spies') g.spies = d;
     if (a === 'min') g.min = d;
@@ -437,7 +440,7 @@ RG.spy = {
       g.drops = g.ai ? spyDropsAt(g.min) : []; g.opts = spyPick4(g.place); g.traps = {};
       const bag = shuffle(window.SPY_TRAPS || []);
       ids.filter(id => !g.spy.includes(id)).forEach((id, j) => { g.traps[id] = g.drops.map((_, k) => bag[(j * g.drops.length + k) % bag.length]); });
-      g.first = rnd(ids); g.sec = {}; g.ph = 'talk'; startTimer(g, g.min * 60);
+      g.turn = spyTurn(ids, rnd(ids)); g.sec = {}; g.ph = 'talk'; startTimer(g, g.min * 60);
     });
     if (a === 'vote0' && g.ph === 'talk') this.timeUp(g);
     if (a === 'reveal' && g.ph === 'vote') {

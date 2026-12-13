@@ -361,3 +361,8 @@ body.spyx .list li{border-color:var(--line)}
 .card.dossier{padding-top:50px}
 body.spyx .meter i{background:var(--gold)}
 .card.spy-rev .q.huge{color:var(--red)}
+.card.ask .asker{font-size:18px;margin:4px 0 0}
+.card.ask .asker b{color:var(--gold)}
+.card.ask .q{font-size:clamp(24px,7vw,30px)}
+.card.ask .two{margin-top:4px}
+.card.ask .two .btn{min-height:50px;font-size:16px;padding:10px}
