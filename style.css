@@ -1008,3 +1008,180 @@ body.cpx .timer.low{color:#ff6b6b}
 body.cpx .meter{background:#2b1a22;height:6px}
 body.cpx .meter i{background:linear-gradient(90deg,var(--cb),var(--ca))}
 @media (prefers-reduced-motion:reduce){body.cpx::after,.cp-tw,.cp-fl,.cp-sand,.cp-hg,body.cpx .timer::before{animation:none}}
+
+/* ===== ערכת "לילה" (body.nx): שער, תפריט החבר׳ה ומסכי החדר, בצבעי הלוגו ===== */
+body.nx{
+  --bg:#141136;--paper:#221c58;--ink:#f6f3ff;--muted:#b8b0e8;--line:#3a3380;
+  --red:#ffc94a;--red-d:#c98f10;--star:#ffc94a;
+  --shadow:0 18px 40px -16px rgba(0,0,0,.85);
+  background:
+    radial-gradient(2px 2px at 14% 9%,#fff,transparent),radial-gradient(1.5px 1.5px at 78% 6%,#fff,transparent),
+    radial-gradient(1.5px 1.5px at 92% 24%,rgba(255,255,255,.8),transparent),radial-gradient(2px 2px at 6% 38%,rgba(255,255,255,.7),transparent),
+    radial-gradient(1.5px 1.5px at 64% 44%,rgba(255,255,255,.5),transparent),radial-gradient(2px 2px at 30% 66%,rgba(255,255,255,.45),transparent),
+    radial-gradient(1.5px 1.5px at 86% 80%,rgba(255,255,255,.5),transparent),
+    radial-gradient(70% 40% at 50% -4%,rgba(110,90,230,.55),transparent 70%),
+    radial-gradient(60% 30% at 100% 60%,rgba(255,79,216,.10),transparent 70%),
+    linear-gradient(180deg,#1d1850,#141136 45%,#0f0c2a);
+  background-attachment:fixed;color:var(--ink)
+}
+html:has(body.nx){background:#141136}
+body.nx .bar{background:transparent;backdrop-filter:blur(10px)}
+body.nx .icon,body.nx .pill{background:#241e5e;color:var(--ink);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+body.nx .pill.open{background:var(--star);color:#2a1a00}
+body.nx .inp{background:#1a1548;border-color:var(--line);color:var(--ink)}
+body.nx .inp:focus{border-color:var(--star)}
+body.nx .chip{background:#241e5e;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+body.nx .chip button{background:#3a3380;color:var(--ink)}
+body.nx .btn{background:linear-gradient(180deg,#ffdc85,#ffc94a);color:#2a1a00;box-shadow:0 6px 0 #c98f10,0 12px 28px -12px #ffc94a}
+body.nx .btn:active{box-shadow:0 2px 0 #c98f10}
+body.nx .btn.gold{background:linear-gradient(180deg,#ffdc85,#ffc94a)}
+body.nx .btn.ghost{background:#241e5e;color:var(--ink);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.12),0 6px 0 #0c0a24}
+body.nx .card::before{border-color:rgba(255,255,255,.1)}
+body.nx .sc{background:#241e5e;color:var(--ink)}
+body.nx .tg{background:#221c58}
+body.nx .join-link{background:#1d1850;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);color:var(--ink)}
+body.nx .join-link b{color:var(--star)}
+body.nx .foot,body.nx .foot button{color:#8f87c4}
+
+/* שער */
+.hm-hero{position:relative;text-align:center;padding:calc(34px + env(safe-area-inset-top)) 8px 4px}
+.hm-logo{width:116px;height:116px;margin:0 auto 16px;border-radius:30px;display:grid;place-items:center;
+  background:linear-gradient(160deg,#5b49cc,#3b2f8f 70%);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),inset 0 -8px 18px rgba(0,0,0,.25),0 22px 50px -14px rgba(110,90,255,.8),0 0 70px -12px rgba(255,201,74,.35);
+  animation:hmFloat 5s ease-in-out infinite}
+.hm-logo svg{width:92%;height:92%;display:block}
+@keyframes hmFloat{50%{transform:translateY(-6px) rotate(-2deg)}}
+.hm-hero h1{margin:0;font:400 clamp(48px,14vw,66px)/1 "Secular One",Heebo,sans-serif;letter-spacing:.5px;color:#fff;text-shadow:0 4px 30px rgba(140,120,255,.6)}
+.hm-hero p{margin:12px auto 0;max-width:32ch;color:var(--muted);font-size:16px;line-height:1.5}
+.hm-sky{position:absolute;inset:0;pointer-events:none}
+.hm-sky i{position:absolute;width:12px;height:12px;background:var(--star,#ffc94a);clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:hmTw 3s ease-in-out infinite}
+.hm-sky i:nth-child(1){top:16%;right:12%}.hm-sky i:nth-child(2){top:40%;left:10%;width:9px;height:9px;animation-delay:-1s}
+.hm-sky i:nth-child(3){top:62%;right:6%;width:7px;height:7px;animation-delay:-2s}.hm-sky i:nth-child(4){top:10%;left:26%;width:6px;height:6px;animation-delay:-.4s}
+.hm-sky i:nth-child(5){top:30%;right:30%;width:5px;height:5px;animation-delay:-1.6s;background:#fff}.hm-sky i:nth-child(6){top:72%;left:22%;width:6px;height:6px;animation-delay:-2.4s;background:#fff}
+.hm-sky i:nth-child(7){top:52%;left:30%;width:4px;height:4px;animation-delay:-.8s}
+@keyframes hmTw{50%{opacity:.25;scale:.7}}
+.hm-h{display:flex;align-items:center;gap:10px;margin:28px 2px 12px;font:800 14px Heebo,sans-serif;letter-spacing:.6px;color:var(--star,#ffc94a)}
+.hm-h::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(255,201,74,.4),transparent)}
+[dir=rtl] .hm-h::after{background:linear-gradient(270deg,rgba(255,201,74,.4),transparent)}
+body.nx .choose{margin-top:0;gap:12px}
+body.nx .mode{position:relative;overflow:hidden;grid-template-columns:92px 1fr 18px;gap:12px;padding:12px 14px 14px;min-height:118px;border-radius:24px;color:#fff;border:0}
+body.nx .mode b{font-size:24px;margin-bottom:2px}
+body.nx .mode small{display:block;color:rgba(255,255,255,.78);font-size:14px;line-height:1.35}
+body.nx .mode .go{color:rgba(255,255,255,.5);font-size:24px}
+.hm-art{width:92px;height:80px;display:block}
+.hm-art svg{width:100%;height:100%;display:block;overflow:visible}
+.hm-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.hm-tags i{font-style:normal;font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.12);color:rgba(255,255,255,.92)}
+.mode.hm-c{background:radial-gradient(90% 120% at 100% 110%,rgba(255,150,60,.30),transparent 60%),linear-gradient(135deg,#43182c,#1e0f18);box-shadow:inset 0 0 0 1px rgba(245,192,106,.32),var(--shadow)}
+.mode.hm-c b{color:#f5c06a}.mode.hm-c .hm-tags i{background:rgba(245,192,106,.16);color:#ffe2b0}
+.mode.hm-g{background:radial-gradient(80% 120% at 100% 0%,rgba(255,79,216,.22),transparent 60%),radial-gradient(80% 120% at 0% 100%,rgba(57,224,122,.18),transparent 60%),linear-gradient(135deg,#21184f,#100c2b);box-shadow:inset 0 0 0 1px rgba(57,224,122,.35),0 0 30px -14px #39e07a,var(--shadow)}
+.mode.hm-g b{color:#fff;text-shadow:0 0 14px rgba(255,79,216,.7)}.mode.hm-g .hm-tags i{background:rgba(57,224,122,.16);color:#b9ffd4}
+.mode.hm-f{background:radial-gradient(90% 90% at 50% 125%,rgba(255,111,97,.55),transparent 65%),linear-gradient(180deg,#123c50,#0b2433);box-shadow:inset 0 0 0 1px rgba(63,214,194,.4),var(--shadow)}
+.mode.hm-f b{color:#ffd36e}.mode.hm-f .hm-tags i{background:rgba(63,214,194,.18);color:#c6fff6}
+.mode.hm-s{background:linear-gradient(135deg,#4a0d24,#1c0710 70%);box-shadow:inset 0 0 0 1px rgba(230,182,106,.38),var(--shadow)}
+.mode.hm-s b{color:#ffe3a3}.mode.hm-s small{color:#d8a9b6}.mode.hm-s .hm-tags i{background:rgba(230,182,106,.15);color:#ffe3a3}
+.mode.hm-s .hm-art{height:62px;align-self:center}.mode.hm-s .hm-art svg{filter:drop-shadow(0 0 12px rgba(224,49,95,.5))}
+.hm-room{display:grid;grid-template-columns:92px 1fr;gap:12px;align-items:center;text-align:start;width:100%;margin-top:22px;padding:12px 14px;border-radius:24px;color:#fff;
+  background:radial-gradient(80% 120% at 0% 0%,rgba(255,201,74,.25),transparent 60%),linear-gradient(135deg,#5b49cc,#3b2f8f);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),0 18px 40px -16px rgba(91,73,204,.9)}
+.hm-room b{display:block;font:400 21px/1.2 "Secular One",Heebo,sans-serif}
+.hm-room small{display:block;font-size:14px;opacity:.85;line-height:1.35}
+.hm-room em{display:inline-block;font-style:normal;font-size:11px;font-weight:800;padding:2px 9px;border-radius:99px;background:#ffc94a;color:#2a1a00;margin-bottom:4px}
+body.nx .hm-room+.join-link{margin-top:10px;width:100%}
+.hm-how{grid-template-columns:repeat(3,1fr);gap:8px;margin:0}
+.hm-how li{flex-direction:column;gap:2px;text-align:center;padding:14px 6px 12px;border-radius:18px;background:#1d1850;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.hm-how li i{width:30px;height:30px;background:#ffc94a;color:#2a1a00;box-shadow:0 0 16px -4px #ffc94a;margin-bottom:4px}
+.hm-how b{color:#fff;font-size:15px}.hm-how span{font-size:12.5px;line-height:1.3}
+@media (prefers-reduced-motion:reduce){.hm-logo,.hm-sky i{animation:none}}
+
+/* תפריט החבר׳ה */
+body.nx .together{display:flex;gap:12px;align-items:center;background:linear-gradient(135deg,#2a2270,#1d1850);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),var(--shadow);color:var(--muted)}
+body.nx .together b{color:#fff}
+.gm-av{display:flex;flex:none;padding-inline-start:8px}
+.gm-av i{width:36px;height:36px;margin-inline-start:-8px;border-radius:50%;display:grid;place-items:center;font:800 15px Heebo,sans-serif;font-style:normal;color:#2a1a00;background:#ffc94a;box-shadow:0 0 0 3px #231d5e}
+.gm-av i:nth-child(2){background:#ff6f91;color:#2b0a14}.gm-av i:nth-child(3){background:#39e07a;color:#062814}.gm-av i:nth-child(4){background:#4d8dff;color:#06163a}.gm-av i:nth-child(5){background:#b48cff;color:#1a0b3a}.gm-av i:nth-child(6){background:#fff;color:#231d5e}
+body.nx .game{background:linear-gradient(180deg,#241d5e,#1b1648);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),var(--shadow)}
+body.nx .game b{color:#fff}
+body.nx .g-mode .game .n{background:#120f33;color:var(--gc,#ffc94a);box-shadow:inset 0 0 0 1.5px var(--gc,#ffc94a),0 0 18px -6px var(--gc,#ffc94a)}
+body.nx .g-mode .game .n svg{width:30px;height:30px;display:block}
+.game[data-g=gtod]{--gc:#39e07a}.game[data-g=whoami]{--gc:#b48cff}.game[data-g=trivia]{--gc:#4d8dff}.game[data-g=likely]{--gc:#ff5a6e}
+.game[data-g=spy]{--gc:#f5c542}.game[data-g=taspir]{--gc:#ff8a3d}.game[data-g=tt]{--gc:#e2bd86}.game[data-g=charades]{--gc:#f1ece0}
+body.nx .g-mode .game:active{scale:.98}
+
+/* ===== זורמת או לא זורמת: "שקיעה בחוף" (body.flx) ===== */
+body.flx{
+  --bg:#0d2230;--paper:#143447;--ink:#f3fbfa;--muted:#a3c7c9;--line:#265269;
+  --flow:#12a594;--flow-d:#0a6e63;--ok:#12a594;--no:#ff5a4e;--blue:#2a7fd4;
+  --shadow:0 18px 40px -16px rgba(0,0,0,.8);
+  background:
+    radial-gradient(70% 28% at 50% 102%,rgba(255,111,97,.45),transparent 70%),
+    radial-gradient(40% 16% at 50% 100%,rgba(255,211,110,.35),transparent 70%),
+    radial-gradient(2px 2px at 12% 10%,rgba(255,255,255,.8),transparent),radial-gradient(1.5px 1.5px at 84% 14%,rgba(255,255,255,.7),transparent),
+    radial-gradient(1.5px 1.5px at 66% 6%,rgba(255,255,255,.6),transparent),
+    linear-gradient(180deg,#0b1c2c,#0f2f40 55%,#1b3b4c 80%,#3a3a4a);
+  background-attachment:fixed;color:var(--ink)
+}
+html:has(body.flx){background:#0d2230}
+body.flx::after{content:"";position:fixed;left:0;right:0;bottom:0;height:70px;pointer-events:none;z-index:0;opacity:.55;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='70'%3E%3Cpath d='M0 22q15-12 30 0t30 0 30 0 30 0' fill='none' stroke='%233fd6c2' stroke-width='3'/%3E%3Cpath d='M0 46q15-12 30 0t30 0 30 0 30 0' fill='none' stroke='%2312a594' stroke-width='3'/%3E%3C/svg%3E") 0 100%/120px 70px repeat-x;
+  animation:flSea 6s linear infinite}
+@keyframes flSea{to{background-position:120px 100%}}
+body.flx #app{position:relative;z-index:1}
+body.flx .bar{background:transparent;backdrop-filter:blur(10px)}
+body.flx .bar h1{color:#ffd36e;text-shadow:0 0 18px rgba(255,160,90,.4)}
+body.flx .icon,body.flx .pill{background:#163a4e;color:var(--ink);box-shadow:inset 0 0 0 1px rgba(63,214,194,.25)}
+body.flx .pill.open{background:#3fd6c2;color:#06302b}
+body.flx .sec{color:#ffd36e}
+body.flx .inp{background:#0f2b3b;border-color:var(--line);color:var(--ink)}
+body.flx .inp:focus{border-color:#3fd6c2}
+body.flx .chip{background:#163a4e;box-shadow:inset 0 0 0 1px rgba(63,214,194,.2)}
+body.flx .chip button{background:#265269;color:var(--ink)}
+body.flx .btn.ghost{background:#163a4e;color:var(--ink);box-shadow:inset 0 0 0 1.5px rgba(63,214,194,.25),0 6px 0 #071722}
+body.flx .btn.ok{background:linear-gradient(180deg,#3fd6c2,#12a594);color:#fff;box-shadow:0 6px 0 #0a6e63,0 12px 26px -12px #3fd6c2}
+body.flx .btn.no{background:linear-gradient(180deg,#ff7d6b,#ff5a4e);color:#fff;box-shadow:0 6px 0 #b8352c,0 12px 26px -12px #ff5a4e}
+body.flx .btn.gold{background:linear-gradient(180deg,#ffd36e,#ff8a5c);color:#3a1405;box-shadow:0 6px 0 #c2532f,0 14px 30px -12px #ff8a5c}
+body.flx .fl-yn .btn{min-height:76px;font-size:22px}
+body.flx .sc{background:#163a4e;color:var(--ink);box-shadow:inset 0 0 0 1px rgba(63,214,194,.2)}
+body.flx .sc em{color:#ffd36e}
+body.flx .tg{background:#143447;color:var(--ink)}
+body.flx .tg input{accent-color:#3fd6c2}
+body.flx .note{color:var(--muted)}
+/* הקלף: גלויה מהחוף */
+body.flx .card{background:#fff8ec;color:#173042;border-top:0;border-radius:26px;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.5) inset,0 0 50px -24px #ff8a5c,var(--shadow)}
+body.flx .card::before{inset:auto 12px 12px 12px;height:0;border:0;border-bottom:2px dashed rgba(23,48,66,.12);border-radius:0}
+body.flx .card .hint{color:#5b7480}
+body.flx .card .who{background:#e3f4f0;color:#0b6e63}
+body.flx .card .q.huge{color:#173042}
+body.flx .card p{color:#3c5866}
+.fl-art{height:96px;margin:-26px -22px 14px;background:linear-gradient(180deg,#1d4b67,#4c7f9a 45%,#ff9a76 92%);overflow:hidden;position:relative}
+.fl-art svg{position:absolute;inset:auto 0 0;width:100%;height:100%;display:block}
+.fl-wv{animation:flWv 4s ease-in-out infinite}.fl-wv.w2{animation-delay:-2s}
+@keyframes flWv{50%{translate:-8px 2px}}
+.fl-q{line-height:1.3}
+.fl-q .fl-pro,.fl-q .fl-con{display:block}
+.fl-q .fl-pro{color:#0f7f72}
+.fl-q .fl-con{color:#e0453a;margin-top:4px}
+.fl-flag{width:.7em;height:.8em;vertical-align:-.04em;margin-inline-end:.25em;color:#173042;opacity:.9}
+body:not(.flx) .fl-q .fl-pro{color:inherit}body:not(.flx) .fl-q .fl-con{color:inherit}
+.fl-demo{font-size:clamp(20px,5.8vw,24px);margin:6px 0 10px}
+.fl-hero{text-align:center;margin:0 0 6px}
+.fl-hero .fl-art{margin:0 auto 12px;width:min(300px,86%);height:110px;border-radius:24px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),0 18px 40px -16px #ff8a5c}
+.fl-hero b{display:block;font:400 30px/1.15 "Secular One",Heebo,sans-serif;color:#ffd36e;text-shadow:0 0 22px rgba(255,160,90,.35)}
+.fl-hero small{color:var(--muted);font-size:14px}
+.fl-vers{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fl-ver{display:flex;flex-direction:column;align-items:center;gap:4px;padding:18px 10px 16px;border-radius:22px;color:#fff;text-align:center;transition:transform .1s}
+.fl-ver:active{transform:scale(.97)}
+.fl-ver b{font:400 20px/1.15 "Secular One",Heebo,sans-serif}
+.fl-ver small{font-size:13px;opacity:.9}
+.fl-ver i{margin-top:6px;font-style:normal;font-weight:800;font-size:14px;padding:4px 12px;border-radius:99px;background:rgba(255,255,255,.2)}
+.fl-ver.w{background:linear-gradient(160deg,#ff8f7a,#e2456b);box-shadow:0 6px 0 #9e2a49,0 14px 30px -12px #ff6f61}
+.fl-ver.m{background:linear-gradient(160deg,#3fd6c2,#1b72b8);box-shadow:0 6px 0 #0f4a7a,0 14px 30px -12px #3fd6c2}
+.fl-rv .y{background:#dff5f1}.fl-rv .y small,.fl-rv .y b{color:#0b6e63}
+.fl-rv .n{background:#ffe6e2}.fl-rv .n small,.fl-rv .n b{color:#b8352c}
+body.flx .bigvote button{background:#f3ece0;border-color:#e6dccb;color:#173042}
+body.flx .bigvote .y.on{background:#12a594;border-color:#12a594;color:#fff}
+body.flx .bigvote .n.on{background:#ff5a4e;border-color:#ff5a4e;color:#fff}
+body.flx .list li{background:#f3ece0;color:#173042}
+body.flx .me-res{color:#b8352c}body.flx .me-res.ok{color:#0b6e63}
+body.flx #modal .ticket.f,body.flx #modal .ticket{background:linear-gradient(180deg,#1d4b67,#ff8a5c)}
+body.flx .vchip.done{background:#12a594}
+@media (prefers-reduced-motion:reduce){body.flx::after,.fl-wv{animation:none}}

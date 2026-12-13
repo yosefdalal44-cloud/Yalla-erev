@@ -133,8 +133,8 @@ RG.flow = {
       (amHost() ? `<div class="two"><button class="btn pink" onclick="${A('v', 'w')}">${FV.w.title}<br><small style="font-weight:500">${FV.w.who}</small></button><button class="btn" ${blueStyle} onclick="${A('v', 'm')}">${FV.m.title}<br><small style="font-weight:500">${FV.m.who}</small></button></div>` : waitLine('המארגן בוחר גרסה...'));
     if (g.ph === 'card') {
       const mine = g.sec[myId()];
-      return ptsBoard(g.pts) + card(`<span class="who">קלף ${g.n} · ${nm(turnId(g.read))} מקריא/ה</span><div class="q">${esc(g.q)}</div>
-      <div class="bigvote"><button class="y ${mine === 1 ? 'on' : ''}" onclick="${A('vote', 1)}">👍<b>${v.yes}</b></button><button class="n ${mine === 0 ? 'on' : ''}" onclick="${A('vote', 0)}">👎<b>${v.no}</b></button></div>
+      return ptsBoard(g.pts) + card(`<span class="who">קלף ${g.n} · ${nm(turnId(g.read))} מקריא/ה</span><div class="q fl-q">${flQ(g.q)}</div>
+      <div class="bigvote"><button class="y ${mine === 1 ? 'on' : ''}" onclick="${A('vote', 1)}">🌊<b>${v.yes}</b></button><button class="n ${mine === 0 ? 'on' : ''}" onclick="${A('vote', 0)}">🚩<b>${v.no}</b></button></div>
       <p class="hint">${mine == null ? 'ההצבעה סודית עד שכולם עונים' : 'הצבעת! אפשר לשנות עד החשיפה'}</p>`) + votedChips(g) +
         (amHost() ? mainBtn('לחשוף עכשיו', A('reveal'), Object.keys(g.sec).length ? '' : 'disabled') + ghostBtn('קלף אחר', A('skip')) : '');
     }
@@ -144,7 +144,7 @@ RG.flow = {
       const m = g.sec[myId()];
       const my = m == null || maj == null || ids.length < 2 ? '' : m === maj ? '<p class="me-res ok">+1 לך! ענית כמו הרוב</p>' : '<p class="me-res">את/ה במיעוט. תסביר/י למה 😄</p>';
       return ptsBoard(g.pts) + card(`<p class="hint" style="margin:0">${esc(g.q)}</p><div class="q">${head}</div>${my}
-      <div class="reveal"><div><small>${v.yes} (${yes.length})</small><b>${yes.map(nm).join(', ') || '-'}</b></div><div><small>${v.no} (${no.length})</small><b>${no.map(nm).join(', ') || '-'}</b></div></div>
+      <div class="reveal fl-rv"><div class="y"><small>🌊 ${v.yesP} (${yes.length})</small><b>${yes.map(nm).join(', ') || '-'}</b></div><div class="n"><small>🚩 ${v.noP} (${no.length})</small><b>${no.map(nm).join(', ') || '-'}</b></div></div>
       <p class="hint" style="margin-top:12px">${maj == null ? 'כל צד נותן משפט אחד להגנתו.' : two ? 'אותה תשובה. ספרו למה.' : 'מי שבמיעוט מסביר/ה למה'}</p>`) +
         (amHost() ? mainBtn('הקלף הבא', A('next')) + ghostBtn('סיום והכתרה', A('end')) : waitLine('המארגן מעביר לקלף הבא'));
     }

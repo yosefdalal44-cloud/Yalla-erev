@@ -101,9 +101,17 @@ function render(html) {
   const hl = sp ? (rg === 'spicy' ? (R.s.g && R.s.g.lvl) : SP.lvl) : null;
   if (sp && hl != null) document.body.dataset.heat = hl; else delete document.body.dataset.heat;
   if (sp) html = html.replace(/<div class="card s(?: (?!sp-gate|sp-kc)[^"]*)?"[^>]*>/, m => m + `<div class="sp-art">${SP_MASK}</div>`);
+  // זורמת או לא: "שקיעה בחוף" (body.flx), גלויה עם שמש וגלים בראש הקלף
+  const fl = rg === 'flow' || (!rg && S.mode === 'flow' && FLX);
+  document.body.classList.toggle('flx', fl);
+  if (fl) html = html.replace(/<div class="card f(?: [^"]*)?"[^>]*>/, m => m + FL_ART);
+  // ערכת "לילה" (body.nx) לשער, לתפריטים ולמסכי החדר: כשאף ערכה אחרת לא פעילה
+  const cl = document.body.classList;
+  document.body.classList.toggle('nx', !(fl || sp || cp || ['spyx', 'trx', 'lkx', 'wax'].concat(Object.values(THEME_CLS)).some(c => cl.contains(c))));
   app.innerHTML = html;
 }
-function go(fn) { stopTimer(); closeModal(); G.spyx = 0; G.trx = 0; G.lkx = 0; G.id = 0; fn(); window.scrollTo(0, 0); }
+let FLX = 0;
+function go(fn) { stopTimer(); closeModal(); G.spyx = 0; G.trx = 0; G.lkx = 0; G.id = 0; FLX = fn === flowSetup || fn === flow ? 1 : 0; fn(); window.scrollTo(0, 0); }
 
 /* ---------- מצב ---------- */
 const S = {
@@ -144,7 +152,7 @@ function paywall(cont) {
     </div>
     <p class="note" style="text-align:center;margin-top:14px">הניסיון החינמי במשחק הזה נגמר. תשלום אחד פותח הכול.</p>
     <ul class="perks">
-      <li>${fl ? 'כל 200 הקלפים, בגרסת הבנות ובגרסת הבנים, בלי הגבלה' : sp ? 'כל הקלפים בכל 3 רמות החום, בלי הגבלה' : `כל ${n} המשחקים ${c ? 'לזוגות' : 'לקבוצות'}, בלי הגבלה`}</li>
+      <li>${fl ? 'כל 360 הקלפים, בגרסת הבנות ובגרסת הבנים, בלי הגבלה' : sp ? 'כל הקלפים בכל 3 רמות החום, בלי הגבלה' : `כל ${n} המשחקים ${c ? 'לזוגות' : 'לקבוצות'}, בלי הגבלה`}</li>
       <li>פתוח ל־24 שעות מרגע התשלום</li>
       <li>${c ? 'שניכם משחקים על טלפון אחד' : 'עד 15 משתתפים, משלם רק המארגן'}</li>
       <li>בלי מנוי ובלי חיוב חוזר</li>
@@ -170,22 +178,54 @@ function resetDemo() {
 /* ---------- שער ---------- */
 const heroArt = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" aria-hidden="true"><defs><mask id="tdf3"><rect width="200" height="200" fill="#fff"/><g transform="rotate(16 128 74)"><rect x="94.0" y="40.0" width="68" height="68" rx="16.8" fill="#000" /></g></mask><mask id="tpf3"><rect width="200" height="200" fill="#fff"/><g transform="rotate(-14 78 108)"><circle cx="59.1" cy="89.1" r="6.3" fill="#000"/><circle cx="96.9" cy="89.1" r="6.3" fill="#000"/><circle cx="78.0" cy="108.0" r="6.3" fill="#000"/><circle cx="59.1" cy="126.9" r="6.3" fill="#000"/><circle cx="96.9" cy="126.9" r="6.3" fill="#000"/></g><g transform="rotate(16 128 74)"><circle cx="112.9" cy="58.9" r="5.0" fill="#000"/><circle cx="128.0" cy="74.0" r="5.0" fill="#000"/><circle cx="143.1" cy="89.1" r="5.0" fill="#000"/></g></mask></defs><g mask="url(#tpf3)"><g mask="url(#tdf3)"><g transform="rotate(-14 78 108)"><rect x="43.0" y="73.0" width="70" height="70" rx="15.4" fill="#fff" /></g></g><g transform="rotate(16 128 74)"><rect x="100.0" y="46.0" width="56" height="56" rx="12.32" fill="#fff" /></g></g><path d="M166 139 Q168.86 147.14 177 150 Q168.86 152.86 166 161 Q163.14 152.86 155 150 Q163.14 147.14 166 139Z" fill="#FFC94A"/><path d="M36 31 Q38.34 37.66 45 40 Q38.34 42.34 36 49 Q33.66 42.34 27 40 Q33.66 37.66 36 31Z" fill="#FFC94A"/></svg>`;
 
+/* אמנות לכרטיסי המסלולים בשער, כל אחד בסגנון של העיצוב שלו */
+const hmArt = k => ({
+  c: `<svg viewBox="0 0 120 100" aria-hidden="true"><ellipse cx="60" cy="92" rx="44" ry="6" fill="#000" opacity=".35"/>
+    <rect x="34" y="44" width="16" height="46" rx="3" fill="#fff3e2"/><rect x="58" y="34" width="16" height="56" rx="3" fill="#fff3e2"/><rect x="82" y="52" width="14" height="38" rx="3" fill="#fff3e2"/>
+    <path d="M42 46v-5M66 36v-5M89 54v-5" stroke="#3a2418" stroke-width="1.6" stroke-linecap="round"/>
+    ${CP_FLAME(42, 40, 1.05)}${CP_FLAME(66, 30, 1.2)}${CP_FLAME(89, 48, .95)}
+    <path d="${CP_HEART}" transform="translate(18 30) scale(.55) rotate(-14)" fill="#ff6f91"/><path d="${CP_HEART}" transform="translate(104 22) scale(.42) rotate(12)" fill="#f5c06a"/></svg>`,
+  g: `<svg viewBox="0 0 120 100" aria-hidden="true">
+    <g fill="none" stroke-linecap="round" stroke-width="2.4"><path d="M24 74a40 40 0 0 1 8-48" stroke="#ff4fd8" opacity=".8"/><path d="M96 26a40 40 0 0 1-8 48" stroke="#39e07a" opacity=".8"/></g>
+    <g transform="rotate(-38 60 52)"><rect x="52" y="30" width="16" height="44" rx="7" fill="#39e07a"/><rect x="55.5" y="16" width="9" height="18" rx="3" fill="#39e07a"/><rect x="54.5" y="12" width="11" height="6" rx="2" fill="#ffc94a"/><rect x="56" y="40" width="8" height="20" rx="3" fill="#fff" opacity=".35"/></g>
+    <circle cx="20" cy="22" r="3" fill="#ffc94a"/><circle cx="102" cy="80" r="3" fill="#ff4fd8"/><rect x="96" y="14" width="6" height="6" rx="1.5" transform="rotate(20 99 17)" fill="#4d8dff"/><rect x="14" y="78" width="6" height="6" rx="1.5" transform="rotate(-18 17 81)" fill="#ffc94a"/>
+    <path d="M100 44l2 5 5 1-4 3 1 5-4-3-4 3 1-5-4-3 5-1z" fill="#ffc94a"/></svg>`,
+  f: `<svg viewBox="0 0 120 100" aria-hidden="true"><defs><linearGradient id="hmSun" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ffd36e"/><stop offset="1" stop-color="#ff6f61"/></linearGradient><clipPath id="hmSea"><rect width="120" height="62"/></clipPath></defs>
+    <circle cx="60" cy="62" r="30" fill="url(#hmSun)" clip-path="url(#hmSea)"/>
+    <g fill="none" stroke-linecap="round"><path class="fl-wv" d="M6 66q9-7 18 0t18 0 18 0 18 0 18 0 18 0" stroke="#7ff2e1" stroke-width="3.4"/><path class="fl-wv w2" d="M14 78q8-6 16 0t16 0 16 0 16 0 16 0 16 0" stroke="#2fc4ae" stroke-width="3"/><path class="fl-wv" d="M26 89q7-5 14 0t14 0 14 0 14 0 14 0" stroke="#138f80" stroke-width="2.6"/></g>
+    <g transform="translate(16 20) rotate(-10)"><circle r="12" fill="#12a594"/><path d="M-5 3V-2M-2 3h5.5a1.4 1.4 0 0 0 1.4-1.1l.9-4.3A1.4 1.4 0 0 0 4.4-4H1.6l.4-2.3a1 1 0 0 0-1.9-.7L-2-2z" fill="#fff" stroke="#fff" stroke-width=".6" stroke-linejoin="round"/></g>
+    <g transform="translate(104 22) rotate(12)"><circle r="12" fill="#ff6f61"/><g transform="rotate(180)"><path d="M-5 3V-2M-2 3h5.5a1.4 1.4 0 0 0 1.4-1.1l.9-4.3A1.4 1.4 0 0 0 4.4-4H1.6l.4-2.3a1 1 0 0 0-1.9-.7L-2-2z" fill="#fff" stroke="#fff" stroke-width=".6" stroke-linejoin="round"/></g></g></svg>`,
+  r: `<svg viewBox="0 0 120 100" aria-hidden="true"><rect x="22" y="18" width="40" height="70" rx="9" fill="#1a1640" stroke="#fff" stroke-width="3"/><rect x="29" y="30" width="26" height="26" rx="3" fill="#fff"/>
+    <g fill="#1a1640"><rect x="32" y="33" width="7" height="7" rx="1"/><rect x="45" y="33" width="7" height="7" rx="1"/><rect x="32" y="46" width="7" height="7" rx="1"/><rect x="44" y="45" width="3" height="3"/><rect x="49" y="49" width="3" height="3"/><rect x="44" y="50" width="3" height="3"/></g>
+    <rect x="36" y="64" width="12" height="3" rx="1.5" fill="#fff" opacity=".6"/>
+    <rect x="72" y="36" width="26" height="46" rx="6" fill="#ffc94a"/><rect x="88" y="26" width="20" height="36" rx="5" fill="#ff6f91"/>
+    <g stroke="#ffc94a" stroke-width="2.4" stroke-linecap="round" fill="none" class="cp-tw"><path d="M66 40q4 4 0 8"/><path d="M70 36q7 8 0 16"/></g></svg>`
+})[k];
+const LOGO_ICON = `<svg viewBox="0 0 200 200" aria-hidden="true">${heroArt.replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg>`;
+
 function home() {
   S.mode = null;
-  render(`<section class="hero"><div class="txt"><h1>יאללה ערב</h1><p>משחקים לזוגות ולחבר׳ה. טלפון אחד, הרבה צחוק.</p></div>${heroArt}</section>
+  const tile = (k, fn, title, sub, tags) => `<button class="mode hm-${k}" onclick="go(${fn})"><span class="hm-art">${k === 's' ? SP_MASK : hmArt(k)}</span><span class="hm-tx"><b>${title}</b><small>${sub}</small><span class="hm-tags">${tags.map(t => `<i>${t}</i>`).join('')}</span></span><span class="go">‹</span></button>`;
+  render(`<section class="hm-hero"><div class="hm-sky" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="hm-logo">${LOGO_ICON}</div>
+    <h1>יאללה ערב</h1>
+    <p>משחקי חברה בעברית לזוגות ולחבר׳ה.<br>טלפון אחד שעובר מיד ליד, או כל אחד מהטלפון שלו.</p>
+  </section>
+  <h2 class="hm-h">מה משחקים הערב?</h2>
   <div class="choose">
-    <button class="mode c" onclick="go(couplesSetup)"><span class="ic"><svg width="40" height="40" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.5-9.2C1 8.3 3.3 5 6.6 5c2 0 3.5 1.1 4.4 2.6h2C13.9 6.1 15.4 5 17.4 5c3.3 0 5.6 3.3 4.1 6.8C19.5 16.4 12 21 12 21z"/></svg></span><span><b>זוגות</b><small>6 משחקים לדייט בבית או בחוץ</small></span><span class="go">‹</span></button>
-    <button class="mode g" onclick="go(groupsSetup)"><span class="ic"><svg width="42" height="42" viewBox="0 0 24 24" fill="#2a1a00" aria-hidden="true"><circle cx="8" cy="8" r="3.2"/><circle cx="16.5" cy="8.5" r="2.7"/><path d="M2 19c0-3.3 2.7-6 6-6s6 2.7 6 6z"/><path d="M13.6 13.4A5 5 0 0 1 22 17v2h-6.6a7 7 0 0 0-1.8-5.6z"/></svg></span><span><b>קבוצות</b><small>8 משחקים ל־3 עד 15 איש</small></span><span class="go">‹</span></button>
-    <button class="mode f" onclick="go(flowSetup)"><span class="ic"><svg width="40" height="40" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M7 10v11H3V10zm2 11h8.3a2 2 0 0 0 2-1.6l1.3-6.5A2 2 0 0 0 18.6 10H14l.7-3.4a1.6 1.6 0 0 0-2.9-1.2L9 9.6z"/></svg></span><span><b>זורמת או לא זורמת?</b><small>לבנות ולבנים, מזוג ועד 15 איש</small></span><span class="go">‹</span></button>
-    <button class="mode s" onclick="go(spicyGate)"><span class="ic"><svg width="40" height="40" viewBox="0 0 24 24" fill="#e6b66a" aria-hidden="true"><path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2.2 1-3.6 2-4.8.3 1.6 1 2.6 2 3.1C10.6 8.2 11 5 12 2z"/></svg></span><span><b>זוגות 18+</b><small>אחרי חצות: 300+ קלפים ומשימות טיזינג</small></span><span class="go">‹</span></button>
+    ${tile('c', 'couplesSetup', 'זוגות', 'ערב לאור נרות: 6 משחקים לדייט בבית או בחוץ', ['2 משתתפים', '6 משחקים'])}
+    ${tile('g', 'groupsSetup', 'חבר׳ה', 'אמת או חובה, מי אני, טריוויה, המרגל ועוד', ['3 עד 15', '8 משחקים'])}
+    ${tile('f', 'flowSetup', 'זורמת או לא זורמת?', '"הוא מושלם, אבל..." כל אחד מחליט אם הוא זורם', ['2 עד 15', '360 קלפים'])}
+    ${tile('s', 'spicyGate', 'זוגות 18+', 'אחרי חצות: שלוש רמות חום ומשימות טיזינג', ['18+ בלבד', '300+ קלפים'])}
   </div>
-  <ol class="how">
-    <li><i>1</i>בוחרים מסלול ומכניסים שמות</li>
-    <li><i>2</i>מנסים כל משחק בחינם</li>
-    <li><i>3</i>אוהבים? מארגן אחד פותח את כל הערב</li>
+  <button class="hm-room" onclick="go(roomHostSetup)"><span class="hm-art">${hmArt('r')}</span><span><em>חדש</em><b>כל אחד מהטלפון שלו</b><small>פותחים חדר, החברים סורקים ברקוד ומשחקים ביחד. בכל המשחקים.</small></span></button>
+  <button class="join-link" onclick="go(()=>roomJoinScreen(''))">קיבלתם קוד חדר מחברים? <b>להצטרפות</b></button>
+  <h2 class="hm-h">איך זה עובד</h2>
+  <ol class="how hm-how">
+    <li><i>1</i><b>בוחרים מסלול</b><span>ומכניסים את השמות</span></li>
+    <li><i>2</i><b>מנסים בחינם</b><span>כל משחק, בלי הרשמה</span></li>
+    <li><i>3</i><b>אוהבים?</b><span>מארגן אחד פותח את כל הערב</span></li>
   </ol>
-  <div class="room-home"><button class="room-open" onclick="go(roomHostSetup)"><span>📱</span><span><b>כל אחד מהטלפון שלו</b><small>פותחים חדר, החברים סורקים ברקוד ומשחקים מהטלפון. כל המשחקים</small></span></button>
-  <button class="join-link" onclick="go(()=>roomJoinScreen(''))">קיבלתם קוד חדר מחברים? <b>להצטרפות</b></button></div>
   <p class="foot">גרסת אב טיפוס · <button onclick="resetDemo()">איפוס ניסיון חינם</button></p>`);
 }
 
@@ -211,7 +251,7 @@ function saveCouple() {
 function groupsSetup() {
   S.mode = 'groups';
   const n = S.players.length;
-  render(`${barHome('קבוצות')}
+  render(`${barHome('החבר׳ה')}
   <p class="note">מכניסים את כל המשתתפים, 3 עד 15. כולם משחקים ביחד, בלי קבוצה נגד קבוצה.</p>
   <form class="row" onsubmit="addPlayer(event)"><input id="pn" class="inp" placeholder="שם משתתף" maxlength="16" autocomplete="off" ${n >= 15 ? 'disabled' : ''}><button class="icon" style="width:56px;height:56px;background:var(--gold);color:#2a1a00;font-size:28px" aria-label="הוספה">+</button></form>
   <div class="chips">${S.players.map((p, i) => `<span class="chip">${esc(p)}<button onclick="delPlayer(${i})" aria-label="הסרת ${esc(p)}">×</button></span>`).join('') || '<span class="note">עוד אין משתתפים</span>'}</div>
@@ -253,15 +293,26 @@ const GAMES = {
   ]
 };
 
+/* סמל לכל משחק קבוצתי בתפריט, בצבע של העיצוב שלו */
+const GM_IC = {
+  gtod: '<path d="M10.2 2h3.6v3.2l1.2 2.3V20a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2V7.5l1.2-2.3z" transform="rotate(-35 12 12)"/>',
+  whoami: '<circle cx="12" cy="8" r="5.2"/><path d="M2.8 22c0-5 4.1-8 9.2-8s9.2 3 9.2 8z"/><text x="12" y="10.9" text-anchor="middle" font-size="8" font-weight="900" fill="#1a1035">?</text>',
+  trivia: '<path d="M5 17.5a7 7 0 0 1 14 0z"/><rect x="3" y="18.5" width="18" height="3.5" rx="1.2"/><path d="M12 2v3M5.6 4.6l1.8 2.2M18.4 4.6l-1.8 2.2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  likely: '<path d="M7 3h10v5a5 5 0 0 1-10 0zM10.5 13.5h3v3.5h-3zM7.5 18h9v3h-9z"/><path d="M7 5H4v1.5A3.5 3.5 0 0 0 7.5 10M17 5h3v1.5A3.5 3.5 0 0 1 16.5 10" fill="none" stroke="currentColor" stroke-width="1.8"/>',
+  spy: '<path d="M3 11.5c3 1.2 15 1.2 18 0l-2.5-1.2-1.6-5c-.6-1.8-2.5-1.6-4.9-.5-2.4-1.1-4.3-1.3-4.9.5l-1.6 5z"/><circle cx="8" cy="17" r="3.3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="17" r="3.3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11.3 16.6h1.4" stroke="currentColor" stroke-width="2"/>',
+  taspir: '<rect x="8.5" y="2" width="7" height="12" rx="3.5"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8 21.5h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  tt: '<circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M14.5 14.5l6 6" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>',
+  charades: '<path d="M3 10h18v10a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 20z"/><path d="M3 8.5L19.6 4l.8 3L3.8 11.4z"/><path d="M7 5l2.6 3.8M11.5 3.8l2.6 3.8M16 2.6l2.6 3.8" stroke="#1a1035" stroke-width="1.4"/>'
+};
 function menu() {
   CPID = 0;
   if (!S.mode) return home();
   if (S.mode === 'spicy') return spDeck();
   if (S.mode === 'flow') return home();
   const c = S.mode === 'couples';
-  render(`<header class="bar"><button class="icon" onclick="go(${c ? 'couplesSetup' : 'groupsSetup'})" aria-label="עריכת שמות">→</button><h1>${c ? esc(S.couple[0]) + ' ו' + esc(S.couple[1]) : 'בוחרים משחק'}</h1><span class="pill ${isOpen() ? 'open' : ''}">${isOpen() ? 'הערב פתוח' : 'ניסיון חינם'}</span></header>
-  ${c ? CP_HERO : `<div class="together"><b>משחקים ביחד</b>${S.players.map(esc).join(' · ')}</div>`}
-  <div class="games ${c ? 'c-mode' : 'g-mode'}">${GAMES[S.mode].map((g, i) => `<button class="game" onclick="startGame('${g.id}')"><span class="n">${i + 1}</span><span><b>${g.n}</b><small>${g.d}</small></span></button>`).join('')}</div>
+  render(`<header class="bar"><button class="icon" onclick="go(${c ? 'couplesSetup' : 'groupsSetup'})" aria-label="עריכת שמות">→</button><h1>${c ? esc(S.couple[0]) + ' ו' + esc(S.couple[1]) : 'הערב של החבר׳ה'}</h1><span class="pill ${isOpen() ? 'open' : ''}">${isOpen() ? 'הערב פתוח' : 'ניסיון חינם'}</span></header>
+  ${c ? CP_HERO : `<div class="together"><span class="gm-av">${S.players.slice(0, 5).map(p => `<i>${esc(p.slice(0, 1))}</i>`).join('')}${S.players.length > 5 ? `<i>+${S.players.length - 5}</i>` : ''}</span><span><b>${S.players.length} משחקים ביחד</b>${S.players.map(esc).join(' · ')}</span></div><h2 class="hm-h">בוחרים משחק</h2>`}
+  <div class="games ${c ? 'c-mode' : 'g-mode'}">${GAMES[S.mode].map((g, i) => `<button class="game" data-g="${g.id}" onclick="startGame('${g.id}')"><span class="n">${c || !GM_IC[g.id] ? i + 1 : `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${GM_IC[g.id]}</svg>`}</span><span><b>${g.n}</b><small>${g.d}</small></span></button>`).join('')}</div>
   ${isOpen() ? '' : `<button class="btn ${c ? 'pink' : 'gold'}" onclick="paywall(menu)">לפתוח את כל הערב ב־${PRICE[S.mode]} ₪</button>`}`);
 }
 function startGame(id) { const g = GAMES[S.mode].find(x => x.id === id); G = {}; CPID = S.mode === 'couples' ? id : 0; go(g.f); }
@@ -1251,6 +1302,18 @@ function tsWin() {
 
 
 /* ================= זורמת או לא זורמת ================= */
+/* עיצוב "שקיעה בחוף" (body.flx): שמש שוקעת וגלים בראש כל קלף, והקלף עצמו מחולק לדגל ירוק ("הוא מושלם") ולדגל אדום ("אבל...") */
+const FL_ART = `<div class="fl-art" aria-hidden="true"><svg viewBox="0 0 160 70"><defs><linearGradient id="flSun" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ffd36e"/><stop offset="1" stop-color="#ff6f61"/></linearGradient><clipPath id="flHz"><rect width="160" height="44"/></clipPath></defs>
+  <circle cx="80" cy="44" r="26" fill="url(#flSun)" clip-path="url(#flHz)"/><g stroke="#ffb35c" stroke-width="2" stroke-linecap="round" opacity=".55"><path d="M40 30h12M108 30h12M48 16l8 6M112 16l-8 6"/></g>
+  <g fill="none" stroke-linecap="round"><path class="fl-wv" d="M4 48q9-7 18 0t18 0 18 0 18 0 18 0 18 0 18 0 18 0" stroke="#3fd6c2" stroke-width="3.2"/><path class="fl-wv w2" d="M20 59q8-6 16 0t16 0 16 0 16 0 16 0 16 0 16 0" stroke="#12a594" stroke-width="2.8"/></g>
+  <path class="cp-tw" d="M136 10l1.6 4 4 1.4-4 1.4-1.6 4-1.6-4-4-1.4 4-1.4z" fill="#ffd36e"/><circle class="cp-tw t2" cx="24" cy="18" r="1.8" fill="#ffd36e"/></svg></div>`;
+const FL_FLAG = c => `<svg class="fl-flag" viewBox="0 0 16 18" aria-hidden="true"><path d="M3 1v16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M4 2h10l-2.6 3.6L14 9.2H4z" fill="${c}"/></svg>`;
+// "הוא מושלם, אבל..." → חצי ירוק וחצי אדום
+function flQ(q) {
+  const i = q.indexOf(', אבל ');
+  if (i < 0) return esc(q);
+  return `<span class="fl-pro">${FL_FLAG('#20c29f')}${esc(q.slice(0, i + 1))}</span> <span class="fl-con">${FL_FLAG('#ff5a4e')}${esc(q.slice(i + 2))}</span>`;
+}
 const FV = {
   w: { title: 'זורמת או לא זורמת', yes: 'זורמת', no: 'לא זורמת', yesP: 'זורמות', noP: 'לא זורמות', crown: 'מלכת הזרימה', list: () => C.flowW, who: 'לבנות' },
   m: { title: 'זורם או לא זורם', yes: 'זורם', no: 'לא זורם', yesP: 'זורמים', noP: 'לא זורמים', crown: 'מלך הזרימה', list: () => C.flowM, who: 'לבנים' }
@@ -1261,7 +1324,8 @@ function flowSetup() {
   S.mode = 'flow';
   const n = S.flowPl.length;
   render(`${barHome('זורמת או לא זורמת?')}
-  <p class="note">מי משחק? 2 עד 15 משתתפים. מעבירים את הטלפון מיד ליד.</p>
+  <div class="fl-hero">${FL_ART}<b>זורמת או לא זורמת?</b><small>הוא מושלם, אבל... את זורמת? 360 קלפים, מזוג ועד 15 איש</small></div>
+  <h2 class="sec">מי משחק?</h2><p class="note">2 עד 15 משתתפים. מעבירים את הטלפון מיד ליד.</p>
   <form class="row" onsubmit="flAdd(event)"><input id="pn" class="inp" placeholder="שם משתתף" maxlength="16" autocomplete="off" ${n >= 15 ? 'disabled' : ''}><button class="icon" style="width:56px;height:56px;background:var(--flow);color:#fff;font-size:28px" aria-label="הוספה">+</button></form>
   <div class="chips">${S.flowPl.map((p, i) => `<span class="chip">${esc(p)}<button onclick="S.flowPl.splice(${i},1);LS.set('flowPl',S.flowPl);flowSetup()" aria-label="הסרת ${esc(p)}">×</button></span>`).join('') || '<span class="note">עוד אין משתתפים</span>'}</div>
   <p class="note">${n}/15 משתתפים${n < 2 ? ` · צריך עוד ${2 - n}` : ''}</p>
@@ -1277,10 +1341,12 @@ function flAdd(e) {
 function flow() { G = { v: null, i: 0, sc: LS.get('flowSc', false), pts: {}, votes: {} }; flChoose(); }
 function flChoose() {
   render(`${bar('זורמת או לא?')}<div class="card f"><span class="who">איך משחקים</span>
-  <p>מי שמחזיק את הטלפון מקריא קלף כמו "הוא מושלם, אבל מתקשר לאמא שלו 4 פעמים ביום". כל אחד בתורו אומר אם הוא זורם או לא, ולמה. ואז מעבירים את הטלפון הלאה.</p>
+  <div class="q fl-q fl-demo">${flQ('הוא מושלם, אבל מתקשר לאמא שלו 4 פעמים ביום')}</div>
+  <p>מי שמחזיק את הטלפון מקריא את הקלף. כל אחד בתורו אומר אם הוא זורם או לא, ולמה. ואז מעבירים את הטלפון הלאה.</p>
   <p class="hint">${G.sc ? 'עם הצבעה: כל אחד מסמן זורם או לא, ומי שעונה כמו הרוב מקבל נקודה.' : 'בלי נקודות ובלי מנצחים. רק צחוקים.'}</p></div>
   <label class="tg"><input type="checkbox" ${G.sc ? 'checked' : ''} onchange="G.sc=this.checked;LS.set('flowSc',G.sc);flChoose()"><span><b>עם הצבעה ונקודות</b><small>${flPlayers().length === 2 ? 'אם שניכם עניתם אותו דבר, כל אחד מקבל נקודה' : 'מי שעונה כמו הרוב מקבל נקודה'}</small></span></label>
-  <div class="two"><button class="btn pink" onclick="G.v='w';flTurn()">${FV.w.title}<br><small style="font-weight:500">${FV.w.who}</small></button><button class="btn" style="background:var(--blue);box-shadow:0 6px 0 #1d5bb0" onclick="G.v='m';flTurn()">${FV.m.title}<br><small style="font-weight:500">${FV.m.who}</small></button></div>`);
+  <h2 class="sec">איזו גרסה?</h2>
+  <div class="fl-vers"><button class="fl-ver w" onclick="G.v='w';flTurn()"><b>${FV.w.title}</b><small>${FV.w.who} · קלפים עליו</small><i>"הוא..."</i></button><button class="fl-ver m" onclick="G.v='m';flTurn()"><b>${FV.m.title}</b><small>${FV.m.who} · קלפים עליה</small><i>"היא..."</i></button></div>`);
 }
 function flReader() { const p = flPlayers(); return p[G.i % p.length]; }
 function flTurn() {
@@ -1288,7 +1354,7 @@ function flTurn() {
     const v = FV[G.v], p = flPlayers(); G.q = draw('flow' + G.v, v.list()); G.votes = {};
     if (G.sc) return flVote();
     render(`${bar(v.title)}
-    <div class="card f"><span class="who">${esc(flReader())} מקריא/ה בקול</span><div class="q">${esc(G.q)}</div>
+    <div class="card f"><span class="who">${esc(flReader())} מקריא/ה בקול</span><div class="q fl-q">${flQ(G.q)}</div>
     <p class="hint">כל אחד בתורו: ${v.yes} או ${v.no}? ולמה?</p></div>
     <button class="btn" style="background:var(--flow);box-shadow:0 6px 0 var(--flow-d)" onclick="G.i++;flTurn()">להעביר ל${esc(p[(G.i + 1) % p.length])}</button>
     <button class="btn ghost" onclick="flTurn()">קלף אחר</button>`);
@@ -1303,7 +1369,7 @@ function flBoard() {
 function flVote() {
   const v = FV[G.v], p = flPlayers();
   render(`${bar(v.title)}${flBoard()}
-  <div class="card f"><span class="who">${esc(flReader())} מקריא/ה בקול</span><div class="q">${esc(G.q)}</div>
+  <div class="card f"><span class="who">${esc(flReader())} מקריא/ה בקול</span><div class="q fl-q">${flQ(G.q)}</div>
   <p class="hint">עכשיו כל אחד מצביע בסתר: הטלפון עובר מיד ליד, ואף אחד לא רואה מה האחרים בחרו.</p></div>
   <button class="btn" style="background:var(--flow);box-shadow:0 6px 0 var(--flow-d)" onclick="flPass(0)">מתחילים להצביע</button>
   <button class="btn ghost" onclick="flTurn()">קלף אחר</button>`);
@@ -1315,13 +1381,13 @@ function flPass(k) {
 }
 function flSecret(k) {
   const v = FV[G.v], n = flPlayers()[k];
-  render(`${bar(v.title)}<div class="card f"><span class="who">${esc(n)} מצביע/ה בסתר</span><div class="q">${esc(G.q)}</div></div>
-  <div class="two"><button class="btn ok" onclick="flCast(${k},1)">${v.yes}</button><button class="btn no" onclick="flCast(${k},0)">${v.no}</button></div>
+  render(`${bar(v.title)}<div class="card f"><span class="who">${esc(n)} מצביע/ה בסתר</span><div class="q fl-q">${flQ(G.q)}</div></div>
+  <div class="two fl-yn"><button class="btn ok" onclick="flCast(${k},1)">🌊 ${v.yes}</button><button class="btn no" onclick="flCast(${k},0)">🚩 ${v.no}</button></div>
   <p class="hint" style="text-align:center">${k + 1} מתוך ${flPlayers().length}</p>`);
 }
 function flReady() {
   const v = FV[G.v];
-  render(`${bar(v.title)}<div class="card f"><span class="who">כולם הצביעו 🤫</span><div class="q">${esc(G.q)}</div>
+  render(`${bar(v.title)}<div class="card f"><span class="who">כולם הצביעו 🤫</span><div class="q fl-q">${flQ(G.q)}</div>
   <p class="hint">שימו את הטלפון באמצע, שכולם יראו, ולחצו על חשיפה.</p></div>
   <button class="btn gold" style="min-height:80px;font-size:26px" onclick="flReveal()">חשיפה!</button>`);
 }
@@ -1336,7 +1402,7 @@ function flReveal() {
   const head = p.length === 2 ? (maj == null ? 'לא מתואמים!' : 'יש התאמה! +1 לשניכם') : maj == null ? 'תיקו! אין נקודות' : `הרוב ${maj ? v.yesP : v.noP}`;
   render(`${bar(v.title)}${flBoard()}
   <div class="card f"><div class="q">${head}</div>
-  <div class="reveal"><div><small>${v.yes} (${yes.length})</small><b>${yes.map(esc).join(', ') || '-'}</b></div><div><small>${v.no} (${no.length})</small><b>${no.map(esc).join(', ') || '-'}</b></div></div>
+  <div class="reveal fl-rv"><div class="y"><small>🌊 ${v.yesP} (${yes.length})</small><b>${yes.map(esc).join(', ') || '-'}</b></div><div class="n"><small>🚩 ${v.noP} (${no.length})</small><b>${no.map(esc).join(', ') || '-'}</b></div></div>
   <p class="hint" style="margin-top:12px">${maj == null ? 'כל צד נותן משפט אחד להגנתו.' : p.length === 2 ? 'אותה תשובה. ספרו למה.' : 'מי שבמיעוט מסביר/ה למה 😄'}</p></div>
   <button class="btn" style="background:var(--flow);box-shadow:0 6px 0 var(--flow-d)" onclick="G.i++;flTurn()">להעביר ל${esc(p[(G.i + 1) % p.length])}</button>`);
 }
