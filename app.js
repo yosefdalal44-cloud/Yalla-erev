@@ -490,9 +490,23 @@ const todHot = l => '🌶️'.repeat(l + 1);
 const TOD_SIGN = `<div class="tod-sign" aria-hidden="true"><span class="nt">אמת</span><i>או</i><span class="nd">חובה</span></div>`;
 const todTabs = (lvl, click) => `<div class="tabs tod-tabs">${SPICE.map((n, i) => `<button class="${i === lvl ? 'on' : ''}" ${click ? `onclick="${click(i)}"` : 'disabled'}><span class="chili">${todHot(i)}</span>${n}</button>`).join('')}</div>`;
 const todPick = (name, sub) => `<div class="card g tod-pick"><span class="who">🍾 הבקבוק בחר</span><div class="q huge tod-name">${name}</div><p class="hint">${sub}</p></div>`;
-const todBtns = (t, d) => `<div class="two tod-two"><button class="btn tod-bt" onclick="${t}"><b>אמת</b><small>עונים בכנות</small></button><button class="btn tod-bd" onclick="${d}"><b>חובה</b><small>עושים, בלי תירוצים</small></button></div>`;
+/* אחרי 2 "אמת" ברצף אותו שחקן חייב לבחור חובה. lock = מספר שבוחר עקיצה, stamp = "פחדן/ית" לפי מגדר אם יש */
+const TOD_MAX_T = 2;
+const TOD_TEASE = [
+  'שתי אמיתות ברצף? זה כבר לא כנות, זו התחמקות מחובות 🐔',
+  'מכונת האמת התחממה. נחה סיבוב. עכשיו עושים!',
+  'הוועדה לבדיקת פחדנים התכנסה ופסקה: חובה.',
+  'מספיק לדבר. הגיע הזמן לקום מהכיסא 😏',
+  'עורך הדין שלך ביקש להפסיק לענות על שאלות. אז עושים משימה.',
+  'האמת נגמרה במלאי. נשארה רק חובה, בטעם אומץ 🌶️'
+];
+const todBtns = (t, d, lock, stamp = 'פחדן/ית') => lock == null
+  ? `<div class="two tod-two"><button class="btn tod-bt" onclick="${t}"><b>אמת</b><small>עונים בכנות</small></button><button class="btn tod-bd" onclick="${d}"><b>חובה</b><small>עושים, בלי תירוצים</small></button></div>`
+  : `<p class="tod-tease">${TOD_TEASE[lock % TOD_TEASE.length]}</p><div class="two tod-two"><button class="btn tod-bt tod-lock" disabled aria-label="אמת נעול: כבר בחרת אמת פעמיים ברצף"><b>אמת</b><small>🔒 נעול לסיבוב הזה</small><span class="tod-stamp">${stamp}!</span></button><button class="btn tod-bd tod-must" onclick="${d}"><b>חובה</b><small>אין ברירה, יאללה 💪</small></button></div>`;
+const todStreak = (m, k) => (m && m[k]) || 0;
+function todMark(m, k, t) { m[k] = t === 't' ? todStreak(m, k) + 1 : 0; }
 const todCard = (t, lvl, name, q) => `<div class="card g tod-card tod-${t}"><div class="tod-word">${t === 't' ? 'אמת' : 'חובה'}</div><span class="tod-lvl">${todHot(lvl)} ${SPICE[lvl]}</span><p class="tod-for">${name}</p><div class="q">${esc(q)}</div><p class="hint">לא בא לך? כולם ביחד ממציאים לך משימה קטנה אחרת</p></div>`;
-function gTod() { G = { id: 'gtod', lvl: 0, ring: shuffle(S.players), bag: [], cur: null, last: null, rot: 0, from: 0, t0: 0 }; gtSpin(); }
+function gTod() { G = { id: 'gtod', lvl: 0, tc: {}, ring: shuffle(S.players), bag: [], cur: null, last: null, rot: 0, from: 0, t0: 0 }; gtSpin(); }
 function gtLevel(l) { G.lvl = l; G.cur ? gtChoose() : gtSpin(); }
 const gtTabs = () => todTabs(G.lvl, i => `gtLevel(${i})`);
 const gtRing = () => spinRing(G.ring.map(esc), G.cur ? G.ring.indexOf(G.cur) : -1, Date.now() - G.t0, G.from, G.rot);
@@ -510,11 +524,13 @@ function gtGo() {
 function gtChoose() {
   render(`${bar('אמת או חובה')}${gtTabs()}${gtRing()}
   <div ${afterAttr(spinLeft(G.t0))}>${todPick(esc(G.cur), 'אמת או חובה?')}
-  ${todBtns("gtCard('t')", "gtCard('d')")}
+  ${todBtns("gtCard('t')", "gtCard('d')", todStreak(G.tc, G.cur) >= TOD_MAX_T ? G.n || 0 : null)}
   <button class="btn ghost" onclick="gtGo()">לסובב שוב</button></div>`);
 }
 function gtCard(t) {
+  if (t === 't' && todStreak(G.tc, G.cur) >= TOD_MAX_T) return;
   gate('gtod', 'card', () => {
+    todMark(G.tc, G.cur, t); G.n = (G.n || 0) + 1;
     const q = draw('gt' + t + G.lvl, (t === 't' ? C.gTruth : C.gDare)[G.lvl]);
     buzz(30);
     render(`${bar('אמת או חובה')}${todCard(t, G.lvl, esc(G.cur), q)}

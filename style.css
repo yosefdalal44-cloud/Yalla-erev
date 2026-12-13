@@ -718,6 +718,12 @@ body.todx .btn.gold.tod-spin,body.todx .btn.gold{background:linear-gradient(180d
 .tod-two .btn small{font-size:13px;font-weight:600;opacity:.85}
 .btn.tod-bt{color:#dffbff;box-shadow:inset 0 0 0 2.5px var(--nc,#2de2ff),0 0 22px -4px var(--nc,#2de2ff),0 6px 0 #05343d;text-shadow:0 0 10px var(--nc,#2de2ff)}
 .btn.tod-bd{color:#ffe0f0;box-shadow:inset 0 0 0 2.5px var(--nm,#ff3d9a),0 0 22px -4px var(--nm,#ff3d9a),0 6px 0 #4a0726;text-shadow:0 0 10px var(--nm,#ff3d9a)}
+.tod-tease{text-align:center;font-weight:800;color:#fff3c4;margin:4px 8px 10px;text-shadow:0 0 8px rgba(255,194,51,.5)}
+.btn.tod-lock{position:relative;overflow:visible;opacity:1;cursor:not-allowed;filter:grayscale(.85) brightness(.6);box-shadow:inset 0 0 0 2.5px #4b4b63,0 6px 0 #1b1b2a;text-shadow:none}
+.tod-stamp{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-14deg);padding:3px 12px;border:3px solid #ff4d4d;border-radius:8px;color:#ff4d4d;background:rgba(18,10,36,.55);font:400 22px/1.1 "Secular One",Heebo,sans-serif;white-space:nowrap;filter:grayscale(0) brightness(1.6);animation:todStamp .45s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes todStamp{from{transform:translate(-50%,-50%) rotate(-14deg) scale(2.4);opacity:0}to{transform:translate(-50%,-50%) rotate(-14deg) scale(1);opacity:1}}
+.btn.tod-must{animation:todPulse 1.4s ease-in-out infinite}
+@keyframes todPulse{50%{box-shadow:inset 0 0 0 2.5px var(--nm,#ff3d9a),0 0 34px 2px var(--nm,#ff3d9a),0 6px 0 #4a0726}}
 .tod-card{padding-top:20px}
 .tod-word{font:400 clamp(44px,14vw,64px)/1 "Secular One",Heebo,sans-serif;margin:2px 0 8px}
 .tod-t .tod-word{color:#dffbff;text-shadow:0 0 6px var(--nc),0 0 22px var(--nc),0 0 44px rgba(45,226,255,.5)}
@@ -727,7 +733,7 @@ body.todx .card.tod-d{box-shadow:inset 0 0 0 2px rgba(255,61,154,.75),0 0 40px -
 .tod-lvl{display:inline-block;font-size:13px;font-weight:800;padding:4px 12px;border-radius:99px;background:rgba(255,255,255,.07);color:var(--muted)}
 .tod-for{margin:12px 0 0;font-weight:800;color:var(--gold)}
 .tod-card .q{color:#fff}
-@media (prefers-reduced-motion:reduce){.tod-sign i{animation:none}}
+@media (prefers-reduced-motion:reduce){.tod-sign i,.tod-stamp,.btn.tod-must{animation:none}}
 
 /* ===== שואו טיים: "במה וזרקורים" (body.tsx) ===== */
 body.tsx{

@@ -173,7 +173,7 @@ RG.flow = {
 function rRingIds(g) { const ids = P().map(p => p.id); return g.ring.filter(id => ids.includes(id)).concat(ids.filter(id => !g.ring.includes(id))); }
 RG.gtod = {
   tr: 'groups', n: 'אמת או חובה', d: 'בקבוק בוחר באקראי מי בתור, ומי שנבחר בוחר מהטלפון שלו', min: 2,
-  init: g => Object.assign(g, { ph: 'spin', lvl: 0, i: 0, ring: shuffle(P().map(p => p.id)), bag: [], cur: null, rot: 0, from: 0, t0: 0 }),
+  init: g => Object.assign(g, { ph: 'spin', lvl: 0, i: 0, tc: {}, ring: shuffle(P().map(p => p.id)), bag: [], cur: null, rot: 0, from: 0, t0: 0 }),
   view(g) {
     const t = g.cur, mine = t === myId(), can = mine || amHost();
     const tabs = todTabs(g.lvl, amHost() ? i => A('lvl', i) : null);
@@ -182,7 +182,7 @@ RG.gtod = {
     if (g.ph !== 'spin' && left > 0 && R.ui.spun !== g.i) { R.ui.spun = g.i; spinTicks(left); }
     if (g.ph === 'spin') return TOD_SIGN + tabs + ring + waitLine('מי בתור? הבקבוק בוחר באקראי, וכל אחד יוצא לפני שמישהו חוזר') + mainBtn('🍾 סובבים את הבקבוק', A('spin'));
     if (g.ph === 'choose') return tabs + ring + `<div ${afterAttr(left)}>` + todPick(mine ? rgi(t, 'אתה', 'את') + '!' : nm(t), mine ? 'אמת או חובה?' : `${nm(t)} ${rgi(t, 'בוחר', 'בוחרת')}...`) +
-      (can ? todBtns(A('pick', 't'), A('pick', 'd')) + ghostBtn('לסובב שוב', A('spin')) : '') + '</div>';
+      (can ? todBtns(A('pick', 't'), A('pick', 'd'), todStreak(g.tc, t) >= TOD_MAX_T ? g.i : null, rgi(t, 'פחדן', 'פחדנית')) + ghostBtn('לסובב שוב', A('spin')) : '') + '</div>';
     return todCard(g.t, g.lvl, nm(t), g.q) +
       (can ? mainBtn('🍾 עשינו! מי הבא?', A('done')) : waitLine(`מחכים ש${nm(t)} יבצע/תבצע`));
   },
@@ -194,7 +194,7 @@ RG.gtod = {
       g.from = g.rot; g.rot = spinRot(g.rot, ids.indexOf(p), ids.length); g.t0 = Date.now(); g.i++; g.ph = 'choose'; return;
     }
     if (!(x.host || x.from === g.cur)) return;
-    if (a === 'pick' && g.ph === 'choose') x.gate('gtod', 'card', () => { g.t = d === 't' ? 't' : 'd'; g.q = draw('gt' + g.t + g.lvl, (g.t === 't' ? C.gTruth : C.gDare)[g.lvl]); g.ph = 'card'; });
+    if (a === 'pick' && g.ph === 'choose') (d !== 't' || todStreak(g.tc, g.cur) < TOD_MAX_T) && x.gate('gtod', 'card', () => { g.t = d === 't' ? 't' : 'd'; todMark(g.tc = g.tc || {}, g.cur, g.t); g.q = draw('gt' + g.t + g.lvl, (g.t === 't' ? C.gTruth : C.gDare)[g.lvl]); g.ph = 'card'; });
     if (a === 'done' && g.ph === 'card') g.ph = 'spin';
   }
 };
