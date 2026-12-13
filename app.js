@@ -488,7 +488,7 @@ function trSetup() {
   <div class="tr-hero"><div class="tr-logo">?</div><div><b>ערב טריוויה</b><small>${trList(c.cats).length} שאלות על ישראל ועל העולם</small></div></div>
   <div class="tr-modes">
     <button class="${tm ? '' : 'on'}" onclick="trSet('mode','coop')"><span>🤝</span><b>כולם ביחד</b><small>מתייעצים ועונים יחד, כמה נצליח?</small></button>
-    <button class="${tm ? 'on' : ''}" onclick="trSet('mode','teams')"><span>⚔️</span><b>שתי קבוצות</b><small>קבוצה נגד קבוצה, עם גניבות</small></button>
+    <button class="${tm ? 'on' : ''}" onclick="trSet('mode','teams')"><span>⚔️</span><b>שתי קבוצות</b><small>קבוצה נגד קבוצה. טעיתם? הקבוצה השנייה יכולה לגנוב את הנקודה</small></button>
   </div>
   ${tm ? `<div class="tr-vs">${trTeamBox(0, G.teams[0].length, 0, G.teams[0].map(esc).join(' · '))}<span class="vs">VS</span>${trTeamBox(1, G.teams[1].length, 0, G.teams[1].map(esc).join(' · '))}</div>
   <button class="btn ghost tr-mix" onclick="G.teams=trSplit(S.players);trSetup()">🔀 לערבב קבוצות</button>` : ''}
