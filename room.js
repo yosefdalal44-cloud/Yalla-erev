@@ -176,14 +176,14 @@ RG.gtod = {
   init: g => Object.assign(g, { ph: 'spin', lvl: 0, i: 0, ring: shuffle(P().map(p => p.id)), bag: [], cur: null, rot: 0, from: 0, t0: 0 }),
   view(g) {
     const t = g.cur, mine = t === myId(), can = mine || amHost();
-    const tabs = `<div class="tabs">${SPICE.map((n, i) => `<button class="${i === g.lvl ? 'on' : ''}" ${amHost() ? `onclick="${A('lvl', i)}"` : 'disabled'}>${n}</button>`).join('')}</div>`;
+    const tabs = todTabs(g.lvl, amHost() ? i => A('lvl', i) : null);
     const ids = rRingIds(g), el = Date.now() - (R.skew || 0) - g.t0, left = spinLeft(g.t0, R.skew || 0);
     const ring = spinRing(ids.map(nm), g.ph === 'spin' ? -1 : ids.indexOf(t), el, g.from, g.rot);
     if (g.ph !== 'spin' && left > 0 && R.ui.spun !== g.i) { R.ui.spun = g.i; spinTicks(left); }
-    if (g.ph === 'spin') return tabs + ring + waitLine('מי בתור? הבקבוק בוחר באקראי, וכל אחד יוצא לפני שמישהו חוזר') + mainBtn('🍾 סובבים את הבקבוק', A('spin'));
-    if (g.ph === 'choose') return tabs + ring + `<div ${afterAttr(left)}>` + card(`<span class="who">הבקבוק בחר</span><div class="q huge">${mine ? rgi(t, 'אתה', 'את') + '!' : nm(t)}</div><p class="hint">${mine ? 'אמת או חובה?' : `${nm(t)} ${rgi(t, 'בוחר', 'בוחרת')}...`}</p>`) +
-      (can ? `<div class="two"><button class="btn" ${blueStyle} onclick="${A('pick', 't')}">אמת</button><button class="btn" onclick="${A('pick', 'd')}">חובה</button></div>` + ghostBtn('לסובב שוב', A('spin')) : '') + '</div>';
-    return card(`<span class="tag ${g.t}">${g.t === 't' ? 'אמת' : 'חובה'} · ${SPICE[g.lvl]}</span><p class="hint">${nm(t)}</p><div class="q">${esc(g.q)}</div><p class="hint">לא בא לך? כולם ביחד ממציאים לך משימה קטנה אחרת</p>`) +
+    if (g.ph === 'spin') return TOD_SIGN + tabs + ring + waitLine('מי בתור? הבקבוק בוחר באקראי, וכל אחד יוצא לפני שמישהו חוזר') + mainBtn('🍾 סובבים את הבקבוק', A('spin'));
+    if (g.ph === 'choose') return tabs + ring + `<div ${afterAttr(left)}>` + todPick(mine ? rgi(t, 'אתה', 'את') + '!' : nm(t), mine ? 'אמת או חובה?' : `${nm(t)} ${rgi(t, 'בוחר', 'בוחרת')}...`) +
+      (can ? todBtns(A('pick', 't'), A('pick', 'd')) + ghostBtn('לסובב שוב', A('spin')) : '') + '</div>';
+    return todCard(g.t, g.lvl, nm(t), g.q) +
       (can ? mainBtn('🍾 עשינו! מי הבא?', A('done')) : waitLine(`מחכים ש${nm(t)} יבצע/תבצע`));
   },
   act(g, a, d, x) {
@@ -205,7 +205,7 @@ function wordView(g, cfg) {
   if (g.ph === 'set') return cfg.setView(g);
   if (g.ph === 'ready') {
     const blitz = cfg.blitz && cfg.blitz(g);
-    return coopBoard(g, target) + card(`${cfg.art ? waArt() : ''}${blitz ? '<span class="tag blitz">סיבוב בזק · ניקוד כפול</span>' : `<span class="who">התור של</span>`}<p class="hint">${cfg.roleT}</p><div class="q huge">${nm(t)}</div><p class="hint">${typeof cfg.how === 'function' ? cfg.how(g) : cfg.how}</p>`) +
+    return coopBoard(g, target) + card(`${cfg.artR ? cfg.artR(g) : ''}${blitz ? '<span class="tag blitz">סיבוב בזק · ניקוד כפול</span>' : `<span class="who">${cfg.whoR || 'התור של'}</span>`}<p class="hint">${cfg.roleT}</p><div class="q huge">${nm(t)}</div><p class="hint">${typeof cfg.how === 'function' ? cfg.how(g) : cfg.how}</p>`, cfg.cls ? cfg.cls + '-ready' : '') +
       (host && cfg.secOpts ? waSecOpts({ cur: g.sec || 60, f: k => A('sec', k) }) : '') +
       (mine || host ? mainBtn(mine ? 'מוכן/ה? יאללה' : `להתחיל בשביל ${nm(t)}`, A('start')) : waitLine(`מחכים ש${nm(t)} ילחץ/תלחץ "מוכן"`)) +
       (host ? `<div class="two">${ghostBtn('מישהו אחר', A('other'))}${cfg.setView ? ghostBtn('הגדרות', A('set')) : ''}</div>` : '');
@@ -213,18 +213,18 @@ function wordView(g, cfg) {
   if (g.ph === 'play') {
     const sees = cfg.sees(g, t), marks = cfg.marks(g, t, myId()), n = g.got.filter(w => w[1]).length;
     return timerEl(g, 5) + card(`<span class="who">${nm(t)} ${cfg.doing}</span>
-      ${sees ? `${cfg.art ? waTag(g.w) : `<div class="q huge" id="wd">${esc(g.w)}</div>`}${marks ? '<p class="hint">ימינה ✓ נכון · שמאלה ✗ דילוג</p>' : ''}` : `<div class="q">${cfg.blind(g, t)}</div>${cfg.art ? waArt(1) : ''}`}
-      <p class="hint">ניחשתם עד עכשיו: ${n}</p>`, marks ? 'sw' : '', marks ? 'id="wc"' : '') +
+      ${sees ? `${cfg.wordH ? cfg.wordH(g.w) : `<div class="q huge" id="wd">${esc(g.w)}</div>`}${marks ? '<p class="hint">ימינה ✓ נכון · שמאלה ✗ דילוג</p>' : ''}` : `<div class="q">${cfg.blind(g, t)}</div>${cfg.artB ? cfg.artB(g) : ''}`}
+      <p class="hint">ניחשתם עד עכשיו: ${n}</p>`, (marks ? 'sw ' : '') + (cfg.cls ? cfg.cls + '-play' : ''), marks ? 'id="wc"' : '') +
       (marks ? `<div class="two"><button class="btn ok" onclick="${A('mark', 1)}">נכון</button><button class="btn ghost" onclick="${A('mark', 0)}">דילוג</button></div>` : '');
   }
   if (g.ph === 'sum') {
     const y = g.got.filter(w => w[1]).length, pts = cfg.pts(g), edit = host || mine;
-    return coopBoard(g, target) + card(`<span class="who">נגמר הזמן</span><div class="q">${nm(t)} ${rgi(t, 'הביא', 'הביאה')} לקופה: <bdi dir="ltr">${pts > 0 ? '+' : ''}${pts}</bdi></div>
+    return coopBoard(g, target) + card(`${cfg.sumHead || '<span class="who">נגמר הזמן</span>'}<div class="q">${nm(t)} ${rgi(t, 'הביא', 'הביאה')} לקופה: <bdi dir="ltr">${pts > 0 ? '+' : ''}${pts}</bdi></div>
       ${edit ? '<p class="hint">טעות בסימון? לוחצים על מילה כדי לתקן.</p>' : ''}
       <ul class="list">${g.got.map(([w, ok], i) => `<li class="${ok ? 'y' : 'n'}" ${edit ? `onclick="${A('fix', i)}" style="cursor:pointer"` : ''}><span>${esc(w)}</span><span>${ok ? '✓' : '✗'}</span></li>`).join('') || '<li><span>לא היו מילים בסיבוב</span><span></span></li>'}</ul>`) +
       (edit ? mainBtn(`אישור${y ? ' ניקוד' : ''}, מי הבא?`, A('apply')) : waitLine('מחכים לאישור הניקוד'));
   }
-  if (g.ph === 'win') return card(`<span class="who">עשיתם את זה ביחד! 🎉</span><div class="q huge">${g.round} סיבובים</div><p class="hint">הגעתם ל־${g.score} נקודות, היעד היה ${target}</p>
+  if (g.ph === 'win') return card(`${cfg.winArt ? cfg.winArt() : ''}<span class="who">עשיתם את זה ביחד! 🎉</span><div class="q huge">${g.round} סיבובים</div><p class="hint">הגעתם ל־${g.score} נקודות, היעד היה ${target}</p>
     <p class="me-res ${g.rec ? 'ok' : ''}">${g.rec ? (g.old ? `שיא חדש! השיא הקודם היה ${g.old} סיבובים` : 'זה השיא שלכם. בפעם הבאה מנסים לשבור אותו') : `השיא שלכם: ${g.old} סיבובים. עוד ניסיון?`}</p>`) +
     (host ? mainBtn('עוד משחק, לשבור את השיא', A('again')) : '');
 }
@@ -267,19 +267,22 @@ function wordGameDef(id, n, d, cfg) {
 RG.whoami = wordGameDef('whoami', 'מי אני?', 'כולם רואים את השם חוץ ממי שמנחש', {
   roleT: 'מנחש/ת', doing: 'מנחש/ת', how: g => `כל השאר רואים את השם בטלפון שלהם ומתארים בלי להגיד אותו. ${waSecLbl(g.sec || 60)} לסיבוב.`,
   secOpts: 1, sec: g => g.sec || 60, init: g => { g.sec = LS.get('waSec', 60); },
-  word: () => draw('whoami', C.whoAmI), art: 1,
+  word: () => draw('whoami', C.whoAmI), artR: () => waArt(), artB: () => waArt(1), wordH: w => waTag(w),
   sees: (g, t) => t !== myId(), marks: (g, t, from) => from !== t,
   blind: () => 'את/ה מנחש/ת! תקשיב/י לחברים 👂'
 });
 RG.charades = wordGameDef('charades', 'פנטומימה', 'רק מי שמציג רואה את המילה', {
   roleT: 'מציג/ה', doing: 'מציג/ה', how: 'רק מי שמציג רואה את המילה בטלפון. בלי מילים ובלי קולות, רק תנועות! 60 שניות.',
-  word: () => draw('charades', C.charades),
+  word: () => draw('charades', C.charades), cls: 'ch', whoR: '🎬 בכיכוב', artR: () => chArt(), artB: () => chArt(1), wordH: w => chTitle(w),
+  sumHead: '<div class="ch-end">סוף</div>',
   sees: (g, t) => t === myId(), marks: (g, t, from) => from === t,
   blind: (g, t) => `מנחשים! ${nm(t)} מציג/ה 🎭`
 });
 const tsB = g => g.cfg.blitz && (g.round || 0) % 4 === 3;
 RG.taspir = wordGameDef('taspir', 'שואו טיים', 'מסבירים מילים ומגיעים ביחד ליעד', {
   roleT: 'מסביר/ה', doing: 'מסביר/ה',
+  cls: 'ts', whoR: '🎤 על הבמה', artR: () => tsArt(), artB: () => tsArt(1), winArt: () => tsArt(),
+  sumHead: '<span class="who">👏 מחיאות כפיים!</span>',
   how: g => tsB(g) ? '20 שניות בלבד, כל ניחוש שווה 2 נקודות!' : `רק מי שמסביר רואה את המילה. ${g.cfg.sec} שניות, אסור להגיד את המילה.`,
   init: g => { g.ph = 'set'; g.cfg = { sec: TS.sec, target: TS.target, pen: TS.pen, blitz: TS.blitz }; },
   sees: (g, t) => t === myId(), marks: (g, t, from) => from === t,
@@ -566,28 +569,30 @@ RG.spy = {
 };
 
 /* ---------- קבוצות: שתי אמיתות ושקר ---------- */
+const TT_L = ['א', 'ב', 'ג'];
 RG.tt = {
   tr: 'groups', n: 'שתי אמיתות ושקר', d: 'כותבים 3 משפטים, כולם מצביעים בסוד על השקר', min: 3,
   init: g => Object.assign(g, { ph: 'write', i: 0, pts: {}, topic: draw('tt', C.ttTopics), sec: {} }),
   view(g) {
     const t = turnId(g.i), mine = t === myId();
     if (g.ph === 'write') {
-      if (!mine) return ptsBoard(g.pts) + card(`<span class="who">התור של ${nm(t)}</span><div class="q">${nm(t)} כותב/ת שתי אמיתות ושקר...</div><p class="hint">נושא: ${esc(g.topic)}</p><div class="spin" aria-hidden="true"></div>`) + (amHost() ? ghostBtn(`לדלג על ${nm(t)}`, A('skip')) : '');
-      return ptsBoard(g.pts) + card(`<span class="who">התור שלך</span><p class="hint">נושא לדוגמה</p><div class="q">${esc(g.topic)}</div>
-        <p class="hint">כתוב/י שלושה דברים על עצמך: שניים אמיתיים ואחד שקר, וסמן/י איזה מהם השקר.</p>
-        ${[0, 1, 2].map(i => `<label class="ttrow"><input type="radio" name="lie" value="${i}" id="lie${i}" aria-label="משפט ${i + 1} הוא השקר"><input id="tt${i}" class="inp" maxlength="80" placeholder="משפט ${i + 1}" autocomplete="off"></label>`).join('')}
-        <p class="hint">העיגול = השקר</p>`) + mainBtn('לשלוח להצבעה', 'ttSend()') + ghostBtn('נושא אחר', A('topic'));
+      if (!mine) return ptsBoard(g.pts) + card(`${ttArt(1)}${ttFile(nm(t))}<div class="q">${nm(t)} כותב/ת את העדויות...</div><p class="hint">נושא החקירה: ${esc(g.topic)}</p><div class="spin" aria-hidden="true"></div>`, 'tt-card') + (amHost() ? ghostBtn(`לדלג על ${nm(t)}`, A('skip')) : '');
+      return ptsBoard(g.pts) + card(`${ttArt(1)}${ttFile('התיק שלך')}<p class="hint">נושא החקירה</p><div class="q">${esc(g.topic)}</div>
+        <p class="hint">כתוב/י 3 עדויות על עצמך: 2 אמיתיות ו־1 שקר, וסמן/י בעיגול איזו מהן השקר.</p>
+        ${[0, 1, 2].map(i => `<label class="ttrow"><input type="radio" name="lie" value="${i}" id="lie${i}" aria-label="עדות ${i + 1} היא השקר"><input id="tt${i}" class="inp" maxlength="80" placeholder="עדות ${i + 1}" autocomplete="off"></label>`).join('')}
+        <p class="hint">העיגול = השקר 🤥</p>`, 'tt-card') + mainBtn('לשלוח להצבעה', 'ttSend()') + ghostBtn('נושא אחר', A('topic'));
     }
     if (g.ph === 'vote') {
       const v = g.sec[myId()];
-      return card(`<span class="who">${nm(t)}</span><div class="q">${mine ? 'מחכים שכולם יצביעו' : 'מה השקר?'}</div>
-        <div class="choices">${g.st.map((s, i) => `<button class="choice ${v === i || (mine && i === g.lie) ? 'picked' : ''}" ${mine ? 'disabled' : `onclick="${A('vote', i)}"`}>${esc(s)}</button>`).join('')}</div>`) +
+      return card(`${ttFile(nm(t))}<div class="q">${mine ? 'מחכים שהחוקרים יצביעו' : 'איזו עדות היא השקר?'}</div>
+        <div class="choices tt-evs">${g.st.map((s, i) => `<button class="choice ${v === i || (mine && i === g.lie) ? 'picked' : ''}" ${mine ? 'disabled' : `onclick="${A('vote', i)}"`}><i class="tt-ev">עדות ${TT_L[i]}</i>${esc(s)}</button>`).join('')}</div>
+        ${mine ? '' : ttAskLine(g.i * 7 + 3)}`, 'tt-card') +
         votedChips(g, onIds().filter(id => id !== t)) + (amHost() ? ghostBtn('לחשוף עכשיו', A('reveal')) : '');
     }
     const fooled = Object.keys(g.sec).filter(id => g.sec[id] !== g.lie);
-    return ptsBoard(g.pts) + card(`<span class="who">${nm(t)}</span><div class="q">${fooled.length ? `עבד/ה על ${fooled.length}!` : 'כולם עלו על השקר!'}</div>
-      <div class="choices">${g.st.map((s, i) => `<button class="choice ${i === g.lie ? 'wrong' : 'right'}" disabled>${i === g.lie ? '🤥 ' : '✓ '}${esc(s)} <small class="who-ans">${Object.keys(g.sec).filter(id => g.sec[id] === i).map(nm).join(', ')}</small></button>`).join('')}</div>
-      <p class="hint">מי שזיהה את השקר: +1. ${nm(t)}: +1 על כל מי שנפל בפח.</p>`) + (amHost() || mine ? mainBtn('התור הבא', A('next')) : '');
+    return ptsBoard(g.pts) + card(`${ttFile(nm(t))}<div class="q">${fooled.length ? `עבד/ה על ${fooled.length}! 🤥` : 'התיק נסגר: כולם עלו על השקר! 🔍'}</div>
+      <div class="choices tt-evs">${g.st.map((s, i) => `<button class="choice ${i === g.lie ? 'wrong' : 'right'}" disabled><i class="tt-ev">עדות ${TT_L[i]}</i><span class="tt-stamp ${i === g.lie ? 'lie' : 'ok'}">${i === g.lie ? 'שקר' : 'אמת'}</span>${esc(s)} <small class="who-ans">${Object.keys(g.sec).filter(id => g.sec[id] === i).map(nm).join(', ')}</small></button>`).join('')}</div>
+      <p class="hint">מי שזיהה את השקר: +1. ${nm(t)}: +1 על כל מי שנפל בפח.</p>`, 'tt-card') + (amHost() || mine ? mainBtn('התור הבא', A('next')) : '');
   },
   act(g, a, d, x) {
     const t = turnId(g.i), lead = x.host || x.from === t;

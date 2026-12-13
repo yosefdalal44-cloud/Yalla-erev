@@ -27,7 +27,7 @@ const afterAttr = left => left > 0 ? `class="after" style="--d:${left}ms"` : '';
 const spinLeft = (t0, skew = 0) => Math.max(0, Math.round(SPIN_MS - (Date.now() - skew - t0)));
 // זווית חדשה לבקבוק: כמה סיבובים מלאים ועצירה מול המנצח
 function spinRot(from, idx, n) { const step = 360 / n; return Math.ceil(from / 360) * 360 + 360 * 4 + idx * step + (Math.random() - .5) * step * .4; }
-const BOTTLE = `<svg viewBox="0 0 40 130" aria-hidden="true"><defs><linearGradient id="bgl" x1="0" x2="1"><stop offset="0" stop-color="#2a2170"/><stop offset=".45" stop-color="#5b4bd1"/><stop offset="1" stop-color="#241c63"/></linearGradient></defs><rect x="14" y="2" width="12" height="8" rx="2" fill="#ffc233"/><path d="M15 10h10v26c0 6 11 10 11 22v62a8 8 0 0 1-8 8H12a8 8 0 0 1-8-8V58c0-12 11-16 11-22z" fill="url(#bgl)"/><rect x="4" y="72" width="32" height="26" fill="#ffc233"/><path d="M14 90l6-10 6 10" stroke="#2a1a00" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="9" y="40" width="4" height="70" rx="2" fill="#fff" opacity=".25"/></svg>`;
+const BOTTLE = `<svg viewBox="0 0 40 130" aria-hidden="true"><defs><linearGradient id="bgl" x1="0" x2="1"><stop offset="0" stop-color="#0b4d31"/><stop offset=".38" stop-color="#2fd18a"/><stop offset=".62" stop-color="#17945a"/><stop offset="1" stop-color="#083d27"/></linearGradient></defs><rect x="14" y="1" width="12" height="9" rx="2.5" fill="#ffc233"/><rect x="14" y="7" width="12" height="2" fill="#d99a00"/><path d="M15 10h10v24c0 7 11 11 11 23v63a8 8 0 0 1-8 8H12a8 8 0 0 1-8-8V57c0-12 11-16 11-23z" fill="url(#bgl)"/><rect x="4" y="70" width="32" height="30" fill="#fff4dc"/><rect x="4" y="70" width="32" height="4" fill="#ff3d9a"/><rect x="4" y="96" width="32" height="4" fill="#ff3d9a"/><path d="M20 78l2.4 5 5.4.6-4 3.7 1.1 5.3-4.9-2.7-4.9 2.7 1.1-5.3-4-3.7 5.4-.6z" fill="#ffc233"/><rect x="8.5" y="38" width="3.5" height="30" rx="1.75" fill="#fff" opacity=".4"/><rect x="8.5" y="103" width="3.5" height="12" rx="1.75" fill="#fff" opacity=".3"/></svg>`;
 /* ring: שמות (כבר מוגנים), win: אינדקס המנצח או -1, el: כמה מ"ש עברו מתחילת הסיבוב, from/to: זוויות */
 function spinRing(names, win, el, from, to) {
   const n = names.length, left = Math.max(0, SPIN_MS - el), going = left > 0;
@@ -81,12 +81,16 @@ function timer(sec, tick, end) {
 }
 const mmss = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 
+const THEME_CLS = { gtod: 'todx', taspir: 'tsx', tt: 'ttx', charades: 'chx' };
 function render(html) {
   document.body.classList.toggle('spicy', S.mode === 'spicy');
   document.body.classList.toggle('spyx', !!G.spyx || (typeof R !== 'undefined' && !!R && !!R.s && R.s.game === 'spy'));
   document.body.classList.toggle('trx', !!G.trx || !!G.lkx || (typeof R !== 'undefined' && !!R && !!R.s && (R.s.game === 'trivia' || R.s.game === 'likely')));
   document.body.classList.toggle('lkx', !!G.lkx || (typeof R !== 'undefined' && !!R && !!R.s && R.s.game === 'likely'));
   document.body.classList.toggle('wax', G.id === 'whoami' || (typeof R !== 'undefined' && !!R && !!R.s && R.s.game === 'whoami'));
+  // ערכות עיצוב למשחקי הקבוצות: בר ניאון, במה, בלש, קולנוע אילם
+  const rg = typeof R !== 'undefined' && !!R && !!R.s ? R.s.game : null;
+  for (const [id, cls] of Object.entries(THEME_CLS)) document.body.classList.toggle(cls, G.id === id || rg === id);
   app.innerHTML = html;
 }
 function go(fn) { stopTimer(); closeModal(); G.spyx = 0; G.trx = 0; G.lkx = 0; G.id = 0; fn(); window.scrollTo(0, 0); }
@@ -379,16 +383,22 @@ function mmScore(w) { if (w === 2) { G.score[0]++; G.score[1]++; } else if (w >=
 const SPICE = ['קליל', 'חצוף', 'ממש חצוף'];
 const curPlayer = () => S.players[G.i % S.players.length];
 
-/* אמת או חובה: הבקבוק בוחר באקראי מי בתור (לא לפי סדר ישיבה) */
-function gTod() { G = { lvl: 0, ring: shuffle(S.players), bag: [], cur: null, last: null, rot: 0, from: 0, t0: 0 }; gtSpin(); }
+/* אמת או חובה: הבקבוק בוחר באקראי מי בתור (לא לפי סדר ישיבה). עיצוב "בר ניאון" (body.todx) */
+const todHot = l => '🌶️'.repeat(l + 1);
+const TOD_SIGN = `<div class="tod-sign" aria-hidden="true"><span class="nt">אמת</span><i>או</i><span class="nd">חובה</span></div>`;
+const todTabs = (lvl, click) => `<div class="tabs tod-tabs">${SPICE.map((n, i) => `<button class="${i === lvl ? 'on' : ''}" ${click ? `onclick="${click(i)}"` : 'disabled'}><span class="chili">${todHot(i)}</span>${n}</button>`).join('')}</div>`;
+const todPick = (name, sub) => `<div class="card g tod-pick"><span class="who">🍾 הבקבוק בחר</span><div class="q huge tod-name">${name}</div><p class="hint">${sub}</p></div>`;
+const todBtns = (t, d) => `<div class="two tod-two"><button class="btn tod-bt" onclick="${t}"><b>אמת</b><small>עונים בכנות</small></button><button class="btn tod-bd" onclick="${d}"><b>חובה</b><small>עושים, בלי תירוצים</small></button></div>`;
+const todCard = (t, lvl, name, q) => `<div class="card g tod-card tod-${t}"><div class="tod-word">${t === 't' ? 'אמת' : 'חובה'}</div><span class="tod-lvl">${todHot(lvl)} ${SPICE[lvl]}</span><p class="tod-for">${name}</p><div class="q">${esc(q)}</div><p class="hint">לא בא לך? כולם ביחד ממציאים לך משימה קטנה אחרת</p></div>`;
+function gTod() { G = { id: 'gtod', lvl: 0, ring: shuffle(S.players), bag: [], cur: null, last: null, rot: 0, from: 0, t0: 0 }; gtSpin(); }
 function gtLevel(l) { G.lvl = l; G.cur ? gtChoose() : gtSpin(); }
-const gtTabs = () => `<div class="tabs">${SPICE.map((n, i) => `<button class="${i === G.lvl ? 'on' : ''}" onclick="gtLevel(${i})">${n}</button>`).join('')}</div>`;
+const gtTabs = () => todTabs(G.lvl, i => `gtLevel(${i})`);
 const gtRing = () => spinRing(G.ring.map(esc), G.cur ? G.ring.indexOf(G.cur) : -1, Date.now() - G.t0, G.from, G.rot);
 function gtSpin() {
   G.cur = null;
-  render(`${bar('אמת או חובה')}${gtTabs()}${gtRing()}
+  render(`${bar('אמת או חובה')}${TOD_SIGN}${gtTabs()}${gtRing()}
   <p class="note" style="text-align:center">מי בתור? הבקבוק בוחר באקראי, וכל אחד יוצא לפני שמישהו חוזר</p>
-  <button class="btn gold" onclick="gtGo()">🍾 סובבים את הבקבוק</button>`);
+  <button class="btn gold tod-spin" onclick="gtGo()">🍾 סובבים את הבקבוק</button>`);
 }
 function gtGo() {
   const [p, bag] = fairNext(S.players, G.bag, G.last); G.bag = bag; G.last = p; G.cur = p;
@@ -397,16 +407,16 @@ function gtGo() {
 }
 function gtChoose() {
   render(`${bar('אמת או חובה')}${gtTabs()}${gtRing()}
-  <div ${afterAttr(spinLeft(G.t0))}><div class="card g"><span class="who">הבקבוק בחר</span><div class="q huge">${esc(G.cur)}</div><p class="hint">אמת או חובה?</p></div>
-  <div class="two"><button class="btn" style="background:var(--blue);box-shadow:0 6px 0 #1d5bb0" onclick="gtCard('t')">אמת</button><button class="btn" onclick="gtCard('d')">חובה</button></div>
+  <div ${afterAttr(spinLeft(G.t0))}>${todPick(esc(G.cur), 'אמת או חובה?')}
+  ${todBtns("gtCard('t')", "gtCard('d')")}
   <button class="btn ghost" onclick="gtGo()">לסובב שוב</button></div>`);
 }
 function gtCard(t) {
   gate('gtod', 'card', () => {
     const q = draw('gt' + t + G.lvl, (t === 't' ? C.gTruth : C.gDare)[G.lvl]);
-    render(`${bar('אמת או חובה')}
-    <div class="card g"><span class="tag ${t}">${t === 't' ? 'אמת' : 'חובה'} · ${SPICE[G.lvl]}</span><p class="hint">${esc(G.cur)}</p><div class="q">${esc(q)}</div><p class="hint">לא בא לך? כולם ביחד ממציאים לך משימה קטנה אחרת</p></div>
-    <button class="btn gold" onclick="gtSpin()">🍾 עשינו! מי הבא?</button>`);
+    buzz(30);
+    render(`${bar('אמת או חובה')}${todCard(t, G.lvl, esc(G.cur), q)}
+    <button class="btn gold tod-spin" onclick="gtSpin()">🍾 עשינו! מי הבא?</button>`);
   });
 }
 
@@ -437,23 +447,38 @@ function waTag(w, id = 'wd') {
   return `<div class="wa-tag"><div class="wa-th"><b>שלום!</b><small>אני...</small></div><div class="wa-tb">${c ? `<span class="wa-cat">${c.ic} ${c.n}</span>` : ''}<div class="wa-w" id="${id}">${esc(w)}</div></div></div>`;
 }
 const isWa = () => G.id === 'whoami';
+/* פנטומימה: עיצוב "קולנוע אילם" (body.chx). קלאפר, כתוביות בין סצנות, ספירה לאחור של סרט ישן */
+const isCh = () => G.id === 'charades';
+function chArt(sm) {
+  return `<div class="ch-art ${sm ? 'sm' : ''}" aria-hidden="true"><svg viewBox="0 0 160 124">
+  <g class="ch-clap"><g transform="rotate(-12 22 40)"><rect x="18" y="26" width="124" height="18" rx="3" fill="#f4ecd8"/><path d="M34 26h14l-10 18H24zM62 26h14l-10 18H52zM90 26h14l-10 18H80zM118 26h14l-10 18h-14z" fill="#111"/></g></g>
+  <rect x="18" y="46" width="124" height="18" rx="3" fill="#f4ecd8"/><path d="M34 46h14l-10 18H24zM62 46h14l-10 18H52zM90 46h14l-10 18H80zM118 46h14l-10 18h-14z" fill="#111"/>
+  <circle cx="24" cy="44" r="5" fill="#bbb" stroke="#111" stroke-width="2"/>
+  <rect x="18" y="64" width="124" height="56" rx="5" fill="#141414" stroke="#f4ecd8" stroke-width="3"/>
+  <path d="M18 84h124M80 84v36" stroke="#f4ecd8" stroke-width="2" opacity=".7"/>
+  <text x="112" y="79" text-anchor="middle" class="ch-svt">סצנה</text><text x="48" y="79" text-anchor="middle" class="ch-svt">טייק</text>
+  <text x="112" y="110" text-anchor="middle" class="ch-svn">1</text><text x="48" y="110" text-anchor="middle" class="ch-svn">🤫</text></svg></div>`;
+}
+const chTitle = (w, id = 'wd') => `<div class="ch-title"><div class="ch-orn">✦ ━━━ ✦ ━━━ ✦</div><div class="ch-w" id="${id}">${esc(w)}</div><div class="ch-orn">✦ ━━━ ✦ ━━━ ✦</div></div>`;
+const wgWordHtml = w => isWa() ? waTag(w) : isCh() ? chTitle(w) : null;
 const WA_SECS = [[60, 'דקה'], [90, 'דקה וחצי'], [120, '2 דקות'], [180, '3 דקות']];
 const waSecLbl = k => (WA_SECS.find(x => x[0] === k) || [0, k + ' שניות'])[1];
 const wgSec = () => isWa() ? LS.get('waSec', 60) : G.cfg.sec;
 const waSecOpts = on => `<h2 class="sec">כמה זמן לכל סיבוב?</h2><div class="opts wa-secs">${WA_SECS.map(([k, l]) => `<button class="${(on ? on.cur : wgSec()) === k ? 'on' : ''}" onclick="${on ? on.f(k) : `LS.set('waSec',${k});wgReady()`}">${l}</button>`).join('')}</div>`;
 function wgReady() {
-  const c = G.cfg;
+  const c = G.cfg, ch = isCh();
   render(`${bar(c.title)}${coopScores()}
-  <div class="card g ${isWa() ? 'wa-ready' : ''}">${isWa() ? waArt() : ''}<span class="who">התור של</span><div class="q huge">${esc(wgPlayer())}</div><p>${c.role}</p><p class="hint">${c.how}</p></div>
+  <div class="card g ${isWa() ? 'wa-ready' : ch ? 'ch-ready' : ''}">${isWa() ? waArt() : ch ? chArt() : ''}<span class="who">${ch ? '🎬 בכיכוב' : 'התור של'}</span><div class="q huge">${esc(wgPlayer())}</div><p>${c.role}</p><p class="hint">${c.how}</p></div>
   ${isWa() ? waSecOpts() : ''}
-  <button class="btn gold" onclick="wgStart()">מוכנים? ${isWa() ? waSecLbl(wgSec()) : c.sec + ' שניות'}</button>
+  <button class="btn gold" onclick="wgStart()">${ch ? '🎬 אקשן!' : 'מוכנים?'} ${isWa() ? waSecLbl(wgSec()) : c.sec + ' שניות'}</button>
   <button class="btn ghost" onclick="coopPick();wgReady()">מישהו אחר</button>`);
 }
 function wgStart() {
   gate(G.id, 'round', () => {
     G.got = []; G.word = draw(G.id, G.cfg.list());
+    const wh = wgWordHtml(G.word);
     render(`${bar(G.cfg.title)}<div class="meter"><i id="mt" style="width:100%"></i></div><div class="timer" id="tm">${wgSec()}</div>
-    <div class="card g ${isWa() ? 'wa-play' : ''}"><span class="who">${esc(wgPlayer())}</span>${isWa() ? `<div id="wbox">${waTag(G.word)}</div>` : `<div class="q huge" id="wd">${esc(G.word)}</div>`}</div>
+    <div class="card g ${isWa() ? 'wa-play' : isCh() ? 'ch-play' : ''}"><span class="who">${esc(wgPlayer())}${isCh() ? ' מציג/ה' : ''}</span>${wh ? `<div id="wbox">${wh}</div>` : `<div class="q huge" id="wd">${esc(G.word)}</div>`}</div>
     <div class="two"><button class="btn ghost" onclick="wgMark(0)">דלג</button><button class="btn ok" onclick="wgMark(1)">נכון!</button></div>`);
     timer(wgSec(), (l, s) => { const t = $('#tm'), m = $('#mt'); if (t) { t.textContent = l; t.className = 'timer' + (l <= 10 ? ' low' : ''); } if (m) m.style.width = (l / s * 100) + '%'; }, wgEnd);
   });
@@ -461,18 +486,18 @@ function wgStart() {
 function wgMark(ok) {
   G.got.push([G.word, ok]); ok ? beep(990, .1) : beep(260, .12); buzz(30);
   G.word = draw(G.id, G.cfg.list());
-  const b = $('#wbox'); if (b) { b.innerHTML = waTag(G.word); return; }
+  const b = $('#wbox'); if (b) { b.innerHTML = wgWordHtml(G.word); return; }
   const w = $('#wd'); if (w) { w.textContent = G.word; w.style.animation = 'none'; void w.offsetWidth; w.style.animation = ''; }
 }
 function wgEnd() {
-  const pts = G.got.filter(x => x[1]).length, rec = pts > G.best && G.round > 0;
+  const pts = G.got.filter(x => x[1]).length, rec = pts > G.best && G.round > 0, ch = isCh();
   G.score += pts; G.best = Math.max(G.best, pts);
   render(`${bar(G.cfg.title)}
-  <div class="card g ${isWa() ? 'wa-sum' : ''}">${isWa() ? waArt(1) : ''}<span class="who">נגמר הזמן</span><div class="q">${isWa() ? (pts ? `גיליתם ביחד ${pts === 1 ? 'זהות אחת' : pts + ' זהויות'}` : 'הזהות נשארה בגדר תעלומה 🕵️') : `ניחשתם ביחד ${pts} ${pts === 1 ? 'מילה' : 'מילים'}`}</div>
+  <div class="card g ${isWa() ? 'wa-sum' : ch ? 'ch-sum' : ''}">${isWa() ? waArt(1) : ''}${ch ? '<div class="ch-end">סוף</div>' : '<span class="who">נגמר הזמן</span>'}<div class="q">${isWa() ? (pts ? `גיליתם ביחד ${pts === 1 ? 'זהות אחת' : pts + ' זהויות'}` : 'הזהות נשארה בגדר תעלומה 🕵️') : ch ? (pts ? `${pts === 1 ? 'סצנה אחת פוצחה' : pts + ' סצנות פוצחו'} 🎞️` : 'הקהל לא הבין כלום... קאט! 🎞️') : `ניחשתם ביחד ${pts} ${pts === 1 ? 'מילה' : 'מילים'}`}</div>
   <p class="hint">${rec ? '🔥 שיא חדש לסיבוב!' : `סך הכול הערב: ${G.score}`}</p>
   ${isWa() && G.got.length ? '<p class="hint">מי היית בסיבוב הזה:</p>' : ''}
   <ul class="list">${G.got.map(([w, ok]) => `<li class="${ok ? 'y' : 'n'}"><span>${esc(w)}</span><span>${ok ? '✓' : '✗'}</span></li>`).join('') || '<li><span>לא היו מילים בסיבוב</span><span></span></li>'}</ul></div>
-  <button class="btn gold" onclick="G.round++;coopPick();wgReady()">מי הבא?</button>`);
+  <button class="btn gold" onclick="G.round++;coopPick();wgReady()">${ch ? '🎬 הסצנה הבאה' : 'מי הבא?'}</button>`);
 }
 
 /* ===== טריוויה: ביחד (ברירת מחדל) או שתי קבוצות =====
@@ -852,18 +877,28 @@ function spReveal() {
   <button class="btn gold" onclick="spSettings()">סיבוב חדש</button>`);
 }
 
-/* שתי אמיתות ושקר */
-function twoTruths() { G = { i: 0, pts: {} }; ttTurn(); }
+/* שתי אמיתות ושקר: עיצוב "הבלש" (body.ttx). זכוכית מגדלת, תיק חקירה, עדויות וחותמות */
+function ttArt(sm) {
+  return `<div class="tt-art ${sm ? 'sm' : ''}" aria-hidden="true"><svg viewBox="0 0 170 120">
+  <path d="M100 84l44 30" stroke="#3b2414" stroke-width="15" stroke-linecap="round"/><path d="M104 87l38 26" stroke="#7a4a24" stroke-width="9" stroke-linecap="round"/>
+  <circle cx="70" cy="56" r="40" fill="#fff6e0" fill-opacity=".22" stroke="#2b1a0e" stroke-width="10"/><circle cx="70" cy="56" r="40" fill="none" stroke="#c9963f" stroke-width="3"/>
+  <g fill="none" stroke="#8a5a2b" stroke-width="2.4" stroke-linecap="round" opacity=".85"><path d="M58 70q-6-14 2-26t20-6"/><path d="M63 74q-6-12 0-24t16-8q10 2 10 14"/><path d="M69 76q-4-10 0-20t10-6q6 2 5 12"/><path d="M76 77q-2-8 0-14"/><path d="M86 70q4-8 2-16"/></g>
+  <path d="M48 36q8-10 20-11" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".6" fill="none"/></svg></div>`;
+}
+const ttFile = name => `<div class="tt-file"><span>תיק חקירה</span><b>${name}</b></div>`;
+const ttAskLine = seed => { const a = C.ttAsk || ['מתי זה קרה?']; return `<div class="tt-ask"><span>🔎 שאלת חקירה</span><b id="ttq">${esc(seed == null ? rnd(a) : a[seed % a.length])}</b><button type="button" onclick="document.getElementById('ttq').textContent=rnd(C.ttAsk)">שאלה אחרת</button></div>`; };
+function twoTruths() { G = { id: 'tt', i: 0, pts: {} }; ttTurn(); }
 function ttTurn() {
   gate('tt', 'card', () => {
-    const topic = draw('tt', C.ttTopics);
+    const topic = draw('tt', C.ttTopics), p = esc(curPlayer());
     render(`${bar('שתי אמיתות ושקר')}${playerBoard()}
-    <div class="card g"><span class="who">התור של ${esc(curPlayer())}</span><p class="hint">נושא לדוגמה</p><div class="q">${esc(topic)}</div>
-    <p>מספרים שלושה דברים על עצמך: שניים אמיתיים ואחד שקר. כולם מצביעים איזה מהם השקר.</p></div>
-    <div class="two"><button class="btn ok" onclick="ttDone(1)">עבד/ה על רובם</button><button class="btn ghost" onclick="ttDone(0)">נתפס/ה</button></div>`);
+    <div class="card g tt-card">${ttArt()}${ttFile(p)}<p class="hint">נושא החקירה</p><div class="q">${esc(topic)}</div>
+    <ol class="tt-steps"><li><b>${p}</b> מספר/ת 3 עדויות על עצמו/ה: 2 אמיתיות ו־1 שקר</li><li>כולם חוקרים ושואלים שאלות</li><li>כל אחד מצביע איזו עדות היא השקר</li></ol>
+    ${ttAskLine()}</div>
+    <div class="two"><button class="btn ok" onclick="ttDone(1)">🤥 השקר עבר</button><button class="btn ghost" onclick="ttDone(0)">🔍 נתפס/ה</button></div>`);
   });
 }
-function ttDone(ok) { if (ok) { const p = curPlayer(); G.pts[p] = (G.pts[p] || 0) + 1; beep(990, .12); } G.i++; ttTurn(); }
+function ttDone(ok) { if (ok) { const p = curPlayer(); G.pts[p] = (G.pts[p] || 0) + 1; beep(990, .12); } else { beep(330, .2); buzz(60); } G.i++; ttTurn(); }
 
 
 /* ================= זוגות 18+ ================= */
@@ -994,12 +1029,27 @@ const tsSave = () => ['cats', 'sec', 'target', 'pen', 'blitz', 'custom'].forEach
 const customWords = () => [...new Set(TS.custom.split(/[\n,]+/).map(x => x.trim()).filter(Boolean))];
 function tsUsed() { let u = LS.get('ts_used', null); if (!u || Date.now() - u.t > 12 * 3600e3) u = { t: Date.now(), w: [] }; return u; }
 
-function taspir() { G = { score: 0, round: 0, bag: [] }; tsSetup(); }
+/* עיצוב "במה וזרקורים" (body.tsx): זרקור, מיקרופון, שלט נורות */
+function tsArt(sm) {
+  return `<div class="ts-art ${sm ? 'sm' : ''}" aria-hidden="true"><svg viewBox="0 0 200 150"><defs>
+  <linearGradient id="tsBm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3c4" stop-opacity=".8"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/></linearGradient>
+  <linearGradient id="tsMic" x1="0" x2="1"><stop offset="0" stop-color="#6d6d78"/><stop offset=".45" stop-color="#e9e9f2"/><stop offset="1" stop-color="#55555f"/></linearGradient></defs>
+  <path class="ts-beam" d="M90 0h20l56 146H34z" fill="url(#tsBm)"/>
+  <ellipse cx="100" cy="140" rx="66" ry="9" fill="#fff3c4" opacity=".4"/>
+  <path d="M100 82v54" stroke="#2a2a30" stroke-width="5"/><ellipse cx="100" cy="138" rx="22" ry="5" fill="#2a2a30"/>
+  <path d="M84 58q0 26 16 26t16-26" fill="none" stroke="#2a2a30" stroke-width="4"/>
+  <rect x="88" y="28" width="24" height="40" rx="12" fill="url(#tsMic)"/>
+  <path d="M90 40h20M89 47h22M90 54h20" stroke="#3a3a44" stroke-width="1.6" opacity=".6"/>
+  <rect x="87" y="58" width="26" height="6" rx="3" fill="#c8102e"/>
+  <path class="ts-st s1" d="M40 30l3 7 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z" fill="#ffd36b"/>
+  <path class="ts-st s2" d="M164 46l2.4 5.4 5.6.6-4.2 3.8 1.2 5.6-5-2.9-5 2.9 1.2-5.6-4.2-3.8 5.6-.6z" fill="#ffd36b"/></svg></div>`;
+}
+function taspir() { G = { id: 'taspir', score: 0, round: 0, bag: [] }; tsSetup(); }
 function tsSetup() {
   const keys = Object.keys(W), mix = TS.cats.includes('mix'), cw = customWords();
   const chip = (k, label, extra = '') => `<button class="cat ${TS.cats.includes(k) ? 'on' : ''} ${extra}" onclick="tsCat('${k}')">${label}</button>`;
   render(`${bar('שואו טיים')}
-  <div class="card g" style="text-align:start"><span class="who">איך משחקים</span>
+  <div class="card g ts-how" style="text-align:start">${tsArt(1)}<span class="who">איך משחקים</span>
   <p style="margin:4px 0">כולם משחקים ביחד. בכל סיבוב מישהו אחר מסביר את המילה שעל המסך במילים או בתנועות, בלי להגיד אותה, וכל השאר מנחשים. החלקה ימינה = נכון, שמאלה = דילוג. כל הניחושים נכנסים לקופה משותפת, והמטרה: להגיע ליעד בכמה שפחות סיבובים ולשבור את השיא שלכם.</p></div>
   <h2 class="sec">קטגוריות</h2>
   <div class="cats">${chip('mix', 'מיקס של הכול', 'mixc')}${keys.filter(k => !W[k].adult).map(k => chip(k, W[k].name)).join('')}${chip('adult', '18+', 'adultc')}${chip('custom', 'הקטגוריה שלנו' + (cw.length ? ` (${cw.length})` : ''), 'customc')}</div>
@@ -1049,10 +1099,10 @@ const tsRec = () => LS.get('ts_rec', {})[TS.target] || 0;
 function tsReady() {
   const b = tsBlitz();
   render(`${bar('שואו טיים')}${tsScores()}
-  <div class="card g">${b ? '<span class="tag blitz">סיבוב בזק · ניקוד כפול</span>' : `<span class="who">סיבוב ${G.round + 1}</span>`}
+  <div class="card g ts-ready">${tsArt()}${b ? '<span class="tag blitz">סיבוב בזק · ניקוד כפול</span>' : `<span class="who">🎤 על הבמה · סיבוב ${G.round + 1}</span>`}
   <p class="hint">מסביר/ה</p><div class="q huge">${esc(tsPlayer())}</div>
   <p class="hint">${b ? '20 שניות בלבד, כל ניחוש שווה 2 נקודות!' : `${TS.sec} שניות. אסור להגיד את המילה, חלק ממנה או תרגום שלה.`}</p></div>
-  <button class="btn gold" onclick="tsStart()">מוכנים? יאללה</button>
+  <button class="btn gold" onclick="tsStart()">🎤 מוכנים? אורות על הבמה!</button>
   <div class="two"><button class="btn ghost" onclick="coopPick();tsReady()">מישהו אחר</button><button class="btn ghost" onclick="tsSetup()">הגדרות</button></div>`);
 }
 function tsStart() {
@@ -1060,7 +1110,7 @@ function tsStart() {
     const sec = tsBlitz() ? 20 : TS.sec;
     G.got = []; G.word = tsWord();
     render(`${bar(tsBlitz() ? 'סיבוב בזק!' : 'שואו טיים')}<div class="meter"><i id="mt" style="width:100%"></i></div><div class="timer" id="tm">${sec}</div>
-    <div class="card g sw" id="wc"><span class="who">${esc(tsPlayer())} מסביר/ה</span><div class="q huge" id="wd">${esc(G.word)}</div><p class="hint">ימינה ✓ נכון · שמאלה ✗ דילוג</p></div>
+    <div class="card g sw ts-play" id="wc"><span class="who">${esc(tsPlayer())} מסביר/ה</span><div class="q huge" id="wd">${esc(G.word)}</div><p class="hint">ימינה ✓ נכון · שמאלה ✗ דילוג</p></div>
     <div class="two"><button class="btn ok" onclick="tsMark(1)">נכון</button><button class="btn ghost" onclick="tsMark(0)">דילוג</button></div>`);
     swipe($('#wc'), r => tsMark(r ? 1 : 0, true));
     timer(sec, (l, s) => { const t = $('#tm'), m = $('#mt'); if (t) { t.textContent = l; t.className = 'timer' + (l <= 5 ? ' low' : ''); } if (m) m.style.width = (l / s * 100) + '%'; }, tsEnd);
@@ -1083,7 +1133,7 @@ function tsSummary() {
   const y = G.got.filter(x => x[1]).length, n = G.got.length - y;
   const pts = y * G.mult - (TS.pen ? n : 0);
   render(`${bar('שואו טיים')}${tsScores()}
-  <div class="card g"><span class="who">נגמר הזמן</span><div class="q">${esc(tsPlayer())} הביא/ה לקופה: <bdi dir="ltr">${pts > 0 ? '+' : ''}${pts}</bdi></div>
+  <div class="card g ts-sum"><span class="who">👏 מחיאות כפיים!</span><div class="q">${esc(tsPlayer())} הביא/ה לקופה: <bdi dir="ltr">${pts > 0 ? '+' : ''}${pts}</bdi></div>
   <p class="hint">${G.mult > 1 ? 'סיבוב בזק: כל ניחוש × 2. ' : ''}טעות בסימון? לוחצים על מילה כדי לתקן.</p>
   <ul class="list">${G.got.map(([w, ok], i) => `<li class="${ok ? 'y' : 'n'}" onclick="G.got[${i}][1]=${ok ? 0 : 1};tsSummary()" style="cursor:pointer"><span>${esc(w)}</span><span>${ok ? '✓' : '✗'}</span></li>`).join('') || '<li><span>לא היו מילים בסיבוב</span><span></span></li>'}</ul></div>
   <button class="btn" onclick="tsApply(${pts})">אישור ניקוד</button>`);
@@ -1098,7 +1148,7 @@ function tsWin() {
   beep(880, .15); setTimeout(() => beep(1175, .15), 160); setTimeout(() => beep(1568, .35), 320); buzz([80, 60, 200]);
   const r = LS.get('ts_rec', {}), old = r[TS.target] || 0, rec = !old || G.round < old;
   if (rec) { r[TS.target] = G.round; LS.set('ts_rec', r); }
-  render(`${bar('שואו טיים')}<div class="card g"><span class="who">עשיתם את זה ביחד! 🎉</span><div class="q huge">${G.round} סיבובים</div>
+  render(`${bar('שואו טיים')}<div class="card g ts-win">${tsArt()}<span class="who">קידה! עשיתם את זה ביחד 🎉</span><div class="q huge">${G.round} סיבובים</div>
   <p class="hint">הגעתם ל־${G.score} נקודות, היעד היה ${TS.target}</p>
   <p class="me-res ${rec ? 'ok' : ''}">${rec ? (old ? `שיא חדש! השיא הקודם היה ${old} סיבובים` : 'זה השיא שלכם. בפעם הבאה מנסים לשבור אותו') : `השיא שלכם: ${old} סיבובים. עוד ניסיון?`}</p></div>
   <button class="btn gold" onclick="G.score=0;G.round=0;coopPick();tsReady()">עוד משחק, לשבור את השיא</button>

@@ -601,3 +601,211 @@ body.wax .opts button.on{background:var(--gold);border-color:var(--gold);color:#
 @keyframes waIn{from{transform:rotate(-8deg) scale(.7);opacity:0}}
 @media (prefers-reduced-motion:reduce){.wa-tag{animation:none}}
 .card.wa-ready .q.huge{margin:10px 0 14px;color:#fff}
+
+/* ===== אמת או חובה: "בר ניאון" (body.todx) ===== */
+body.todx{
+  --bg:#0c0818;--paper:#1a1230;--ink:#fbf3ff;--muted:#b6a6d6;--line:#33264f;
+  --nc:#2de2ff;--nm:#ff3d9a;--gold:#ffc233;
+  --shadow:0 18px 40px -16px rgba(0,0,0,.85);
+  background:
+    radial-gradient(40% 30% at 15% 8%,rgba(45,226,255,.16),transparent 70%),
+    radial-gradient(45% 32% at 88% 14%,rgba(255,61,154,.2),transparent 70%),
+    repeating-linear-gradient(0deg,transparent 0 23px,rgba(255,255,255,.025) 23px 25px),
+    repeating-linear-gradient(90deg,transparent 0 48px,rgba(255,255,255,.02) 48px 50px),
+    radial-gradient(120% 70% at 50% 110%,#2a1446 0%,#0c0818 62%) fixed;
+  color:var(--ink)
+}
+html:has(body.todx){background:#0c0818}
+body.todx .bar{background:transparent;backdrop-filter:blur(8px)}
+body.todx .bar h1{color:#ffd1ea;text-shadow:0 0 6px var(--nm),0 0 18px rgba(255,61,154,.6)}
+body.todx .btn.ghost{background:#21173d;color:var(--ink);box-shadow:0 6px 0 #07040e}
+body.todx .who{background:#0c0818;color:var(--gold)}
+body.todx .card{border-top:0;background:linear-gradient(170deg,#21163f,#140d27);box-shadow:inset 0 0 0 1.5px rgba(45,226,255,.25),0 0 46px -16px rgba(255,61,154,.5),var(--shadow);overflow:hidden}
+body.todx .card::before{border:1.5px solid rgba(255,255,255,.06);border-radius:20px}
+.tod-sign{display:flex;justify-content:center;align-items:baseline;gap:10px;margin:-2px 0 12px;font:400 clamp(30px,9vw,40px)/1 "Secular One",Heebo,sans-serif}
+.tod-sign .nt{color:#dffbff;text-shadow:0 0 4px var(--nc),0 0 14px var(--nc),0 0 30px rgba(45,226,255,.6)}
+.tod-sign .nd{color:#ffe0f0;text-shadow:0 0 4px var(--nm),0 0 14px var(--nm),0 0 30px rgba(255,61,154,.6)}
+.tod-sign i{font-style:normal;font-size:.55em;color:#fff3c4;text-shadow:0 0 6px #ffc233;animation:todFlick 4s steps(1) infinite}
+@keyframes todFlick{0%,100%{opacity:1}92%{opacity:.25}94%{opacity:1}96%{opacity:.4}}
+body.todx .tabs{background:#140d27;box-shadow:inset 0 0 0 1px var(--line)}
+.tod-tabs button{display:flex;flex-direction:column;align-items:center;gap:0;line-height:1.15;padding:6px 2px}
+.tod-tabs .chili{font-size:12px;letter-spacing:-2px}
+body.todx .tabs button{color:var(--muted)}
+body.todx .tabs button.on{background:var(--nm);color:#fff;box-shadow:0 0 16px rgba(255,61,154,.6)}
+body.todx .ring{background:radial-gradient(circle,#2a1c4d 0 30%,#1a1132 31% 64%,transparent 65%)}
+body.todx .ring::after{inset:17%;border:2.5px solid var(--nc);box-shadow:0 0 12px var(--nc),inset 0 0 12px rgba(45,226,255,.5)}
+body.todx .rn{background:#1f1538;color:var(--ink);box-shadow:inset 0 0 0 1.5px rgba(45,226,255,.45),0 4px 12px rgba(0,0,0,.5)}
+body.todx .rn.won{background:var(--nm);color:#fff;box-shadow:0 0 0 3px rgba(255,61,154,.35),0 0 22px var(--nm)}
+@keyframes rnwinTod{to{background:var(--nm);color:#fff;box-shadow:0 0 0 3px rgba(255,61,154,.35),0 0 22px var(--nm);transform:translate(-50%,-50%) rotate(var(--a)) translateY(calc(var(--r) * -1)) rotate(calc(var(--a) * -1)) scale(1.18)}}
+body.todx .rn.win{animation-name:rnwinTod}
+body.todx .bottle{filter:drop-shadow(0 0 10px rgba(47,209,138,.55)) drop-shadow(0 8px 10px rgba(0,0,0,.6))}
+body.todx .btn.gold.tod-spin,body.todx .btn.gold{background:linear-gradient(180deg,#ffd45c,#ffb703);color:#2a1a00;box-shadow:0 6px 0 #b77d00,0 0 24px -4px rgba(255,194,51,.6)}
+.tod-pick .tod-name{color:#fff;text-shadow:0 0 8px var(--nm),0 0 26px rgba(255,61,154,.55)}
+.tod-two .btn{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:84px;border-radius:20px;background:#120a24;font-size:26px}
+.tod-two .btn b{font:400 30px/1 "Secular One",Heebo,sans-serif}
+.tod-two .btn small{font-size:13px;font-weight:600;opacity:.85}
+.btn.tod-bt{color:#dffbff;box-shadow:inset 0 0 0 2.5px var(--nc,#2de2ff),0 0 22px -4px var(--nc,#2de2ff),0 6px 0 #05343d;text-shadow:0 0 10px var(--nc,#2de2ff)}
+.btn.tod-bd{color:#ffe0f0;box-shadow:inset 0 0 0 2.5px var(--nm,#ff3d9a),0 0 22px -4px var(--nm,#ff3d9a),0 6px 0 #4a0726;text-shadow:0 0 10px var(--nm,#ff3d9a)}
+.tod-card{padding-top:20px}
+.tod-word{font:400 clamp(44px,14vw,64px)/1 "Secular One",Heebo,sans-serif;margin:2px 0 8px}
+.tod-t .tod-word{color:#dffbff;text-shadow:0 0 6px var(--nc),0 0 22px var(--nc),0 0 44px rgba(45,226,255,.5)}
+.tod-d .tod-word{color:#ffe0f0;text-shadow:0 0 6px var(--nm),0 0 22px var(--nm),0 0 44px rgba(255,61,154,.5)}
+body.todx .card.tod-t{box-shadow:inset 0 0 0 2px rgba(45,226,255,.7),0 0 40px -10px var(--nc),var(--shadow)}
+body.todx .card.tod-d{box-shadow:inset 0 0 0 2px rgba(255,61,154,.75),0 0 40px -10px var(--nm),var(--shadow)}
+.tod-lvl{display:inline-block;font-size:13px;font-weight:800;padding:4px 12px;border-radius:99px;background:rgba(255,255,255,.07);color:var(--muted)}
+.tod-for{margin:12px 0 0;font-weight:800;color:var(--gold)}
+.tod-card .q{color:#fff}
+@media (prefers-reduced-motion:reduce){.tod-sign i{animation:none}}
+
+/* ===== שואו טיים: "במה וזרקורים" (body.tsx) ===== */
+body.tsx{
+  --bg:#12060a;--paper:#22090f;--ink:#fff6ea;--muted:#d9b9a8;--line:#4a1a22;
+  --gold:#ffcf4d;--gold-d:#c48f00;--velvet:#9e0f26;
+  --shadow:0 18px 40px -16px rgba(0,0,0,.85);
+  background:
+    linear-gradient(90deg,rgba(0,0,0,.55),transparent 12%,transparent 88%,rgba(0,0,0,.55)),
+    repeating-linear-gradient(90deg,#5e0716 0 9px,#8f1228 9px 16px,#5e0716 16px 24px) left top/22px 100% no-repeat,
+    repeating-linear-gradient(90deg,#5e0716 0 9px,#8f1228 9px 16px,#5e0716 16px 24px) right top/22px 100% no-repeat,
+    conic-gradient(from 160deg at 18% -6%,transparent 0deg,rgba(255,243,196,.13) 10deg,transparent 22deg),
+    conic-gradient(from 178deg at 82% -6%,transparent 0deg,rgba(255,243,196,.13) 12deg,transparent 24deg),
+    radial-gradient(110% 60% at 50% 115%,#3a0d14 0%,#12060a 60%) fixed;
+  background-attachment:fixed;color:var(--ink)
+}
+html:has(body.tsx){background:#12060a}
+body.tsx .bar{background:transparent;backdrop-filter:blur(8px)}
+body.tsx .bar h1{color:var(--gold);text-shadow:0 0 14px rgba(255,207,77,.45)}
+body.tsx .btn.ghost{background:#2e0c14;color:var(--ink);box-shadow:0 6px 0 #0a0204}
+body.tsx .btn.gold{background:linear-gradient(180deg,#ffdf7a,#ffbf1f);color:#2a1300;box-shadow:0 6px 0 var(--gold-d)}
+body.tsx .who{background:#12060a;color:var(--gold)}
+body.tsx .card{border-top:0;background:radial-gradient(90% 60% at 50% 0%,rgba(255,243,196,.12),transparent 70%),linear-gradient(175deg,#2c0b13,#17060a);box-shadow:inset 0 0 0 2px #6b4a12,0 0 50px -18px rgba(255,207,77,.5),var(--shadow);overflow:hidden}
+body.tsx .card::before{inset:7px;border:5px dotted #ffd36b;border-radius:22px;filter:drop-shadow(0 0 3px #ffb703);animation:tsBulb 1.4s steps(1) infinite;opacity:.9}
+@keyframes tsBulb{50%{border-color:#fff2b8}}
+body.tsx .sc{background:#2e0c14;color:var(--ink)}
+body.tsx .sc.coop{background:var(--gold);color:#2a1300}
+body.tsx .list li{background:#12060a}
+body.tsx .meter{background:#2e0c14}
+body.tsx .meter i{background:linear-gradient(90deg,var(--velvet),var(--gold))}
+body.tsx .timer{color:var(--gold);text-shadow:0 0 18px rgba(255,207,77,.55)}
+body.tsx .timer.low{color:#ff6b6b;text-shadow:0 0 18px rgba(255,80,80,.6)}
+body.tsx .opts button,body.tsx .cat{background:#22090f;border-color:var(--line);color:var(--ink)}
+body.tsx .opts button.on,body.tsx .cat.on{background:var(--gold);border-color:var(--gold);color:#2a1300}
+body.tsx .tg,body.tsx .cbox{background:#22090f;color:var(--ink)}
+body.tsx .tag.blitz{animation:tsBulb 0.8s steps(1) infinite;background:linear-gradient(90deg,#e8432f,#ffcf4d);color:#fff}
+.ts-art{width:180px;height:135px;margin:-10px auto -4px}
+.ts-art.sm{width:96px;height:72px;margin:-6px auto 0}
+.ts-how .ts-art.sm{float:left;margin:-8px -6px 0 4px}
+.ts-art svg{width:100%;height:100%;display:block;overflow:visible}
+.ts-beam{animation:tsSweep 3.6s ease-in-out infinite;transform-origin:100px 0}
+@keyframes tsSweep{50%{transform:rotate(5deg);opacity:.75}}
+.ts-st{animation:tsTw 1.8s ease-in-out infinite}.ts-st.s2{animation-delay:-.9s}
+@keyframes tsTw{50%{opacity:.25}}
+.card.ts-ready .q.huge,.card.ts-play .q.huge{color:#fff;text-shadow:0 0 22px rgba(255,243,196,.6)}
+.card.ts-play #wd,.card.ts-play .q.huge{position:relative;margin:30px 0;padding:22px 6px;background:radial-gradient(closest-side,rgba(255,243,196,.28),transparent);color:#fff}
+@media (prefers-reduced-motion:reduce){body.tsx .card::before,.ts-beam,.ts-st,body.tsx .tag.blitz{animation:none}}
+
+/* ===== שתי אמיתות ושקר: "הבלש" (body.ttx) ===== */
+body.ttx{
+  --bg:#17110c;--paper:#241a12;--ink:#f6ead2;--muted:#c8b08a;--line:#3d2d1e;
+  --gold:#e0a63a;--gold-d:#a8741a;--flow:#b5281f;
+  --shadow:0 18px 40px -16px rgba(0,0,0,.85);
+  background:
+    radial-gradient(55% 40% at 22% 0%,rgba(255,196,110,.22),transparent 70%),
+    repeating-linear-gradient(97deg,transparent 0 38px,rgba(0,0,0,.12) 38px 40px,transparent 40px 90px),
+    radial-gradient(120% 70% at 50% 110%,#2a1c10 0%,#17110c 62%) fixed;
+  color:var(--ink)
+}
+html:has(body.ttx){background:#17110c}
+body.ttx .bar{background:transparent;backdrop-filter:blur(8px)}
+body.ttx .bar h1{color:var(--gold)}
+body.ttx .btn.ghost{background:#2e2116;color:var(--ink);box-shadow:0 6px 0 #0a0603}
+body.ttx .btn.gold{background:var(--gold);color:#2a1700;box-shadow:0 6px 0 var(--gold-d)}
+body.ttx .btn.ok{background:#b5281f;box-shadow:0 6px 0 #6e130d}
+body.ttx .sc{background:#2e2116;color:var(--ink)}
+body.ttx .chip,body.ttx .vchip{background:#2e2116;color:var(--ink)}
+body.ttx .card{--ink:#2b1d12;--muted:#6e5638;--line:#cdb68a;--bg:#e6d3a8;color:#2b1d12;border-top:0;border-radius:6px 6px 18px 6px;
+  background:repeating-linear-gradient(0deg,transparent 0 29px,rgba(120,80,30,.08) 29px 30px),radial-gradient(120% 90% at 30% 20%,#f8edd2,#ead7ac);
+  box-shadow:0 1px 0 #c9b083,4px 6px 0 -1px #d8c193,8px 12px 0 -2px #bfa574,0 24px 40px -16px rgba(0,0,0,.9);transform:rotate(-.6deg)}
+body.ttx .card::before{inset:auto auto -8px 22px;width:auto;height:auto;border:0;content:"";display:none}
+body.ttx .card .who{background:#2b1d12;color:#f6ead2}
+body.ttx .card .q{color:#2b1d12}
+body.ttx .card .inp{background:#fffaf0;color:#2b1d12;border-color:#cdb68a}
+.tt-art{width:150px;height:106px;margin:-8px auto 0}
+.tt-art.sm{width:96px;height:68px}
+.tt-art svg{width:100%;height:100%;display:block;animation:ttScan 4s ease-in-out infinite}
+@keyframes ttScan{50%{transform:translate(-6px,-3px) rotate(-4deg)}}
+.tt-file{display:inline-flex;align-items:stretch;margin:4px 0 6px;border-radius:6px;overflow:hidden;box-shadow:0 0 0 2px #2b1d12;font-weight:800}
+.tt-file span{background:#2b1d12;color:#f6ead2;padding:4px 10px;font-size:13px;display:grid;place-items:center}
+.tt-file b{padding:4px 12px;font:400 19px/1.3 "Secular One",Heebo,sans-serif;color:#2b1d12}
+.tt-steps{text-align:start;margin:12px 0 4px;padding:0 22px 0 0;font-size:15.5px;line-height:1.5}
+.tt-steps li{margin:3px 0}
+.tt-ask{margin:14px 0 0;padding:12px;border:2px dashed #a8834e;border-radius:12px;background:rgba(255,255,255,.35)}
+.tt-ask span{display:block;font-size:13px;font-weight:800;color:#8a5a2b}
+.tt-ask b{display:block;font:400 21px/1.3 "Secular One",Heebo,sans-serif;margin:4px 0}
+.tt-ask button{font-size:14px;font-weight:700;text-decoration:underline;color:#6e5638;padding:4px 8px}
+.tt-evs .choice{position:relative;text-align:start;padding:12px 14px 12px 60px;background:#fffaf0;border:1.5px solid #cdb68a;border-radius:8px;color:#2b1d12;box-shadow:0 3px 0 #cdb68a}
+.tt-ev{display:block;font-style:normal;font-size:12.5px;font-weight:800;color:#8a5a2b;margin-bottom:2px}
+.tt-evs .choice.picked{border-color:#b5281f;box-shadow:0 0 0 3px #b5281f inset,0 3px 0 #cdb68a}
+.tt-evs .choice.right,.tt-evs .choice.wrong{background:#fffaf0;color:#2b1d12;border-color:#cdb68a}
+.tt-evs .choice.wrong{background:#fde9e4}
+.tt-stamp{position:absolute;left:10px;top:50%;translate:0 -50%;rotate:-14deg;padding:2px 8px;border:3px solid;border-radius:6px;font:400 18px/1.1 "Secular One",Heebo,sans-serif;letter-spacing:1px;animation:ttStamp .35s cubic-bezier(.2,1.6,.4,1) both}
+.tt-stamp.lie{color:#c0261a;border-color:#c0261a}
+.tt-stamp.ok{color:#2c7a3f;border-color:#2c7a3f;opacity:.75}
+@keyframes ttStamp{from{scale:2.4;opacity:0}}
+body.ttx .ttrow input[type=radio]{accent-color:#b5281f}
+@media (prefers-reduced-motion:reduce){.tt-art svg,.tt-stamp{animation:none}}
+
+/* ===== פנטומימה: "קולנוע אילם" (body.chx) ===== */
+body.chx{
+  --bg:#0d0d0d;--paper:#161616;--ink:#f4ecd8;--muted:#b9b1a0;--line:#333;
+  --gold:#f4ecd8;--gold-d:#9c9583;--ok:#f4ecd8;
+  --shadow:0 18px 40px -16px rgba(0,0,0,.9);
+  background:
+    radial-gradient(75% 60% at 50% 40%,rgba(244,236,216,.1),transparent 70%),
+    repeating-linear-gradient(180deg,rgba(244,236,216,.2) 0 10px,transparent 10px 22px) left 3px top/8px 100% no-repeat,
+    repeating-linear-gradient(180deg,rgba(244,236,216,.2) 0 10px,transparent 10px 22px) right 3px top/8px 100% no-repeat,
+    linear-gradient(90deg,#000 0 14px,transparent 14px calc(100% - 14px),#000 calc(100% - 14px)),
+    radial-gradient(130% 90% at 50% 40%,#1c1c1c 0%,#060606 75%) fixed;
+  background-attachment:fixed;color:var(--ink);font-family:Heebo,system-ui,sans-serif
+}
+html:has(body.chx){background:#0d0d0d}
+body.chx::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:40;opacity:.09;mix-blend-mode:screen;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:chGrain .5s steps(3) infinite}
+@keyframes chGrain{33%{background-position:40px 20px}66%{background-position:-30px 50px}}
+body.chx .bar{background:transparent;backdrop-filter:blur(8px)}
+body.chx .bar h1{color:var(--ink);letter-spacing:1px}
+body.chx .icon,body.chx .pill{background:#1c1c1c;color:var(--ink)}
+body.chx .btn,body.chx .btn.gold{background:var(--ink);color:#0d0d0d;box-shadow:0 6px 0 #8f887a}
+body.chx .btn.ok{background:var(--ink);color:#0d0d0d;box-shadow:0 6px 0 #8f887a}
+body.chx .btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink),0 6px 0 #000}
+body.chx .who{background:var(--ink);color:#0d0d0d;border-radius:2px;letter-spacing:.5px}
+body.chx .card{border-top:0;border-radius:4px;background:radial-gradient(90% 70% at 50% 45%,#1d1d1d,#070707);box-shadow:0 0 0 2px #2a2a2a,var(--shadow);animation:chIn .45s ease-out}
+body.chx .card::before{inset:10px;border:2px solid var(--ink);border-radius:2px;box-shadow:inset 0 0 0 4px #0b0b0b,inset 0 0 0 5.5px rgba(244,236,216,.55);opacity:.9}
+@keyframes chIn{from{opacity:0;filter:brightness(2.2) blur(2px)}}
+body.chx .card .q{color:var(--ink)}
+body.chx .sc{background:#1c1c1c;color:var(--ink);box-shadow:inset 0 0 0 1.5px #3a3a3a}
+body.chx .sc.coop{background:var(--ink);color:#0d0d0d}
+body.chx .list li{background:#0b0b0b;border:1px solid #2a2a2a}
+body.chx .list li.y span:last-child{color:var(--ink)}
+body.chx .list li.n span:last-child{color:#7c776c}
+body.chx .meter{background:#222;height:6px}
+body.chx .meter i{background:var(--ink)}
+body.chx .timer{position:relative;width:112px;height:112px;margin:4px auto 10px;border-radius:50%;display:grid;place-items:center;font-size:40px;color:var(--ink);
+  background:radial-gradient(circle,transparent 0 44px,rgba(244,236,216,.9) 44px 46px,transparent 46px 52px,rgba(244,236,216,.6) 52px 53px,transparent 53px),
+  linear-gradient(var(--ink),var(--ink)) center/1.5px 100% no-repeat,linear-gradient(var(--ink),var(--ink)) center/100% 1.5px no-repeat,#151515;overflow:hidden}
+body.chx .timer::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(rgba(244,236,216,.28) 0 60deg,transparent 60deg);animation:chSweep 1s linear infinite}
+body.chx .timer.low{color:#fff;animation:none}
+@keyframes chSweep{to{transform:rotate(360deg)}}
+.ch-art{width:150px;height:116px;margin:-4px auto 2px}
+.ch-art.sm{width:92px;height:72px;margin:6px auto 0}
+.ch-art svg{width:100%;height:100%;display:block;overflow:visible}
+.ch-clap{transform-origin:22px 44px;animation:chClap 2.6s ease-in-out infinite}
+@keyframes chClap{0%,70%,100%{transform:none}80%{transform:rotate(14deg)}86%{transform:none}}
+.ch-svt{font:700 11px Heebo,sans-serif;fill:#f4ecd8;opacity:.75}
+.ch-svn{font:400 22px "Secular One",Heebo,sans-serif;fill:#f4ecd8}
+.ch-title{margin:16px 0 8px}
+.ch-orn{font-size:12px;letter-spacing:2px;color:var(--ink);opacity:.7;white-space:nowrap;overflow:hidden}
+.ch-w{font:400 clamp(36px,11vw,56px)/1.12 "Secular One",Heebo,sans-serif;margin:14px 0;text-wrap:balance;color:var(--ink);text-shadow:0 0 18px rgba(244,236,216,.35);animation:chIn .4s ease-out}
+.ch-end{font:400 46px/1 "Secular One",Heebo,sans-serif;letter-spacing:6px;margin:6px 0 4px;color:var(--ink)}
+.ch-end::before,.ch-end::after{content:"✦";font-size:16px;vertical-align:middle;margin:0 12px;opacity:.7}
+.card.ch-ready .q.huge{margin:10px 0 14px}
+@media (prefers-reduced-motion:reduce){body.chx::after,body.chx .card,.ch-clap,.ch-w,body.chx .timer::before{animation:none}}
