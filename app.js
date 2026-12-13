@@ -122,9 +122,30 @@ const S = {
 };
 let G = {};
 
-const PRICE = { couples: 16, groups: 24, spicy: 19, flow: 14 };
+/* ---------- מחירון: שבוע ניסיון, חודש, לכל החיים, 18+, הכל ---------- */
+const PLANS = {
+  month: { p: 15, t: 'חודש', d: 'כל המשחקים לזוגות, לקבוצות וזורמת, ל־30 יום' },
+  life: { p: 25, t: 'לכל החיים', d: 'כל המשחקים לזוגות, לקבוצות וזורמת, לתמיד' },
+  spicy: { p: 30, t: '18+ לכל החיים', d: 'כל קלפי "אחרי חצות" בכל 3 רמות החום, לתמיד' },
+  all: { p: 45, t: 'הכל לכל החיים', d: 'כל המשחקים וגם 18+, לתמיד. חוסכים 10 ₪' }
+};
+const TRIAL_DAYS = 7;
 const FREE = { card: 4, round: 1 };
-const isOpen = () => LS.get('open_' + S.mode, 0) > Date.now();
+const own = () => LS.get('own', {});
+function trialLeft() {
+  let t = LS.get('trial0', 0);
+  if (!t) { t = Date.now(); LS.set('trial0', t); }
+  return Math.max(0, t + TRIAL_DAYS * 864e5 - Date.now());
+}
+const ownMain = () => { const o = own(); return !!(o.life || o.all || (o.month || 0) > Date.now()); };
+const ownSpicy = () => { const o = own(); return !!(o.spicy || o.all); };
+const isOpen = () => S.mode === 'spicy' ? ownSpicy() : ownMain() || trialLeft() > 0;
+function pillTxt() {
+  if (S.mode === 'spicy') return ownSpicy() ? 'פתוח' : 'ניסיון חינם';
+  if (ownMain()) return 'פתוח';
+  const d = Math.ceil(trialLeft() / 864e5);
+  return d > 0 ? `שבוע ניסיון · ${d === 1 ? 'יום אחרון' : 'עוד ' + d + ' ימים'}` : 'ניסיון חינם';
+}
 
 function gate(id, kind, cont) {
   if (isOpen()) return cont();
@@ -134,46 +155,54 @@ function gate(id, kind, cont) {
 }
 
 function bar(title) {
-  const open = isOpen();
-  return `<header class="bar"><button class="icon" onclick="go(${S.mode === 'flow' ? 'flowSetup' : 'menu'})" aria-label="חזרה">→</button><h1>${title}</h1><span class="pill ${open ? 'open' : ''}">${open ? 'הערב פתוח' : 'ניסיון חינם'}</span></header>`;
+  const o = S.mode === 'spicy' ? ownSpicy() : ownMain();
+  return `<header class="bar"><button class="icon" onclick="go(${S.mode === 'flow' ? 'flowSetup' : 'menu'})" aria-label="חזרה">→</button><h1>${title}</h1><span class="pill ${o ? 'open' : ''}">${pillTxt()}</span></header>`;
 }
 
 /* ---------- חלונית תשלום (הדמיה) ---------- */
 function paywall(cont) {
   const fl = S.mode === 'flow', sp = S.mode === 'spicy', c = S.mode === 'couples' || sp;
-  const n = sp || fl ? 0 : GAMES[S.mode].length;
   G._after = cont;
+  const ids = sp ? ['spicy', 'all'] : ['month', 'life', 'all'];
+  const best = sp ? 'all' : 'life';
+  G._plan = best;
+  const opt = k => `<button class="plan ${k === best ? 'on' : ''}" data-k="${k}" onclick="pickPlan('${k}')">
+      ${k === best ? `<span class="tag">${sp ? 'הכי משתלם' : 'הכי פופולרי'}</span>` : k === 'all' ? '<span class="tag">חבילה</span>' : ''}
+      <b>${PLANS[k].t}</b><span class="pp">${PLANS[k].p} <small>₪</small></span><span class="pd">${PLANS[k].d}</span></button>`;
   const m = $('#modal');
   m.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pwt">
-    <div class="ticket ${fl ? 'f' : c ? 'c' : ''}">
-      <div id="pwt" class="disp" style="font-size:22px">כרטיס כניסה לערב</div>
-      <div class="price">${PRICE[S.mode]} <small>₪</small></div>
-      <div>${c ? 'לזוג, לכל הערב' : 'לכל החבר׳ה, לכל הערב'}</div>
-    </div>
-    <p class="note" style="text-align:center;margin-top:14px">הניסיון החינמי במשחק הזה נגמר. תשלום אחד פותח הכול.</p>
+    <div id="pwt" class="disp" style="font-size:22px;text-align:center">${sp ? 'פותחים את 18+' : 'פותחים את כל המשחקים'}</div>
+    <p class="note" style="text-align:center;margin:6px 0 12px">${sp ? 'הקלפים החינמיים ב־18+ נגמרו.' : 'שבוע הניסיון נגמר.'} תשלום אחד, בלי מנוי ובלי חיוב חוזר.</p>
+    <div class="plans">${ids.map(opt).join('')}</div>
     <ul class="perks">
-      <li>${fl ? 'כל 360 הקלפים, בגרסת הבנות ובגרסת הבנים, בלי הגבלה' : sp ? 'כל הקלפים בכל 3 רמות החום, בלי הגבלה' : `כל ${n} המשחקים ${c ? 'לזוגות' : 'לקבוצות'}, בלי הגבלה`}</li>
-      <li>פתוח ל־24 שעות מרגע התשלום</li>
-      <li>${c ? 'שניכם משחקים על טלפון אחד' : 'עד 15 משתתפים, משלם רק המארגן'}</li>
+      <li>בלי הגבלת שחקנים, כמה חברים שבא לכם</li>
+      <li>בחדר מכמה טלפונים רק מי שפותח את החדר צריך לקנות. כל השאר נכנסים בחינם</li>
       <li>בלי מנוי ובלי חיוב חוזר</li>
     </ul>
-    <button class="btn ${c ? 'pink' : ''}" ${fl ? 'style="background:var(--flow);box-shadow:0 6px 0 var(--flow-d)"' : ''} onclick="pay()">לפתוח את הערב ב־${PRICE[S.mode]} ₪</button>
+    <button id="pwb" class="btn ${c ? 'pink' : ''}" ${fl ? 'style="background:var(--flow);box-shadow:0 6px 0 var(--flow-d)"' : ''} onclick="pay()">לקנות ב־${PLANS[best].p} ₪</button>
     <button class="btn ghost" onclick="${typeof R !== 'undefined' && R ? 'closeModal();roomRender()' : sp ? 'closeModal()' : fl ? 'go(home)' : 'go(menu)'}">אולי אחר כך</button>
     <p class="demo">אב טיפוס: זה מסך לדוגמה, אין חיוב אמיתי.</p>
     <p class="lg-agree">בתשלום אתם מסכימים ל<button onclick="legalSheet('terms')">תנאי השימוש</button> ול<button onclick="legalSheet('privacy')">מדיניות הפרטיות</button></p>
   </div>`;
   m.hidden = false;
 }
+function pickPlan(k) {
+  G._plan = k;
+  document.querySelectorAll('.plan').forEach(b => b.classList.toggle('on', b.dataset.k === k));
+  $('#pwb').textContent = `לקנות ב־${PLANS[k].p} ₪`;
+}
 function closeModal() { const m = $('#modal'); m.hidden = true; m.innerHTML = ''; m.classList.remove('lgm'); m.onclick = null; }
 function pay() {
-  LS.set('open_' + S.mode, Date.now() + 24 * 3600e3);
+  const k = G._plan || 'life', o = own();
+  if (k === 'month') o.month = Math.max(o.month || 0, Date.now()) + 30 * 864e5; else o[k] = 1;
+  LS.set('own', o);
   closeModal(); beep(880, .15); setTimeout(() => beep(1320, .2), 150);
-  toast('הערב נפתח! תהנו');
+  toast(k === 'month' ? 'נפתח לחודש! תהנו' : 'נפתח לתמיד! תהנו');
   const c = G._after; G._after = null; if (c) c();
 }
 function resetDemo() {
-  try { Object.keys(localStorage).filter(k => k.startsWith('ye_free_') || k.startsWith('ye_open_')).forEach(k => localStorage.removeItem(k)); } catch (e) {}
-  toast('הניסיון החינמי אופס'); home();
+  try { Object.keys(localStorage).filter(k => /^ye_(free_|open_|own$|trial0$)/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+  toast('הניסיון והרכישות אופסו'); home();
 }
 
 /* ---------- שער ---------- */
@@ -224,11 +253,11 @@ function home() {
   <h2 class="hm-h">איך זה עובד</h2>
   <ol class="how hm-how">
     <li><i>1</i><b>בוחרים מסלול</b><span>ומכניסים את השמות</span></li>
-    <li><i>2</i><b>מנסים בחינם</b><span>כל משחק, בלי הרשמה</span></li>
+    <li><i>2</i><b>שבוע ניסיון חינם</b><span>כל המשחקים, בלי הרשמה</span></li>
     <li><i>3</i><b>אוהבים?</b><span>מארגן אחד פותח את כל הערב</span></li>
   </ol>
   <p class="foot lg-foot"><button onclick="legalSheet('terms')">תנאי שימוש</button> · <button onclick="legalSheet('privacy')">מדיניות פרטיות</button></p>
-  <p class="foot">גרסת אב טיפוס · <button onclick="resetDemo()">איפוס ניסיון חינם</button></p>`);
+  <p class="foot">גרסת אב טיפוס · <button onclick="resetDemo()">איפוס ניסיון ורכישות</button></p>`);
 }
 
 /* ---------- הרשמה ---------- */
@@ -312,10 +341,10 @@ function menu() {
   if (S.mode === 'spicy') return spDeck();
   if (S.mode === 'flow') return home();
   const c = S.mode === 'couples';
-  render(`<header class="bar"><button class="icon" onclick="go(${c ? 'couplesSetup' : 'groupsSetup'})" aria-label="עריכת שמות">→</button><h1>${c ? esc(S.couple[0]) + ' ו' + esc(S.couple[1]) : 'בוחרים משחק'}</h1><span class="pill ${isOpen() ? 'open' : ''}">${isOpen() ? 'הערב פתוח' : 'ניסיון חינם'}</span></header>
+  render(`<header class="bar"><button class="icon" onclick="go(${c ? 'couplesSetup' : 'groupsSetup'})" aria-label="עריכת שמות">→</button><h1>${c ? esc(S.couple[0]) + ' ו' + esc(S.couple[1]) : 'בוחרים משחק'}</h1><span class="pill ${ownMain() ? 'open' : ''}">${pillTxt()}</span></header>
   ${c ? CP_HERO : `<div class="together"><span class="gm-av">${S.players.slice(0, 5).map(p => `<i>${esc(p.slice(0, 1))}</i>`).join('')}${S.players.length > 5 ? `<i>+${S.players.length - 5}</i>` : ''}</span><span><b>${S.players.length} משחקים ביחד</b>${S.players.map(esc).join(' · ')}</span></div><h2 class="hm-h">בוחרים משחק</h2>`}
   <div class="games ${c ? 'c-mode' : 'g-mode'}">${GAMES[S.mode].map((g, i) => `<button class="game" data-g="${g.id}" onclick="startGame('${g.id}')"><span class="n">${c || !GM_IC[g.id] ? i + 1 : `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${GM_IC[g.id]}</svg>`}</span><span><b>${g.n}</b><small>${g.d}</small></span></button>`).join('')}</div>
-  ${isOpen() ? '' : `<button class="btn ${c ? 'pink' : 'gold'}" onclick="paywall(menu)">לפתוח את כל הערב ב־${PRICE[S.mode]} ₪</button>`}`);
+  ${ownMain() ? '' : `<button class="btn ${c ? 'pink' : 'gold'}" onclick="paywall(menu)">לפתוח את הכל לתמיד ב־${PLANS.life.p} ₪</button>`}`);
 }
 function startGame(id) { const g = GAMES[S.mode].find(x => x.id === id); G = {}; CPID = S.mode === 'couples' ? id : 0; go(g.f); }
 

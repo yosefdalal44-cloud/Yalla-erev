@@ -153,6 +153,14 @@ button{cursor:pointer;border:0;background:none}
 .perks{list-style:none;padding:0;margin:18px 0 4px;display:grid;gap:8px}
 .perks li{padding-inline-start:30px;position:relative}
 .perks li::before{content:"✓";position:absolute;inset-inline-start:0;width:22px;height:22px;border-radius:50%;background:var(--ok);color:#fff;font-size:13px;display:grid;place-items:center;top:3px}
+.plans{display:grid;gap:10px}
+.plan{position:relative;display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;text-align:start;width:100%;padding:14px 16px;border-radius:18px;border:2px solid var(--line);background:transparent;color:var(--ink);font:inherit;cursor:pointer}
+.plan b{font-size:18px}
+.plan .pp{grid-row:span 2;font:400 30px/1 "Secular One",Heebo,sans-serif;white-space:nowrap}
+.plan .pp small{font-size:15px}
+.plan .pd{font-size:13px;color:var(--muted)}
+.plan.on{border-color:var(--gold);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 30%,transparent)}
+.plan .tag{position:absolute;top:-10px;inset-inline-start:14px;background:var(--gold);color:#22160f;font-size:12px;font-weight:700;padding:2px 10px;border-radius:99px}
 .demo{font-size:13px;color:var(--muted);text-align:center;margin-top:12px}
 #toast{position:fixed;bottom:calc(24px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:99px;font-weight:700;z-index:30;white-space:nowrap}
 .shake{animation:shake .35s}
