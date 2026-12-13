@@ -160,10 +160,11 @@ function paywall(cont) {
     <button class="btn ${c ? 'pink' : ''}" ${fl ? 'style="background:var(--flow);box-shadow:0 6px 0 var(--flow-d)"' : ''} onclick="pay()">לפתוח את הערב ב־${PRICE[S.mode]} ₪</button>
     <button class="btn ghost" onclick="${typeof R !== 'undefined' && R ? 'closeModal();roomRender()' : sp ? 'closeModal()' : fl ? 'go(home)' : 'go(menu)'}">אולי אחר כך</button>
     <p class="demo">אב טיפוס: זה מסך לדוגמה, אין חיוב אמיתי.</p>
+    <p class="lg-agree">בתשלום אתם מסכימים ל<button onclick="legalSheet('terms')">תנאי השימוש</button> ול<button onclick="legalSheet('privacy')">מדיניות הפרטיות</button></p>
   </div>`;
   m.hidden = false;
 }
-function closeModal() { const m = $('#modal'); m.hidden = true; m.innerHTML = ''; }
+function closeModal() { const m = $('#modal'); m.hidden = true; m.innerHTML = ''; m.classList.remove('lgm'); m.onclick = null; }
 function pay() {
   LS.set('open_' + S.mode, Date.now() + 24 * 3600e3);
   closeModal(); beep(880, .15); setTimeout(() => beep(1320, .2), 150);
@@ -226,6 +227,7 @@ function home() {
     <li><i>2</i><b>מנסים בחינם</b><span>כל משחק, בלי הרשמה</span></li>
     <li><i>3</i><b>אוהבים?</b><span>מארגן אחד פותח את כל הערב</span></li>
   </ol>
+  <p class="foot lg-foot"><button onclick="legalSheet('terms')">תנאי שימוש</button> · <button onclick="legalSheet('privacy')">מדיניות פרטיות</button></p>
   <p class="foot">גרסת אב טיפוס · <button onclick="resetDemo()">איפוס ניסיון חינם</button></p>`);
 }
 
@@ -1051,7 +1053,8 @@ function spicyGate() {
   render(`${barHome('זוגות 18+')}<div class="card s sp-gate">${SP_ROPE}<div class="q">החדר הזה רק לגיל 18 ומעלה</div>
   <ul class="sp-rules"><li>שניכם מעל גיל 18 ושניכם רוצים לשחק</li><li>על כל קלף אפשר לדלג, בלי הסבר ובלי לחץ</li><li>מילת ביטחון אחת עוצרת הכול, בכל רגע</li></ul></div>
   <button class="btn" onclick="LS.set('age18s',true);LS.set('age18',true);spicySetup()">שנינו מעל 18, נכנסים</button>
-  <button class="btn ghost" onclick="go(home)">לא עכשיו</button>`);
+  <button class="btn ghost" onclick="go(home)">לא עכשיו</button>
+  <p class="lg-agree">בכניסה אתם מאשרים את <button onclick="legalSheet('terms')">תנאי השימוש</button></p>`);
 }
 function spicySetup() {
   S.mode = 'spicy';

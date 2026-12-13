@@ -1185,3 +1185,34 @@ body.flx .me-res{color:#b8352c}body.flx .me-res.ok{color:#0b6e63}
 body.flx #modal .ticket.f,body.flx #modal .ticket{background:linear-gradient(180deg,#1d4b67,#ff8a5c)}
 body.flx .vchip.done{background:#12a594}
 @media (prefers-reduced-motion:reduce){body.flx::after,.fl-wv{animation:none}}
+
+/* ===== תנאי שימוש ומדיניות פרטיות (legal.js): חלונית לילה קבועה, בלי קשר לערכה של המסך ===== */
+#modal.lgm{background:rgba(8,6,24,.72);padding:0;backdrop-filter:blur(3px)}
+.sheet.lg{--lg-bg:#1a1546;--lg-ink:#eeeaff;--lg-mut:#b8b0e8;--lg-line:rgba(255,255,255,.09);--lg-gold:#ffc94a;
+  position:relative;display:flex;flex-direction:column;background:linear-gradient(180deg,#221c58,var(--lg-bg) 140px);color:var(--lg-ink);
+  border-radius:26px 26px 0 0;padding:0;height:92dvh;max-height:92dvh;overflow:hidden;box-shadow:0 -20px 50px -10px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.12);
+  font-family:Heebo,system-ui,sans-serif;text-align:right}
+.lg-grip{display:block;width:42px;height:5px;border-radius:9px;background:rgba(255,255,255,.22);margin:10px auto 0;flex:none}
+.lg-head{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;padding:8px 14px 12px;border-bottom:1px solid var(--lg-line);flex:none}
+.lg-head h2{margin:0;text-align:center;font:800 19px Heebo,sans-serif;color:var(--lg-ink)}
+.lg-x{width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.09);color:var(--lg-ink);font-size:16px;cursor:pointer}
+.lg-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 22px calc(30px + env(safe-area-inset-bottom));line-height:1.75}
+.lg-date{color:var(--lg-gold);font-size:13px;font-weight:600;margin:14px 0 6px}
+.lg-body h3{font:800 16.5px Heebo,sans-serif;margin:24px 0 6px;color:#fff}
+.lg-body p{margin:0;font-size:14.5px;color:var(--lg-mut)}
+.lg-body a,.lg-link{color:var(--lg-gold);text-decoration:underline;background:none;border:0;padding:0;font:inherit;cursor:pointer}
+.lg-tldr{display:block;background:rgba(255,201,74,.08);border:1px solid rgba(255,201,74,.28);border-radius:14px;padding:12px 14px;color:var(--lg-ink)}
+.lg-tldr b{color:var(--lg-gold)}
+.lg-del{display:block;width:100%;margin-top:12px;padding:12px;border-radius:14px;border:1px solid rgba(255,111,145,.5);background:rgba(255,111,145,.1);color:#ff9fb5;font:700 15px Heebo,sans-serif;cursor:pointer}
+.lg-del.sure{background:#ff6f91;color:#fff}
+.lg-other{display:block;margin:30px auto 0;background:rgba(255,255,255,.07);border:1px solid var(--lg-line);color:var(--lg-ink);border-radius:999px;padding:10px 20px;font:600 14px Heebo,sans-serif;cursor:pointer}
+.lg-agree{text-align:center;font-size:12px;color:var(--muted);margin:10px 0 0}
+.lg-agree button{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer}
+.foot.lg-foot{margin-top:28px;padding-top:0}
+.foot.lg-foot+.foot{margin-top:0;padding-top:0}
+/* עמוד עצמאי: /terms ו־/privacy (לחנויות האפליקציות) */
+body.lg-page{background:#141136;margin:0}
+body.lg-page .sheet.lg{height:auto;max-height:none;min-height:100dvh;border-radius:0;max-width:720px;margin:0 auto;overflow:visible}
+body.lg-page .lg-body{overflow:visible}
+body.lg-page .lg-x,body.lg-page .lg-grip{visibility:hidden}
+body.lg-page #modal{position:static;display:block;padding:0;background:none}

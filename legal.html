@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>יאללה ערב</title>
+<meta name="theme-color" content="#141136">
+<link rel="icon" href="/icons/icon.svg?v=30" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css?v=30">
+</head>
+<body class="lg-page">
+<div id="modal"></div>
+<script src="/legal.js?v=30"></script>
+<script>
+  // /terms או /privacy: מציגים את המסמך כעמוד מלא; קישור בתוך המסמך מחליף לעמוד השני
+  const k = location.pathname.indexOf('privacy') >= 0 ? 'privacy' : 'terms';
+  function closeModal() { location.href = '/'; }
+  legalSheet = function (d) { if (d !== k) return location.href = '/' + d; };
+  document.getElementById('modal').innerHTML = '<div class="sheet lg"><i class="lg-grip"></i>' + legalHTML(k) + '</div>';
+  document.title = LEGAL[k].title + ' · יאללה ערב';
+</script>
+</body>
+</html>
