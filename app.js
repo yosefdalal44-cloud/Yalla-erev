@@ -81,8 +81,12 @@ function timer(sec, tick, end) {
 }
 const mmss = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 
-function render(html) { document.body.classList.toggle('spicy', S.mode === 'spicy'); app.innerHTML = html; }
-function go(fn) { stopTimer(); closeModal(); fn(); window.scrollTo(0, 0); }
+function render(html) {
+  document.body.classList.toggle('spicy', S.mode === 'spicy');
+  document.body.classList.toggle('spyx', !!G.spyx || (typeof R !== 'undefined' && !!R && !!R.s && R.s.game === 'spy'));
+  app.innerHTML = html;
+}
+function go(fn) { stopTimer(); closeModal(); G.spyx = 0; fn(); window.scrollTo(0, 0); }
 
 /* ---------- מצב ---------- */
 const S = {
@@ -479,20 +483,42 @@ function lkCount() {
   T = setInterval(() => { n--; show(); if (n > 0) beep(600, .1); else { beep(1000, .3); buzz(150); stopTimer(); } }, 900);
 }
 
-/* המרגל */
-function spy() { G = { spies: 1, min: 5 }; spSettings(); }
+/* המרגל: האפליקציה משחקת עם שני הצדדים.
+   בזמן החקירה מגיעות "הודעות סודיות": למרגל רמז שמצמצם את המקום, ולשאר שאלת מלכודת. */
+const SPY_DROPS = { 3: 2, 5: 3, 8: 4 };
+// מתי מגיעות ההודעות: בשניות שנשארו בטיימר, מחולק שווה לאורך הסיבוב
+const spyDropsAt = min => { const n = SPY_DROPS[min] || 3, t = min * 60; return Array.from({ length: n }, (_, k) => Math.round(t - t * (k + 1) / (n + 1))); };
+// מה המרגל מקבל בהודעה k: רמזים מהכללי לממוקד, ובסיבוב ארוך בסוף גם "אחד מ־4 המקומות האלה"
+function spyIntel(place, k, opts) {
+  const h = (window.SPY_HINTS || {})[place] || ['זה מקום שרוב האנשים מכירים', 'יש שם אנשים שעובדים', 'הולכים לשם לפחות פעם בשנה'];
+  if (k < h.length) return { t: 'hint', v: h[k] };
+  return { t: 'pick', v: opts };
+}
+function spyPick4(place) { return shuffle([place, ...shuffle(C.spy.filter(x => x !== place)).slice(0, 3)]); }
+const SPY_ICON = `<svg class="spy-ic" viewBox="0 0 64 64" aria-hidden="true"><path d="M14 26c2-9 6-14 10-14 3 0 5 2 8 2s5-2 8-2c4 0 8 5 10 14z" fill="currentColor"/><rect x="6" y="25" width="52" height="5" rx="2.5" fill="currentColor"/><circle cx="22" cy="42" r="8" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="42" cy="42" r="8" fill="none" stroke="currentColor" stroke-width="4"/><path d="M30 41q2-2 4 0" stroke="currentColor" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`;
+const spyStamp = t => `<span class="stamp">${t}</span>`;
+function spyIntelHtml(it, isSpy) {
+  if (!isSpy) return `<span class="who intel-tag">🎯 מלכודת למרגל</span><div class="q">${esc(it)}</div><p class="hint">עשה/י את זה בסיבוב הקרוב, בטבעיות. אל תגלה/י שקיבלת הודעה.</p>`;
+  if (it.t === 'hint') return `<span class="who intel-tag">🕵️ רמז מהמפקדה</span><div class="q">${esc(it.v)}</div><p class="hint">עכשיו קל/ה יותר להשתלב. אל תמהר/י לנחש.</p>`;
+  return `<span class="who intel-tag">🕵️ מודיעין אחרון</span><p class="hint">המקום הוא אחד מאלה</p><div class="pick4">${it.v.map(x => `<span>${esc(x)}</span>`).join('')}</div>`;
+}
+
+function spy() { G = { spies: 1, min: 5, spyx: 1, ai: LS.get('spyAI', true) }; spSettings(); }
 function spSettings() {
   const n = S.players.length;
-  render(`${bar('המרגל')}<div class="card g"><span class="who">איך משחקים</span>
-  <p>כל אחד מקבל בסתר את אותו מקום. המרגל לא יודע מה המקום.</p><p class="hint">שואלים אחד את השני שאלות על המקום. המרגל מנסה לא להיחשף ולנחש את המקום, והשאר מנסים לתפוס אותו.</p>
+  render(`${bar('המרגל')}<div class="card g dossier">${spyStamp('סודי ביותר')}${SPY_ICON}<span class="who">תיק משימה</span>
+  <p>כל אחד מקבל בסתר את אותו מקום. המרגל לא יודע מה המקום.</p><p class="hint">שואלים אחד את השני שאלות. המרגל מנסה לא להיחשף ולנחש את המקום, והשאר מנסים לתפוס אותו.</p>
   <h2 class="sec">כמה מרגלים?</h2><div class="opts">${[1, 2].map(k => `<button class="${G.spies === k ? 'on' : ''}" ${k === 2 && n < 6 ? 'disabled style="opacity:.4"' : ''} onclick="G.spies=${k};spSettings()">${k}</button>`).join('')}</div>
-  <h2 class="sec">זמן לחקירה</h2><div class="opts">${[3, 5, 8].map(k => `<button class="${G.min === k ? 'on' : ''}" onclick="G.min=${k};spSettings()">${k} דק׳</button>`).join('')}</div></div>
+  <h2 class="sec">זמן לחקירה</h2><div class="opts">${[3, 5, 8].map(k => `<button class="${G.min === k ? 'on' : ''}" onclick="G.min=${k};spSettings()">${k} דק׳</button>`).join('')}</div>
+  <button class="ai-toggle ${G.ai ? 'on' : ''}" role="switch" aria-checked="${!!G.ai}" onclick="G.ai=!G.ai;LS.set('spyAI',G.ai);spSettings()"><span class="sw"></span><span><b>האפליקציה משחקת</b><small>${G.ai ? `${SPY_DROPS[G.min]} הודעות סודיות בסיבוב: רמזים למרגל, מלכודות לשאר` : 'בלי הודעות סודיות, משחק קלאסי'}</small></span></button></div>
   <button class="btn gold" onclick="spStart()">לחלק תפקידים</button>`);
 }
 function spStart() {
   gate('spy', 'round', () => {
     G.place = draw('spy', C.spy);
     G.spyIdx = shuffle(S.players.map((_, i) => i)).slice(0, G.spies);
+    G.left = G.min * 60; G.drops = G.ai ? spyDropsAt(G.min) : []; G.dk = 0; G.hk = 0; G.got = 0;
+    G.opts = spyPick4(G.place); G.bag = null; G.cur = null; G.first = rnd(S.players);
     G.i = 0; spPass();
   });
 }
@@ -502,23 +528,47 @@ function spPass() {
 }
 function spShow() {
   const isSpy = G.spyIdx.includes(G.i);
-  render(`${bar('המרגל')}<div class="card g"><span class="who">${esc(S.players[G.i])}</span>
-  ${isSpy ? `<div class="q huge">את/ה המרגל/ת</div><p class="hint">אל תיחשף! הקשב/י לשאלות ונסה/י לנחש את המקום.</p>` : `<p class="hint">המקום הוא</p><div class="q huge">${esc(G.place)}</div><p class="hint">אל תגלו אותו. שאלו שאלות כדי לתפוס את המרגל.</p>`}</div>
+  render(`${bar('המרגל')}<div class="card g dossier ${isSpy ? 'is-spy' : ''}">${spyStamp(isSpy ? 'מרגל' : 'סוכן')}<span class="who">${esc(S.players[G.i])}</span>
+  ${isSpy ? `${SPY_ICON}<div class="q huge">את/ה המרגל/ת</div><p class="hint">אל תיחשף! הקשב/י לשאלות ונסה/י לנחש את המקום.${G.ai ? ' המפקדה תשלח לך רמזים בדרך.' : ''}</p>` : `<p class="hint">המקום הוא</p><div class="q huge place">${esc(G.place)}</div><p class="hint">אל תגלו אותו. שאלו שאלות כדי לתפוס את המרגל.${G.ai ? ' בדרך תקבלו מלכודות.' : ''}</p>`}</div>
   <button class="btn" onclick="G.i++;spPass()">הסתרתי, להעביר הלאה</button>`);
 }
 function spTalk() {
-  const first = rnd(S.players);
-  render(`${bar('המרגל')}<div class="timer" id="tm">${mmss(G.min * 60)}</div>
-  <div class="card g"><span class="who">מתחילים לחקור</span><div class="q">${esc(first)} שואל/ת ראשון/ה</div>
-  <p class="hint">כל אחד שואל מישהו אחר שאלה אחת על המקום. כשנגמר הזמן, כולם מצביעים על המרגל.</p></div>
+  const total = G.min * 60, next = G.drops[G.dk];
+  render(`${bar('המרגל')}<div class="radar"><i class="sweep"></i><div class="timer" id="tm">${mmss(G.left)}</div><small id="nx">${next != null ? 'הודעה סודית בדרך...' : G.ai ? 'אין יותר הודעות' : 'חוקרים'}</small></div>
+  <div class="meter"><i id="mb" style="width:${G.left / total * 100}%"></i></div>
+  <div class="card g dossier"><span class="who">חוקרים</span><div class="q">${esc(G.first)} שואל/ת ראשון/ה</div>
+  <p class="hint">כל אחד שואל מישהו אחר שאלה אחת על המקום. כשנגמר הזמן, כולם מצביעים על המרגל.</p>
+  ${G.ai ? `<div class="drops">${G.drops.map((_, k) => `<i class="${k < G.dk ? 'done' : ''}"></i>`).join('')}</div>` : ''}</div>
   <button class="btn gold" onclick="spReveal()">לחשוף את המרגל</button>`);
-  timer(G.min * 60, l => { const t = $('#tm'); if (t) { t.textContent = mmss(l); t.className = 'timer' + (l <= 10 ? ' low' : ''); } }, () => toast('נגמר הזמן! מצביעים'));
+  timer(G.left, l => {
+    G.left = l;
+    const t = $('#tm'); if (t) { t.textContent = mmss(l); t.className = 'timer' + (l <= 10 ? ' low' : ''); }
+    const m = $('#mb'); if (m) m.style.width = (l / total * 100) + '%';
+    if (G.drops[G.dk] != null && l <= G.drops[G.dk] && l > 0) { stopTimer(); setTimeout(spDrop, 0); }
+  }, () => toast('נגמר הזמן! מצביעים'));
+}
+// הודעה סודית: האפליקציה בוחרת שחקן באקראי. אם זה המרגל הוא מקבל רמז, אחרת מלכודת. אף אחד לא יודע מה קיבל השני.
+function spDrop() {
+  const last = G.dk === G.drops.length - 1;
+  const spyTurn = (last && !G.got) || Math.random() < (G.spyIdx.length > 1 ? .5 : .4);
+  let who;
+  if (spyTurn) { who = rnd(G.spyIdx); G.got++; G.intel = spyIntel(G.place, G.hk++, G.opts); }
+  else { const others = S.players.map((_, i) => i).filter(i => !G.spyIdx.includes(i)); const [p, b] = fairNext(others, G.bag, G.cur); G.cur = p; G.bag = b; who = p; G.intel = draw('spyTrap', window.SPY_TRAPS || ['שאל/י מישהו שאלה ממש ספציפית']); }
+  G.dk++; G.dw = who;
+  beep(1200, .08); setTimeout(() => beep(1500, .12), 120); buzz([80, 60, 80]);
+  render(`${bar('המרגל')}<div class="card g dossier drop">${spyStamp('הודעה סודית')}<div class="env">✉️</div><p class="hint">יש הודעה סודית בשביל</p><div class="q huge">${esc(S.players[who])}</div><p class="hint">הטיימר עצר. רק ${esc(S.players[who])} מסתכל/ת.</p></div>
+  <button class="btn" onclick="spDropShow()">זה אני, לפתוח</button>`);
+}
+function spDropShow() {
+  const isSpy = G.spyIdx.includes(G.dw);
+  render(`${bar('המרגל')}<div class="card g dossier intel">${spyStamp('לעיניך בלבד')}<span class="who">${esc(S.players[G.dw])}</span>${spyIntelHtml(G.intel, isSpy)}</div>
+  <button class="btn" onclick="spTalk()">הסתרתי, ממשיכים לחקור</button>`);
 }
 function spReveal() {
   stopTimer();
   const names = G.spyIdx.map(i => S.players[i]);
-  render(`${bar('המרגל')}<div class="card g"><p class="hint">${names.length > 1 ? 'המרגלים היו' : 'המרגל היה'}</p><div class="q huge">${names.map(esc).join(' ו')}</div>
-  <p class="hint">והמקום היה</p><div class="q">${esc(G.place)}</div></div>
+  render(`${bar('המרגל')}<div class="card g dossier spy-rev">${spyStamp('נחשף')}${SPY_ICON}<p class="hint">${names.length > 1 ? 'המרגלים היו' : 'המרגל היה'}</p><div class="q huge">${names.map(esc).join(' ו')}</div>
+  <p class="hint">והמקום היה</p><div class="q place">${esc(G.place)}</div>${G.ai && G.got ? `<p class="hint">המרגל קיבל ${G.got} ${G.got === 1 ? 'רמז' : 'רמזים'} מהמפקדה</p>` : ''}</div>
   <button class="btn gold" onclick="spSettings()">סיבוב חדש</button>`);
 }
 

@@ -379,29 +379,51 @@ function spyTally(g) {
   const cnt = {}; Object.values(g.sec).forEach(id => cnt[id] = (cnt[id] || 0) + 1);
   return Object.entries(cnt).sort((a, b) => b[1] - a[1]);
 }
+// כמה הודעות סודיות כבר הגיעו בסיבוב הזה (כל טלפון מחשב לבד לפי שעון הסיום)
+function spyDk(g) {
+  if (!g.ai || g.ph !== 'talk' || !g.end) return g.ph === 'talk' ? 0 : (g.drops || []).length;
+  const left = (g.end + (R.skew || 0) - Date.now()) / 1000;
+  return (g.drops || []).filter(t => left <= t).length;
+}
 RG.spy = {
   tr: 'groups', n: 'המרגל', d: 'כל אחד רואה את התפקיד שלו בטלפון, ומצביעים בסוד', min: 3,
-  init: g => Object.assign(g, { ph: 'set', spies: 1, min: 5, pts: {} }),
+  init: g => Object.assign(g, { ph: 'set', spies: 1, min: 5, pts: {}, ai: LS.get('spyAI', true) }),
   view(g) {
     const n = P().length;
-    if (g.ph === 'set') return ptsBoard(g.pts) + card(`<span class="who">איך משחקים</span><p>כל אחד מקבל בטלפון שלו את אותו מקום. המרגל לא יודע מה המקום.</p><p class="hint">שואלים שאלות על המקום. בסוף כולם מצביעים בסוד מי המרגל.</p>
+    if (g.ph === 'set') return ptsBoard(g.pts) + card(`${spyStamp('סודי ביותר')}${SPY_ICON}<span class="who">תיק משימה</span><p>כל אחד מקבל בטלפון שלו את אותו מקום. המרגל לא יודע מה המקום.</p><p class="hint">שואלים שאלות על המקום. בסוף כולם מצביעים בסוד מי המרגל.</p>
       ${amHost() ? `<h2 class="sec">כמה מרגלים?</h2><div class="opts">${[1, 2].map(k => `<button class="${g.spies === k ? 'on' : ''}" ${k === 2 && n < 6 ? 'disabled style="opacity:.4"' : `onclick="${A('spies', k)}"`}>${k}</button>`).join('')}</div>
-      <h2 class="sec">זמן לחקירה</h2><div class="opts">${[3, 5, 8].map(k => `<button class="${g.min === k ? 'on' : ''}" onclick="${A('min', k)}">${k} דק׳</button>`).join('')}</div>` : ''}`) +
+      <h2 class="sec">זמן לחקירה</h2><div class="opts">${[3, 5, 8].map(k => `<button class="${g.min === k ? 'on' : ''}" onclick="${A('min', k)}">${k} דק׳</button>`).join('')}</div>
+      <button class="ai-toggle ${g.ai ? 'on' : ''}" role="switch" aria-checked="${!!g.ai}" onclick="LS.set('spyAI',${!g.ai});${A('ai', g.ai ? 0 : 1)}"><span class="sw"></span><span><b>האפליקציה משחקת</b><small>${g.ai ? `${SPY_DROPS[g.min]} הודעות סודיות לכל אחד: רמזים למרגל, מלכודות לשאר` : 'בלי הודעות סודיות, משחק קלאסי'}</small></span></button>` : g.ai ? '<p class="hint">🕵️ האפליקציה משחקת: בדרך יגיעו הודעות סודיות לטלפון שלך</p>' : ''}`, 'dossier') +
       (amHost() ? `<button class="btn gold" onclick="${A('go')}">לחלק תפקידים</button>` : waitLine('המארגן מחלק תפקידים...'));
     const spy = g.spy.includes(myId()), show = R.ui.role;
-    const role = `<button class="card g role" onclick="R.ui.role=!R.ui.role;roomRender()">${show ? (spy ? `<div class="q huge">את/ה המרגל/ת 🕵️</div><p class="hint">אל תיחשף/י! נסה/י לנחש את המקום.</p>` : `<p class="hint">המקום הוא</p><div class="q huge">${esc(g.place)}</div><p class="hint">אל תגלו אותו!</p>`) + '<small>לחצו להסתרה</small>' : '<div class="q">🤫 התפקיד שלך</div><small>לחצו לראות, בלי שאחרים יציצו</small>'}</button>`;
-    if (g.ph === 'talk') return timerEl(g, 10) + role + card(`<span class="who">חוקרים</span><div class="q">${nm(g.first)} שואל/ת ראשון/ה</div><p class="hint">כל אחד שואל מישהו אחר שאלה אחת על המקום. כשנגמר הזמן מצביעים.</p>`) +
-      (amHost() ? `<button class="btn gold" onclick="${A('vote0')}">להצבעה על המרגל</button>` : '');
+    const role = `<button class="card g role dossier ${show && spy ? 'is-spy' : ''}" onclick="R.ui.role=!R.ui.role;roomRender()">${show ? spyStamp(spy ? 'מרגל' : 'סוכן') + (spy ? `${SPY_ICON}<div class="q huge">את/ה המרגל/ת</div><p class="hint">אל תיחשף/י! נסה/י לנחש את המקום.</p>` : `<p class="hint">המקום הוא</p><div class="q huge place">${esc(g.place)}</div><p class="hint">אל תגלו אותו!</p>`) + '<small>לחצו להסתרה</small>' : '<div class="q">🤫 התפקיד שלך</div><small>לחצו לראות, בלי שאחרים יציצו</small>'}</button>`;
+    if (g.ph === 'talk') {
+      const dk = spyDk(g), mine = [];
+      for (let k = 0; k < dk; k++) mine.push(spy ? spyIntel(g.place, k, g.opts) : (g.traps[myId()] || [])[k]);
+      const open = R.ui.intel;
+      const intel = g.ai ? (dk ? `<button class="card g role dossier intel ${R.ui.seen === dk ? '' : 'fresh'}" onclick="R.ui.intel=!R.ui.intel;R.ui.seen=${dk};roomRender()">${open ? spyStamp('לעיניך בלבד') + mine.filter(Boolean).map(it => `<div class="intel-row">${spyIntelHtml(it, spy)}</div>`).reverse().join('') + '<small>לחצו להסתרה</small>' : `<div class="env">✉️</div><div class="q">${R.ui.seen === dk ? 'ההודעות הסודיות שלך' : 'הגיעה הודעה סודית!'}</div><small>${dk} מתוך ${g.drops.length} · לחצו לפתוח, בלי שיציצו</small>`}</button>`
+        : `<p class="hint" style="text-align:center">✉️ הודעה סודית ראשונה בדרך...</p>`) : '';
+      return `<div class="radar"><i class="sweep"></i>${timerEl(g, 10)}</div>` + intel + role + card(`<span class="who">חוקרים</span><div class="q">${nm(g.first)} שואל/ת ראשון/ה</div><p class="hint">כל אחד שואל מישהו אחר שאלה אחת על המקום. כשנגמר הזמן מצביעים.</p>
+        ${g.ai ? `<div class="drops">${g.drops.map((_, k) => `<i class="${k < dk ? 'done' : ''}"></i>`).join('')}</div>` : ''}`, 'dossier') +
+        (amHost() ? `<button class="btn gold" onclick="${A('vote0')}">להצבעה על המרגל</button>` : '');
+    }
     if (g.ph === 'vote') {
       const mine = g.sec[myId()];
       return role + card(`<span class="who">מי המרגל?</span><div class="q">מצביעים בסוד</div>
-        <div class="pick-list">${P().filter(p => p.id !== myId()).map(p => `<button class="${mine === p.id ? 'on' : ''}" onclick="${A('vote', p.id)}">${esc(p.name)}</button>`).join('')}</div>`) + votedChips(g) +
+        <div class="pick-list">${P().filter(p => p.id !== myId()).map(p => `<button class="${mine === p.id ? 'on' : ''}" onclick="${A('vote', p.id)}">${esc(p.name)}</button>`).join('')}</div>`, 'dossier') + votedChips(g) +
         (amHost() ? ghostBtn('לחשוף עכשיו', A('reveal')) : '');
     }
-    return ptsBoard(g.pts) + card(`<p class="hint">${g.spy.length > 1 ? 'המרגלים היו' : 'המרגל היה'}</p><div class="q huge">${g.spy.map(nm).join(' ו')}</div>
+    return ptsBoard(g.pts) + card(`${spyStamp(g.caught ? 'נתפס' : 'חמק')}${SPY_ICON}<p class="hint">${g.spy.length > 1 ? 'המרגלים היו' : 'המרגל היה'}</p><div class="q huge">${g.spy.map(nm).join(' ו')}</div>
       <div class="q">${g.caught ? 'נתפס! 🎉' : 'המרגל ניצח! 🕵️'}</div><p class="hint">המקום היה: <b>${esc(g.place)}</b></p>
       <ul class="list">${spyTally(g).map(([id, k]) => `<li><span>${nm(id)}</span><span>${k} ${k === 1 ? 'קול' : 'קולות'}</span></li>`).join('')}</ul>
-      <p class="hint">מי שהצביע נכון: +1. מרגל שלא נתפס: +2.</p>`) + (amHost() ? `<button class="btn gold" onclick="${A('again')}">סיבוב חדש</button>` : '');
+      <p class="hint">מי שהצביע נכון: +1. מרגל שלא נתפס: +2.</p>`, 'dossier spy-rev') + (amHost() ? `<button class="btn gold" onclick="${A('again')}">סיבוב חדש</button>` : '');
+  },
+  // כל טלפון בודק לבד אם הגיעה הודעה סודית חדשה, ואז רוטט ומציג אותה
+  tick(g) {
+    if (g.ph !== 'talk' || !g.ai) { R.ui.dk = R.ui.seen = null; return; }
+    const dk = spyDk(g);
+    if (R.ui.dk == null) { R.ui.dk = dk; return; }
+    if (dk > R.ui.dk) { R.ui.dk = dk; R.ui.intel = false; beep(1200, .08); setTimeout(() => beep(1500, .12), 120); buzz([80, 60, 80]); roomRender(); }
   },
   act(g, a, d, x) {
     let auto = false;
@@ -409,8 +431,12 @@ RG.spy = {
     if (!x.host && !auto) return;
     if (a === 'spies') g.spies = d;
     if (a === 'min') g.min = d;
+    if (a === 'ai') g.ai = !!d;
     if (a === 'go' && g.ph === 'set') x.gate('spy', 'round', () => {
       const ids = P().map(p => p.id); g.place = draw('spy', C.spy); g.spy = shuffle(ids).slice(0, Math.min(g.spies, Math.max(1, ids.length - 4)));
+      g.drops = g.ai ? spyDropsAt(g.min) : []; g.opts = spyPick4(g.place); g.traps = {};
+      const bag = shuffle(window.SPY_TRAPS || []);
+      ids.filter(id => !g.spy.includes(id)).forEach((id, j) => { g.traps[id] = g.drops.map((_, k) => bag[(j * g.drops.length + k) % bag.length]); });
       g.first = rnd(ids); g.sec = {}; g.ph = 'talk'; startTimer(g, g.min * 60);
     });
     if (a === 'vote0' && g.ph === 'talk') this.timeUp(g);
@@ -779,6 +805,7 @@ function roomTick() {
     el.className = 'timer' + (l <= low ? ' low' : '');
   });
   document.querySelectorAll('[data-bar]').forEach(el => { el.style.width = Math.max(0, (+el.dataset.bar + skew - now) / +el.dataset.dur * 100) + '%'; });
+  { const def = curGame(); if (def && def.tick && R.s.g) def.tick.call(def, R.s.g); }
   if (amHost() && R.s.g && R.s.g.end && now >= R.s.g.end) {
     const def = curGame(); R.s.g.end = 0;
     beep(400, .6); buzz([200, 100, 300]);
