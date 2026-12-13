@@ -86,9 +86,10 @@ function render(html) {
   document.body.classList.toggle('spyx', !!G.spyx || (typeof R !== 'undefined' && !!R && !!R.s && R.s.game === 'spy'));
   document.body.classList.toggle('trx', !!G.trx || !!G.lkx || (typeof R !== 'undefined' && !!R && !!R.s && (R.s.game === 'trivia' || R.s.game === 'likely')));
   document.body.classList.toggle('lkx', !!G.lkx || (typeof R !== 'undefined' && !!R && !!R.s && R.s.game === 'likely'));
+  document.body.classList.toggle('wax', G.id === 'whoami' || (typeof R !== 'undefined' && !!R && !!R.s && R.s.game === 'whoami'));
   app.innerHTML = html;
 }
-function go(fn) { stopTimer(); closeModal(); G.spyx = 0; G.trx = 0; G.lkx = 0; fn(); window.scrollTo(0, 0); }
+function go(fn) { stopTimer(); closeModal(); G.spyx = 0; G.trx = 0; G.lkx = 0; G.id = 0; fn(); window.scrollTo(0, 0); }
 
 /* ---------- מצב ---------- */
 const S = {
@@ -411,16 +412,35 @@ function gtCard(t) {
 
 /* משחקי מילים עם טיימר: מי אני, תאר ונחש, פנטומימה */
 const WG = {
-  whoami: { title: 'מי אני?', list: () => C.whoAmI, sec: 60, role: 'מחזיק/ה את הטלפון על המצח, מסך כלפי חוץ', how: 'כולם מתארים בלי להגיד את השם. ניחשת? לוחצים "נכון".' },
+  whoami: { title: 'מי אני?', list: () => C.whoAmI, sec: 60, role: 'מחזיק/ה את הטלפון על המצח, מסך כלפי חוץ', how: 'מי את/ה? כולם רואים ומתארים בלי להגיד את השם. ניחשת? לוחצים "נכון".' },
   describe: { title: 'תאר ונחש', list: () => C.describe, sec: 60, role: 'מתאר/ת, וכל השאר מנחשים', how: 'אסור להגיד את המילה, חלק ממנה או תרגום שלה.' },
   charades: { title: 'פנטומימה', list: () => C.charades, sec: 60, role: 'מציג/ה בפנטומימה, וכל השאר מנחשים', how: 'בלי מילים ובלי קולות. רק תנועות!' }
 };
 function wordGame(id) { G = { id, cfg: WG[id], score: 0, round: 0, best: 0, bag: [] }; coopPick(); wgReady(); }
 function wgPlayer() { return G.cur; }
+/* מי אני: עיצוב "הדמות המסתורית" (body.wax). צללית עם כובע וסימן שאלה, והשם על מדבקת "שלום, אני..." */
+function waArt(sm) {
+  return `<div class="wa-art ${sm ? 'sm' : ''}" aria-hidden="true"><i class="wa-f f1">?</i><i class="wa-f f2">?</i><i class="wa-f f3">?</i>
+  <svg viewBox="0 0 200 210"><defs><linearGradient id="waB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b2a86"/><stop offset="1" stop-color="#2a1145"/></linearGradient>
+  <radialGradient id="waS" cx=".5" cy=".55" r=".5"><stop offset="0" stop-color="#ffd23f" stop-opacity=".35"/><stop offset="1" stop-color="#ffd23f" stop-opacity="0"/></radialGradient></defs>
+  <ellipse cx="100" cy="112" rx="98" ry="98" fill="url(#waS)"/>
+  <path d="M22 210 Q24 150 100 142 Q176 150 178 210Z" fill="url(#waB)"/>
+  <path d="M100 150 L72 150 L100 196 L128 150Z" fill="#1a0b2e" opacity=".55"/><path d="M84 146 L100 172 L116 146" fill="none" stroke="#ff4fa3" stroke-width="5" stroke-linejoin="round"/>
+  <rect x="86" y="122" width="28" height="28" rx="8" fill="#3d1a63"/>
+  <ellipse cx="100" cy="92" rx="40" ry="45" fill="url(#waB)"/>
+  <path d="M60 64 Q62 24 100 24 Q138 24 140 64Z" fill="#1a0b2e"/><rect x="61" y="52" width="78" height="10" fill="#ff4fa3"/>
+  <ellipse cx="100" cy="64" rx="66" ry="11" fill="#1a0b2e"/>
+  <text x="100" y="124" text-anchor="middle" class="wa-qm">?</text></svg></div>`;
+}
+function waTag(w, id = 'wd') {
+  const c = window.waCat ? waCat(w) : null;
+  return `<div class="wa-tag"><div class="wa-th"><b>שלום!</b><small>אני...</small></div><div class="wa-tb">${c ? `<span class="wa-cat">${c.ic} ${c.n}</span>` : ''}<div class="wa-w" id="${id}">${esc(w)}</div></div></div>`;
+}
+const isWa = () => G.id === 'whoami';
 function wgReady() {
   const c = G.cfg;
   render(`${bar(c.title)}${coopScores()}
-  <div class="card g"><span class="who">התור של</span><div class="q huge">${esc(wgPlayer())}</div><p>${c.role}</p><p class="hint">${c.how}</p></div>
+  <div class="card g ${isWa() ? 'wa-ready' : ''}">${isWa() ? waArt() : ''}<span class="who">התור של</span><div class="q huge">${esc(wgPlayer())}</div><p>${c.role}</p><p class="hint">${c.how}</p></div>
   <button class="btn gold" onclick="wgStart()">מוכנים? ${c.sec} שניות</button>
   <button class="btn ghost" onclick="coopPick();wgReady()">מישהו אחר</button>`);
 }
@@ -428,21 +448,24 @@ function wgStart() {
   gate(G.id, 'round', () => {
     G.got = []; G.word = draw(G.id, G.cfg.list());
     render(`${bar(G.cfg.title)}<div class="meter"><i id="mt" style="width:100%"></i></div><div class="timer" id="tm">${G.cfg.sec}</div>
-    <div class="card g"><span class="who">${esc(wgPlayer())}</span><div class="q huge" id="wd">${esc(G.word)}</div></div>
+    <div class="card g ${isWa() ? 'wa-play' : ''}"><span class="who">${esc(wgPlayer())}</span>${isWa() ? `<div id="wbox">${waTag(G.word)}</div>` : `<div class="q huge" id="wd">${esc(G.word)}</div>`}</div>
     <div class="two"><button class="btn ghost" onclick="wgMark(0)">דלג</button><button class="btn ok" onclick="wgMark(1)">נכון!</button></div>`);
     timer(G.cfg.sec, (l, s) => { const t = $('#tm'), m = $('#mt'); if (t) { t.textContent = l; t.className = 'timer' + (l <= 10 ? ' low' : ''); } if (m) m.style.width = (l / s * 100) + '%'; }, wgEnd);
   });
 }
 function wgMark(ok) {
   G.got.push([G.word, ok]); ok ? beep(990, .1) : beep(260, .12); buzz(30);
-  G.word = draw(G.id, G.cfg.list()); const w = $('#wd'); if (w) { w.textContent = G.word; w.style.animation = 'none'; void w.offsetWidth; w.style.animation = ''; }
+  G.word = draw(G.id, G.cfg.list());
+  const b = $('#wbox'); if (b) { b.innerHTML = waTag(G.word); return; }
+  const w = $('#wd'); if (w) { w.textContent = G.word; w.style.animation = 'none'; void w.offsetWidth; w.style.animation = ''; }
 }
 function wgEnd() {
   const pts = G.got.filter(x => x[1]).length, rec = pts > G.best && G.round > 0;
   G.score += pts; G.best = Math.max(G.best, pts);
   render(`${bar(G.cfg.title)}
-  <div class="card g"><span class="who">נגמר הזמן</span><div class="q">ניחשתם ביחד ${pts} ${pts === 1 ? 'מילה' : 'מילים'}</div>
+  <div class="card g ${isWa() ? 'wa-sum' : ''}">${isWa() ? waArt(1) : ''}<span class="who">נגמר הזמן</span><div class="q">${isWa() ? (pts ? `גיליתם ביחד ${pts === 1 ? 'זהות אחת' : pts + ' זהויות'}` : 'הזהות נשארה בגדר תעלומה 🕵️') : `ניחשתם ביחד ${pts} ${pts === 1 ? 'מילה' : 'מילים'}`}</div>
   <p class="hint">${rec ? '🔥 שיא חדש לסיבוב!' : `סך הכול הערב: ${G.score}`}</p>
+  ${isWa() && G.got.length ? '<p class="hint">מי היית בסיבוב הזה:</p>' : ''}
   <ul class="list">${G.got.map(([w, ok]) => `<li class="${ok ? 'y' : 'n'}"><span>${esc(w)}</span><span>${ok ? '✓' : '✗'}</span></li>`).join('') || '<li><span>לא היו מילים בסיבוב</span><span></span></li>'}</ul></div>
   <button class="btn gold" onclick="G.round++;coopPick();wgReady()">מי הבא?</button>`);
 }

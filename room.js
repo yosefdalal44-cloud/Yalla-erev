@@ -205,14 +205,14 @@ function wordView(g, cfg) {
   if (g.ph === 'set') return cfg.setView(g);
   if (g.ph === 'ready') {
     const blitz = cfg.blitz && cfg.blitz(g);
-    return coopBoard(g, target) + card(`${blitz ? '<span class="tag blitz">סיבוב בזק · ניקוד כפול</span>' : `<span class="who">התור של</span>`}<p class="hint">${cfg.roleT}</p><div class="q huge">${nm(t)}</div><p class="hint">${typeof cfg.how === 'function' ? cfg.how(g) : cfg.how}</p>`) +
+    return coopBoard(g, target) + card(`${cfg.art ? waArt() : ''}${blitz ? '<span class="tag blitz">סיבוב בזק · ניקוד כפול</span>' : `<span class="who">התור של</span>`}<p class="hint">${cfg.roleT}</p><div class="q huge">${nm(t)}</div><p class="hint">${typeof cfg.how === 'function' ? cfg.how(g) : cfg.how}</p>`) +
       (mine || host ? mainBtn(mine ? 'מוכן/ה? יאללה' : `להתחיל בשביל ${nm(t)}`, A('start')) : waitLine(`מחכים ש${nm(t)} ילחץ/תלחץ "מוכן"`)) +
       (host ? `<div class="two">${ghostBtn('מישהו אחר', A('other'))}${cfg.setView ? ghostBtn('הגדרות', A('set')) : ''}</div>` : '');
   }
   if (g.ph === 'play') {
     const sees = cfg.sees(g, t), marks = cfg.marks(g, t, myId()), n = g.got.filter(w => w[1]).length;
     return timerEl(g, 5) + card(`<span class="who">${nm(t)} ${cfg.doing}</span>
-      ${sees ? `<div class="q huge" id="wd">${esc(g.w)}</div>${marks ? '<p class="hint">ימינה ✓ נכון · שמאלה ✗ דילוג</p>' : ''}` : `<div class="q">${cfg.blind(g, t)}</div>`}
+      ${sees ? `${cfg.art ? waTag(g.w) : `<div class="q huge" id="wd">${esc(g.w)}</div>`}${marks ? '<p class="hint">ימינה ✓ נכון · שמאלה ✗ דילוג</p>' : ''}` : `<div class="q">${cfg.blind(g, t)}</div>${cfg.art ? waArt(1) : ''}`}
       <p class="hint">ניחשתם עד עכשיו: ${n}</p>`, marks ? 'sw' : '', marks ? 'id="wc"' : '') +
       (marks ? `<div class="two"><button class="btn ok" onclick="${A('mark', 1)}">נכון</button><button class="btn ghost" onclick="${A('mark', 0)}">דילוג</button></div>` : '');
   }
@@ -264,7 +264,7 @@ function wordGameDef(id, n, d, cfg) {
 }
 RG.whoami = wordGameDef('whoami', 'מי אני?', 'כולם רואים את השם חוץ ממי שמנחש', {
   roleT: 'מנחש/ת', doing: 'מנחש/ת', how: 'כל השאר רואים את השם בטלפון שלהם ומתארים בלי להגיד אותו. 60 שניות.',
-  word: () => draw('whoami', C.whoAmI),
+  word: () => draw('whoami', C.whoAmI), art: 1,
   sees: (g, t) => t !== myId(), marks: (g, t, from) => from !== t,
   blind: () => 'את/ה מנחש/ת! תקשיב/י לחברים 👂'
 });
