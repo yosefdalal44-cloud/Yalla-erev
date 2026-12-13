@@ -1269,3 +1269,99 @@ body.cpx[data-cp=wheel]{--ca:#ff7aa2;--cb:#b2335c;--ct:#2b0a14}
 .wh-rule{display:grid;gap:2px;margin:0 0 8px;padding:9px 14px;border-radius:14px;background:linear-gradient(90deg,rgba(185,119,46,.28),rgba(185,119,46,.12));border:1px solid rgba(245,192,106,.45);font-size:15px;animation:deal .35s ease-out}
 .wh-rule b{color:#f5c06a;font-size:13px}.wh-rule small{color:var(--muted);font-size:12px}
 .q.wh-sec{font-size:56px;filter:drop-shadow(0 0 18px rgba(120,130,255,.6))}
+
+/* ===== בעל הבית: "רצפת מסחר בלילה" (body.bhx) ===== */
+body.bhx{
+  --bg:#0c1328;--paper:#16213f;--ink:#f3f6ff;--muted:#9fb0d8;--line:#2a3a68;
+  --red:#f5c84b;--red-d:#c4961c;--gold:#f5c84b;--gold-d:#c4961c;--cash:#3fd68a;
+  --shadow:0 18px 40px -18px rgba(0,0,0,.9);
+  background:
+    repeating-linear-gradient(90deg,rgba(245,200,75,.035) 0 1px,transparent 1px 44px),
+    repeating-linear-gradient(0deg,rgba(245,200,75,.035) 0 1px,transparent 1px 44px),
+    radial-gradient(70% 35% at 50% -5%,rgba(245,200,75,.22),transparent 70%),
+    linear-gradient(180deg,#121c3a,#0c1328 50%,#080d1d);
+  background-attachment:fixed;color:var(--ink)
+}
+html:has(body.bhx){background:#0c1328}
+body.bhx .bar{background:transparent;backdrop-filter:blur(10px)}
+body.bhx .icon,body.bhx .pill{background:#1c2a50;color:var(--ink);box-shadow:inset 0 0 0 1px rgba(245,200,75,.25)}
+body.bhx .pill.bh-rd{background:var(--gold);color:#241a00}
+body.bhx .card{background:linear-gradient(180deg,#1b2850,#141e3d);box-shadow:inset 0 0 0 1.5px rgba(245,200,75,.28),var(--shadow)}
+body.bhx .card .disp,body.bhx .card h2{color:#fff}
+body.bhx .btn{background:linear-gradient(180deg,#ffe08a,#f5c84b);color:#241a00;box-shadow:0 6px 0 #a87d10,0 12px 28px -12px #f5c84b}
+body.bhx .btn.ghost{background:#1c2a50;color:var(--ink);box-shadow:inset 0 0 0 1.5px rgba(245,200,75,.22),0 6px 0 #070b18}
+body.bhx .btn.ok{background:linear-gradient(180deg,#5fe7a2,#2fbf74);color:#062514;box-shadow:0 6px 0 #1a7a48}
+body.bhx .btn.no{background:linear-gradient(180deg,#ff8a8a,#e64a4a);color:#2a0505;box-shadow:0 6px 0 #8f2020}
+body.bhx .btn.pink{background:linear-gradient(180deg,#ff9ec0,#ff5d8f);color:#2a0412;box-shadow:0 6px 0 #a3264f}
+body.bhx .btn[disabled]{opacity:.45}
+body.bhx .opts button{background:#121b36;border-color:var(--line);color:var(--ink)}
+body.bhx .opts button.on{background:var(--gold);border-color:var(--gold);color:#241a00}
+body.bhx .opts button[disabled]{opacity:.35}
+body.bhx .chip{background:#1c2a50}
+.bh-logo{font-size:52px;line-height:1;margin:4px 0 8px;filter:drop-shadow(0 6px 14px rgba(245,200,75,.45))}
+.bh-intro h2{font-size:30px;margin:0 0 6px}
+.bh-tag{display:inline-block;background:rgba(245,200,75,.16);color:var(--gold);font-weight:800;font-size:14px;border-radius:99px;padding:4px 12px;margin-bottom:6px}
+.bh-ul{list-style:none;padding:0;margin:10px 0;text-align:start;display:grid;gap:8px}
+.bh-ul li{background:rgba(255,255,255,.05);border-radius:12px;padding:8px 12px}
+.bh-ul li.win{background:rgba(245,200,75,.2);box-shadow:inset 0 0 0 2px var(--gold)}
+.bh-board{margin:14px 0;display:grid;gap:6px}
+.bh-row{display:grid;grid-template-columns:58px 1fr;gap:6px;align-items:stretch}
+.bh-lv{display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;color:var(--gold);background:rgba(245,200,75,.08);border-radius:10px;text-align:center;line-height:1.2}
+.bh-lv small{color:var(--muted);font-size:10.5px}
+.bh-cells{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.bh-city{background:#121b36;border-radius:10px;padding:6px 4px;text-align:center;font-size:12.5px;line-height:1.2;box-shadow:inset 0 0 0 1px var(--line)}
+.bh-city b{display:block;font-weight:700}
+.bh-city small{color:var(--muted);font-size:11px}
+.bh-city.own{background:color-mix(in srgb,var(--tc) 28%,#121b36);box-shadow:inset 0 0 0 2px var(--tc)}
+.bh-city.hi{outline:3px solid var(--gold)}
+.bh-hqs{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:4px}
+.bh-hq{flex:1 1 40%;background:color-mix(in srgb,var(--tc) 22%,#121b36);box-shadow:inset 0 0 0 2px var(--tc);border-radius:10px;padding:6px;text-align:center;font-weight:800;font-size:14px}
+.bh-hq small{display:block;font-weight:500;color:var(--muted);font-size:11px}
+.bh-hq.out{opacity:.4;filter:grayscale(1)}
+.bh-teams{display:grid;gap:8px}
+.bh-tm{background:#121b36;border-radius:14px;padding:10px 14px;box-shadow:inset 4px 0 0 var(--tc),inset 0 0 0 1px var(--line);display:grid;gap:2px}
+.bh-tm span{color:var(--muted);font-size:14px}
+.bh-cash{margin:6px 0 4px;border-radius:18px;padding:12px 16px;background:linear-gradient(135deg,#0f3a2a,#123a3a);box-shadow:inset 0 0 0 2px var(--cash);display:grid;gap:2px;text-align:center}
+.bh-cash span{font-size:14px;color:#bff5d9}
+.bh-cash b{font:400 34px/1.1 "Secular One",Heebo,sans-serif;color:var(--cash)}
+.bh-cash small{color:#9fdcbf;font-size:12.5px}
+.bh-lot{background:#121b36;border-radius:16px;padding:12px;margin:8px 0;box-shadow:inset 0 0 0 1px var(--line);display:grid;gap:4px;text-align:center}
+.bh-lot small{color:var(--muted)}
+.bh-step{display:flex;align-items:center;justify-content:center;gap:14px;margin:6px 0}
+.bh-step button{width:46px;height:46px;border-radius:50%;background:#1c2a50;color:var(--gold);font-size:26px;font-weight:800;box-shadow:inset 0 0 0 1.5px rgba(245,200,75,.35)}
+.bh-step button[disabled]{opacity:.3}
+.bh-step b{min-width:90px;text-align:center;font-size:20px}
+.bh-list{display:grid;gap:8px}
+.bh-li{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#121b36;border-radius:14px;padding:8px 12px;box-shadow:inset 0 0 0 1px var(--line);text-align:start;width:100%}
+.bh-li span{display:grid}
+.bh-li small{color:var(--muted);font-size:12.5px}
+.bh-li .bh-step{margin:0;gap:8px}
+.bh-li .bh-step button{width:38px;height:38px;font-size:22px}
+.bh-li .bh-step b{min-width:30px;font-size:18px}
+.bh-tg.on{box-shadow:inset 0 0 0 2.5px var(--gold);background:rgba(245,200,75,.12)}
+.bh-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.bh-card{background:linear-gradient(180deg,#24305c,#17214a);border-radius:14px;padding:10px 6px;display:grid;gap:3px;justify-items:center;text-align:center;box-shadow:inset 0 0 0 1.5px rgba(245,200,75,.3)}
+.bh-card i{font-style:normal;font-size:26px}
+.bh-card b{font-size:13.5px;line-height:1.2}
+.bh-card small{color:var(--muted);font-size:11px;line-height:1.25}
+.bh-card em{font-style:normal;color:var(--gold);font-weight:800;font-size:13px}
+.bh-card[disabled]{opacity:.4}
+.bh-play{background:var(--gold)!important;color:#241a00;font-weight:800;padding:6px 12px}
+.bh-chk{display:flex;gap:8px;align-items:center;justify-content:center;margin:8px 0;font-weight:600}
+.bh-pot{margin:12px auto;display:grid;gap:2px;background:rgba(63,214,138,.12);border-radius:16px;padding:10px;box-shadow:inset 0 0 0 2px var(--cash);max-width:260px}
+.bh-pot b{font:400 32px/1.1 "Secular One",Heebo,sans-serif;color:var(--cash)}
+.bh-pot small{color:var(--gold)}
+.bh-spin{display:flex;justify-content:center;gap:8px;margin:4px 0 12px}
+.bh-spin i{font-style:normal;font-size:26px;width:46px;height:46px;display:grid;place-items:center;border-radius:50%;background:#121b36;opacity:.4;transition:.3s}
+.bh-spin i.on{opacity:1;background:var(--gold);transform:scale(1.25);box-shadow:0 0 24px rgba(245,200,75,.6);animation:bhpop .6s ease-out}
+@keyframes bhpop{0%{transform:scale(.4) rotate(-120deg)}70%{transform:scale(1.4)}100%{transform:scale(1.25)}}
+.bh-ans{display:grid;gap:10px}
+.bh-ans .btn{margin:0}
+.bh-timer{width:64px;height:64px;margin:0 auto 6px;border-radius:50%;display:grid;place-items:center;font:400 28px/1 "Secular One",Heebo,sans-serif;color:#241a00;background:conic-gradient(var(--gold),#ffe08a)}
+.bh-score{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.bh-score div{background:#121b36;border-radius:14px;padding:10px;text-align:center;display:grid;gap:2px;box-shadow:inset 0 0 0 1px var(--line)}
+.bh-score span{color:var(--muted);font-size:13px}
+.bh-score em{font:400 34px/1.1 "Secular One",Heebo,sans-serif;font-style:normal;color:var(--gold)}
+.bh-bad{color:#ff8a8a;font-weight:700}
+.bh-pass .q.huge{color:var(--gold)}
+.bh-final h2{font-size:34px;margin:0;color:var(--gold)!important}

@@ -86,6 +86,7 @@ function render(html) {
   document.body.classList.toggle('spyx', !!G.spyx || (typeof R !== 'undefined' && !!R && !!R.s && R.s.game === 'spy'));
   document.body.classList.toggle('trx', !!G.trx || !!G.lkx || (typeof R !== 'undefined' && !!R && !!R.s && (R.s.game === 'trivia' || R.s.game === 'likely')));
   document.body.classList.toggle('lkx', !!G.lkx || (typeof R !== 'undefined' && !!R && !!R.s && R.s.game === 'likely'));
+  document.body.classList.toggle('bhx', !!G.bhx);
   document.body.classList.toggle('wax', G.id === 'whoami' || (typeof R !== 'undefined' && !!R && !!R.s && R.s.game === 'whoami'));
   // ערכות עיצוב למשחקי הקבוצות: בר ניאון, במה, בלש, קולנוע אילם
   const rg = typeof R !== 'undefined' && !!R && !!R.s ? R.s.game : null;
@@ -107,11 +108,11 @@ function render(html) {
   if (fl) html = html.replace(/<div class="card f(?: [^"]*)?"[^>]*>/, m => m + FL_ART);
   // ערכת "לילה" (body.nx) לשער, לתפריטים ולמסכי החדר: כשאף ערכה אחרת לא פעילה
   const cl = document.body.classList;
-  document.body.classList.toggle('nx', !(fl || sp || cp || ['spyx', 'trx', 'lkx', 'wax'].concat(Object.values(THEME_CLS)).some(c => cl.contains(c))));
+  document.body.classList.toggle('nx', !(fl || sp || cp || ['spyx', 'trx', 'lkx', 'wax', 'bhx'].concat(Object.values(THEME_CLS)).some(c => cl.contains(c))));
   app.innerHTML = html;
 }
 let FLX = 0;
-function go(fn) { stopTimer(); closeModal(); G.spyx = 0; G.trx = 0; G.lkx = 0; G.id = 0; FLX = fn === flowSetup || fn === flow ? 1 : 0; fn(); window.scrollTo(0, 0); }
+function go(fn) { stopTimer(); closeModal(); G.spyx = 0; G.trx = 0; G.lkx = 0; G.bhx = 0; G.id = 0; FLX = fn === flowSetup || fn === flow ? 1 : 0; fn(); window.scrollTo(0, 0); }
 
 /* ---------- מצב ---------- */
 const S = {
@@ -245,7 +246,7 @@ function home() {
   <h2 class="hm-h">מה משחקים הערב?</h2>
   <div class="choose">
     ${tile('c', 'couplesSetup', 'זוגות', 'ערב לאור נרות: 6 משחקים לדייט בבית או בחוץ', ['2 משתתפים', '6 משחקים'])}
-    ${tile('g', 'groupsSetup', 'קבוצות', 'אמת או חובה, מי אני, טריוויה, המרגל ועוד', ['3 עד 15', '8 משחקים'])}
+    ${tile('g', 'groupsSetup', 'קבוצות', 'אמת או חובה, מי אני, טריוויה, המרגל ועוד', ['3 עד 15', '9 משחקים'])}
     ${tile('f', 'flowSetup', 'זורמת או לא זורמת?', '"הוא מושלם, אבל..." כל אחד מחליט אם הוא זורם', ['2 עד 15', '360 קלפים'])}
     ${tile('s', 'spicyGate', 'זוגות 18+', 'אחרי חצות: שלוש רמות חום ומשימות טיזינג', ['18+ בלבד', '300+ קלפים'])}
   </div>
@@ -284,7 +285,7 @@ function groupsSetup() {
   S.mode = 'groups';
   const n = S.players.length;
   render(`${barHome('קבוצות')}
-  <p class="note">מכניסים את כל המשתתפים, 3 עד 15. כולם משחקים ביחד, בלי קבוצה נגד קבוצה.</p>
+  <p class="note">מכניסים את כל המשתתפים, 3 עד 15. ברוב המשחקים כולם ביחד, וב"בעל הבית" מתחלקים לקבוצות.</p>
   <form class="row" onsubmit="addPlayer(event)"><input id="pn" class="inp" placeholder="שם משתתף" maxlength="16" autocomplete="off" ${n >= 15 ? 'disabled' : ''}><button class="icon" style="width:56px;height:56px;background:var(--gold);color:#2a1a00;font-size:28px" aria-label="הוספה">+</button></form>
   <div class="chips">${S.players.map((p, i) => `<span class="chip">${esc(p)}<button onclick="delPlayer(${i})" aria-label="הסרת ${esc(p)}">×</button></span>`).join('') || '<span class="note">עוד אין משתתפים</span>'}</div>
   <p class="note">${n}/15 משתתפים${n < 3 ? ` · צריך עוד ${3 - n}` : ''}</p>
@@ -314,6 +315,7 @@ const GAMES = {
     { id: 'mem', n: 'הזיכרון שלנו', d: 'מי זוכר יותר את הרגעים שלכם?', f: cMem }
   ],
   groups: [
+    { id: 'bh', n: 'בעל הבית', d: 'חדש! קבוצות נגד קבוצות: ערים, כסף, הימורים ותחמונים', f: () => bhGame() },
     { id: 'gtod', n: 'אמת או חובה', d: 'מסובבים בקבוק שבוחר באקראי מי בתור', f: gTod },
     { id: 'whoami', n: 'מי אני?', d: 'טלפון על המצח, כולם מתארים, 60 שניות', f: () => wordGame('whoami') },
     { id: 'trivia', n: 'טריוויה ישראלית', d: 'ביחד או בשתי קבוצות, מאות שאלות', f: trivia },
@@ -327,6 +329,7 @@ const GAMES = {
 
 /* סמל לכל משחק קבוצתי בתפריט, בצבע של העיצוב שלו */
 const GM_IC = {
+  bh: '<path d="M3 21V9l6-4v4l6-4v16z"/><rect x="16" y="3" width="5" height="18" rx="1"/><path d="M6 13h2M6 17h2M11 13h2M11 17h2" stroke="#1a1035" stroke-width="1.6"/>',
   gtod: '<path d="M10.2 2h3.6v3.2l1.2 2.3V20a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2V7.5l1.2-2.3z" transform="rotate(-35 12 12)"/>',
   whoami: '<circle cx="12" cy="8" r="5.2"/><path d="M2.8 22c0-5 4.1-8 9.2-8s9.2 3 9.2 8z"/><text x="12" y="10.9" text-anchor="middle" font-size="8" font-weight="900" fill="#1a1035">?</text>',
   trivia: '<path d="M5 17.5a7 7 0 0 1 14 0z"/><rect x="3" y="18.5" width="18" height="3.5" rx="1.2"/><path d="M12 2v3M5.6 4.6l1.8 2.2M18.4 4.6l-1.8 2.2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
