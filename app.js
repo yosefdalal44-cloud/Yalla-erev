@@ -141,7 +141,7 @@ const ownMain = () => { const o = own(); return !!(o.life || o.all || (o.month |
 const ownSpicy = () => { const o = own(); return !!(o.spicy || o.all); };
 const isOpen = () => S.mode === 'spicy' ? ownSpicy() : ownMain() || trialLeft() > 0;
 function pillTxt() {
-  if (S.mode === 'spicy') return ownSpicy() ? 'פתוח' : 'ניסיון חינם';
+  if (S.mode === 'spicy') return ownSpicy() ? 'פתוח' : 'נעול';
   if (ownMain()) return 'פתוח';
   const d = Math.ceil(trialLeft() / 864e5);
   return d > 0 ? `שבוע ניסיון · ${d === 1 ? 'יום אחרון' : 'עוד ' + d + ' ימים'}` : 'ניסיון חינם';
@@ -149,6 +149,7 @@ function pillTxt() {
 
 function gate(id, kind, cont) {
   if (isOpen()) return cont();
+  if (S.mode === 'spicy' || id === 'spicy') return paywall(cont);
   const used = LS.get('free_' + id, 0);
   if (used < FREE[kind]) { LS.set('free_' + id, used + 1); return cont(); }
   paywall(cont);
@@ -172,7 +173,7 @@ function paywall(cont) {
   const m = $('#modal');
   m.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pwt">
     <div id="pwt" class="disp" style="font-size:22px;text-align:center">${sp ? 'פותחים את 18+' : 'פותחים את כל המשחקים'}</div>
-    <p class="note" style="text-align:center;margin:6px 0 12px">${sp ? 'הקלפים החינמיים ב־18+ נגמרו.' : 'שבוע הניסיון נגמר.'} תשלום אחד, בלי מנוי ובלי חיוב חוזר.</p>
+    <p class="note" style="text-align:center;margin:6px 0 12px">${sp ? '18+ נפתח רק בקנייה, בלי ניסיון חינם.' : 'שבוע הניסיון נגמר.'} תשלום אחד, בלי מנוי ובלי חיוב חוזר.</p>
     <div class="plans">${ids.map(opt).join('')}</div>
     <ul class="perks">
       <li>בלי הגבלת שחקנים, כמה חברים שבא לכם</li>
