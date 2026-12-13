@@ -323,28 +323,78 @@ function roomAge() {
   m.hidden = false;
 }
 
-/* ---------- קבוצות: טריוויה ---------- */
+/* ---------- קבוצות: טריוויה ----------
+   שלושה מצבים: ביחד (רוב החבורה צודק = נקודה משותפת), שתי קבוצות (רוב הקבוצה צודק = נקודה לקבוצה), כל אחד לעצמו */
+const TR_RMODES = [['coop', '🤝', 'כולם ביחד', 'אם רוב החבורה צודקת, צדקנו'], ['teams', '⚔️', 'שתי קבוצות', 'רוב הקבוצה צודק = נקודה לקבוצה'], ['solo', '👤', 'כל אחד לעצמו', 'תשובה נכונה = נקודה אישית']];
+const trTeamOf = (g, id) => !g || !g.teams ? -1 : g.teams[0].includes(id) ? 0 : g.teams[1].includes(id) ? 1 : -1;
+function trFixTeams(g) {
+  const on = onIds();
+  if (!g.teams) g.teams = trSplit(on);
+  g.teams = g.teams.map(t => t.filter(id => P().some(p => p.id === id)));
+  on.forEach(id => { if (trTeamOf(g, id) < 0) g.teams[g.teams[0].length <= g.teams[1].length ? 0 : 1].push(id); });
+}
+const trRClock = g => g.end ? `<div class="tr-clock" data-ring="${g.end}" data-rdur="${g.dur}" style="--p:1"><b class="timer" data-end="${g.end}" data-low="5">${Math.ceil(g.dur / 1000)}</b></div>` : '';
+// "רוב צודק": לפחות חצי מאלה שענו, ולפחות תשובה נכונה אחת
+const trMaj = (g, ids) => { const a = ids.filter(id => g.sec[id] != null), r = a.filter(id => g.sec[id] === g.ok).length; return { r, t: ids.length, win: r > 0 && r * 2 >= a.length }; };
 RG.trivia = {
-  tr: 'groups', n: 'טריוויה ישראלית', d: 'כל אחד עונה בסתר, 20 שניות לשאלה', min: 2,
-  init: g => Object.assign(g, { ph: 'start', pts: {}, n: 0 }),
+  tr: 'groups', n: 'טריוויה ישראלית', d: 'ביחד, בקבוצות או כל אחד לעצמו', min: 2,
+  init: g => Object.assign(g, { ph: 'start', mode: LS.get('trRMode', 'coop'), cats: (LS.get('trCfg', {}).cats || []), pts: {}, n: 0, score: 0, ts: [0, 0], teams: trSplit(P().map(p => p.id)) }),
   view(g) {
-    if (g.ph === 'start') return card(`<span class="who">טריוויה ישראלית</span><div class="q">כל אחד עונה מהטלפון שלו</div><p class="hint">20 שניות לשאלה. תשובה נכונה = נקודה.</p>`) + (amHost() ? mainBtn('שאלה ראשונה', A('next')) : waitLine('מחכים למארגן'));
-    if (g.ph === 'end') return crownCard(g.pts, 'אלופי הטריוויה') + (amHost() ? mainBtn('משחק חדש', A('again')) : '');
-    const mine = g.sec[myId()], rev = g.ph === 'rev';
-    return ptsBoard(g.pts) + (rev ? '' : timerEl(g, 5)) + card(`<span class="who">שאלה ${g.n}</span><div class="q">${esc(g.q)}</div>
-      <div class="choices">${g.opts.map((o, i) => `<button class="choice ${mine === i ? 'picked' : ''} ${rev && i === g.ok ? 'right' : ''} ${rev && mine === i && i !== g.ok ? 'wrong' : ''}" ${rev ? 'disabled' : `onclick="${A('ans', i)}"`}>${esc(o)}${rev ? ` <small class="who-ans">${Object.keys(g.sec).filter(id => g.sec[id] === i).map(nm).join(', ')}</small>` : ''}</button>`).join('')}</div>
-      ${rev ? (mine === g.ok ? '<p class="me-res ok">+1 לך!</p>' : mine == null ? '<p class="hint">לא ענית בזמן</p>' : '<p class="me-res">לא הפעם</p>') : `<p class="hint">${mine == null ? 'בחרו תשובה' : 'נעול! מחכים לאחרים'}</p>`}`) +
+    const tm = g.mode === 'teams';
+    if (g.ph === 'start') {
+      if (tm && amHost()) trFixTeams(g);
+      const teams = tm && g.teams ? `<div class="tr-vs">${[0, 1].map(i => trTeamBox(i, g.teams[i].length, trTeamOf(g, myId()) === i, g.teams[i].map(nm).join(' · '))).join('<span class="vs">VS</span>')}</div>` : '';
+      if (!amHost()) return `<div class="tr-hero"><div class="tr-logo">?</div><div><b>ערב טריוויה</b><small>${TR_RMODES.find(m => m[0] === g.mode)[2]}</small></div></div>${teams}
+        ${tm && trTeamOf(g, myId()) >= 0 ? `<p class="tr-res ok">את/ה ב${TR_TEAMS[trTeamOf(g, myId())].ic} ${TR_TEAMS[trTeamOf(g, myId())].n}</p>` : ''}${waitLine('המארגן בוחר מצב ונושאים')}`;
+      return `<div class="tr-hero"><div class="tr-logo">?</div><div><b>ערב טריוויה</b><small>כל אחד עונה בסוד מהטלפון שלו, 20 שניות לשאלה</small></div></div>
+      <div class="tr-modes three">${TR_RMODES.map(([k, ic, n, d]) => `<button class="${g.mode === k ? 'on' : ''}" onclick="${A('mode', k)}"><span>${ic}</span><b>${n}</b><small>${d}</small></button>`).join('')}</div>
+      ${teams}${tm ? ghostBtn('🔀 לערבב קבוצות', A('mix'), 'style="min-height:46px;font-size:16px"') : ''}
+      <h2 class="sec">נושאים</h2>${trCatChips(g.cats, id => A('cat', id))}` + mainBtn('יאללה, שאלה ראשונה!', A('next'));
+    }
+    if (g.ph === 'end') {
+      if (g.mode === 'solo') return crownCard(g.pts, 'אלופי הטריוויה') + (amHost() ? mainBtn('משחק חדש', A('again')) : '');
+      if (tm) {
+        const [a, b] = g.ts, w = a === b ? -1 : a > b ? 0 : 1;
+        return `<div class="card g tr-end"><div class="tr-trophy">${w < 0 ? '🤝' : '🏆'}</div><span class="who">${w < 0 ? 'תיקו!' : 'המנצחים'}</span><div class="q huge">${w < 0 ? 'שתי הקבוצות שוות' : `${TR_TEAMS[w].ic} ${TR_TEAMS[w].n}`}</div>
+        <div class="tr-vs">${[0, 1].map(i => trTeamBox(i, g.ts[i], w === i, g.teams[i].map(nm).join(' · '))).join('<span class="vs">VS</span>')}</div></div>` + (amHost() ? mainBtn('משחק חדש', A('again')) : '');
+      }
+      const [ic, msg] = trVerdict(g.n ? g.score / g.n : 0);
+      return `<div class="card g tr-end"><div class="tr-trophy">${ic}</div><span class="who">סוף הסבב</span><div class="tr-big">${g.score}<small>/${g.n}</small></div><div class="q">${msg}</div></div>` + (amHost() ? mainBtn('משחק חדש', A('again')) : '');
+    }
+    const mine = g.sec[myId()], rev = g.ph === 'rev', myT = trTeamOf(g, myId()), c = { cat: g.cat, q: g.q, opts: g.opts };
+    const board = g.mode === 'solo' ? ptsBoard(g.pts) : tm ? `<div class="tr-vs sm">${trTeamBox(0, g.ts[0], myT === 0)}<span class="vs">${g.n}</span>${trTeamBox(1, g.ts[1], myT === 1)}</div>`
+      : `<div class="tr-board"><span>צדקנו</span><b>${g.score}</b><small>מתוך ${g.n - (rev ? 0 : 1)}</small></div>`;
+    const cls = i => (mine === i ? 'picked ' : '') + (rev && i === g.ok ? 'right' : '') + (rev && mine === i && i !== g.ok ? ' wrong' : '');
+    const who = i => rev ? ` <small class="who-ans">${Object.keys(g.sec).filter(id => g.sec[id] === i).map(nm).join(', ')}</small>` : '';
+    let foot;
+    if (!rev) foot = `<p class="hint">${mine == null ? (tm && myT >= 0 ? `עונים בשביל ${TR_TEAMS[myT].ic} ${TR_TEAMS[myT].n}` : 'בחרו תשובה') : 'נעול! מחכים לאחרים'}</p>`;
+    else if (g.mode === 'solo') foot = mine === g.ok ? '<p class="tr-res ok">+1 לך!</p>' : mine == null ? '<p class="hint">לא ענית בזמן</p>' : '<p class="tr-res">לא הפעם</p>';
+    else if (tm) foot = `<div class="tr-rres">${[0, 1].map(i => `<span class="t${i} ${g.res[i].win ? 'ok' : ''}">${TR_TEAMS[i].ic} ${g.res[i].r}/${g.res[i].t} ${g.res[i].win ? '+1' : '✗'}</span>`).join('')}</div>`;
+    else foot = `<p class="tr-res ${g.res.win ? 'ok' : ''}">${g.res.r} מתוך ${g.res.t} צדקו · ${g.res.win ? 'צדקנו! 🎉' : 'לא הפעם 🙈'}</p>`;
+    return board + (rev ? '' : trRClock(g)) + trCard(c, `שאלה ${g.n}`, g.opts.map((o, i) => trChoice(i, o, cls(i), rev ? '' : A('ans', i), who(i))).join(''), foot) +
       (rev ? (amHost() ? mainBtn('השאלה הבאה', A('next')) + ghostBtn('סיום והכתרה', A('end')) : waitLine('המארגן מעביר לשאלה הבאה')) : votedChips(g) + (amHost() ? ghostBtn('לחשוף עכשיו', A('reveal')) : ''));
   },
   act(g, a, d, x) {
     if (a === 'ans' && g.ph === 'q' && g.sec[x.from] == null) { g.sec[x.from] = d; if (allIn(g)) this.timeUp(g); return; }
     if (!x.host) return;
-    if (a === 'next') x.gate('trivia', 'card', () => { const [q, ...o] = draw('trivia', C.trivia).split('|'); g.q = q; g.opts = shuffle(o); g.ok = g.opts.indexOf(o[0]); g.sec = {}; g.n++; g.ph = 'q'; startTimer(g, 20); });
+    if (a === 'mode' && g.ph === 'start') { g.mode = d; LS.set('trRMode', d); if (d === 'teams') trFixTeams(g); }
+    if (a === 'mix' && g.ph === 'start') { g.teams = trSplit(onIds()); }
+    if (a === 'cat' && g.ph === 'start') { g.cats = trToggleCat(g.cats, d); LS.set('trCfg', Object.assign({}, LS.get('trCfg', {}), { cats: g.cats })); }
+    if (a === 'next') x.gate('trivia', 'card', () => {
+      if (g.mode === 'teams') trFixTeams(g);
+      const t = trParse(draw(trKey(g.cats), trList(g.cats)));
+      Object.assign(g, { cat: t.cat, q: t.q, opts: t.opts, ok: t.ok, sec: {}, res: null }); g.n++; g.ph = 'q'; startTimer(g, 20);
+    });
     if (a === 'reveal') this.timeUp(g);
     if (a === 'end') { g.end = 0; g.ph = 'end'; }
-    if (a === 'again') { g.pts = {}; g.ph = 'start'; }
+    if (a === 'again') Object.assign(g, { pts: {}, n: 0, score: 0, ts: [0, 0], ph: 'start' });
   },
-  timeUp(g) { if (g.ph !== 'q') return; g.end = 0; g.ph = 'rev'; Object.keys(g.sec).forEach(id => { if (g.sec[id] === g.ok) g.pts[id] = (g.pts[id] || 0) + 1; }); }
+  timeUp(g) {
+    if (g.ph !== 'q') return; g.end = 0; g.ph = 'rev';
+    if (g.mode === 'solo') Object.keys(g.sec).forEach(id => { if (g.sec[id] === g.ok) g.pts[id] = (g.pts[id] || 0) + 1; });
+    else if (g.mode === 'teams') { g.res = g.teams.map(t => trMaj(g, t.filter(id => onIds().includes(id) || g.sec[id] != null))); g.res.forEach((r, i) => { if (r.win) g.ts[i]++; }); }
+    else { g.res = trMaj(g, onIds().filter(id => true)); if (g.res.win) g.score++; }
+  }
 };
 
 /* ---------- קבוצות: מי הכי סביר ש... ---------- */
@@ -807,6 +857,7 @@ function roomTick() {
     if (el.textContent !== txt) { el.textContent = txt; if (l > 0 && l <= 5) beep(700, .08); }
     el.className = 'timer' + (l <= low ? ' low' : '');
   });
+  document.querySelectorAll('[data-ring]').forEach(el => { const l = Math.max(0, (+el.dataset.ring + skew - now) / +el.dataset.rdur); el.style.setProperty('--p', l); el.classList.toggle('low', l * el.dataset.rdur <= 5000); });
   document.querySelectorAll('[data-bar]').forEach(el => { el.style.width = Math.max(0, (+el.dataset.bar + skew - now) / +el.dataset.dur * 100) + '%'; });
   { const def = curGame(); if (def && def.tick && R.s.g) def.tick.call(def, R.s.g); }
   if (amHost() && R.s.g && R.s.g.end && now >= R.s.g.end) {

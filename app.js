@@ -84,9 +84,10 @@ const mmss = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 function render(html) {
   document.body.classList.toggle('spicy', S.mode === 'spicy');
   document.body.classList.toggle('spyx', !!G.spyx || (typeof R !== 'undefined' && !!R && !!R.s && R.s.game === 'spy'));
+  document.body.classList.toggle('trx', !!G.trx || (typeof R !== 'undefined' && !!R && !!R.s && R.s.game === 'trivia'));
   app.innerHTML = html;
 }
-function go(fn) { stopTimer(); closeModal(); G.spyx = 0; fn(); window.scrollTo(0, 0); }
+function go(fn) { stopTimer(); closeModal(); G.spyx = 0; G.trx = 0; fn(); window.scrollTo(0, 0); }
 
 /* ---------- מצב ---------- */
 const S = {
@@ -227,7 +228,7 @@ const GAMES = {
   groups: [
     { id: 'gtod', n: 'אמת או חובה', d: 'מסובבים בקבוק שבוחר באקראי מי בתור', f: gTod },
     { id: 'whoami', n: 'מי אני?', d: 'טלפון על המצח, כולם מתארים, 60 שניות', f: () => wordGame('whoami') },
-    { id: 'trivia', n: 'טריוויה ישראלית', d: 'עונים ביחד, כמה נצליח?', f: trivia },
+    { id: 'trivia', n: 'טריוויה ישראלית', d: 'ביחד או בשתי קבוצות, מאות שאלות', f: trivia },
     { id: 'likely', n: 'מי הכי סביר ש...', d: 'בספירה של 3 כולם מצביעים', f: likely },
     { id: 'spy', n: 'המרגל', d: 'לכולם אותו מקום, חוץ ממרגל אחד', f: spy },
     { id: 'taspir', n: 'שואו טיים', d: 'מסבירים מילים נגד השעון ומגיעים ביחד ליעד', f: taspir },
@@ -445,25 +446,127 @@ function wgEnd() {
   <button class="btn gold" onclick="G.round++;coopPick();wgReady()">מי הבא?</button>`);
 }
 
-/* טריוויה */
-function trivia() { G = { score: 0, n: 0 }; trNext(); }
+/* ===== טריוויה: ביחד (ברירת מחדל) או שתי קבוצות =====
+   השאלות ב-trivia-content.js לפי קטגוריות. בקבוצות: עונים לסירוגין, ומי שטועה, לקבוצה השנייה יש "גניבה". */
+const TR_TEAMS = [{ n: 'הפלאפלים', ic: '🧆' }, { n: 'האבטיחים', ic: '🍉' }];
+const TR_L = ['א', 'ב', 'ג', 'ד'];
+const TR_DEF = { mode: 'coop', cats: [], len: 10, sec: 30 };
+const trCats = () => window.TRIVIA_CATS || [];
+const trCat = id => trCats().find(c => c.id === id) || { n: 'טריוויה', ic: '❓' };
+function trList(sel) { const all = trCats(), use = sel && sel.length ? all.filter(c => sel.includes(c.id)) : all; return (use.length ? use : all).flatMap(c => c.q.map(l => c.id + '#' + l)); }
+const trKey = sel => 'tr:' + (sel && sel.length ? sel.slice().sort().join(',') : 'all');
+function trParse(line) { const k = line.indexOf('#'), [q, ...o] = line.slice(k + 1).split('|'), opts = shuffle(o); return { cat: line.slice(0, k), q, opts, ok: opts.indexOf(o[0]) }; }
+function trSplit(list) { const a = shuffle(list), t = [[], []]; a.forEach((p, i) => t[i % 2].push(p)); return t; }
+function trCatChips(sel, on) {
+  return `<div class="tr-cats"><button class="${sel.length ? '' : 'on'}" onclick="${on('all')}">🎲 הכול</button>${trCats().map(c => `<button class="${sel.includes(c.id) ? 'on' : ''}" onclick="${on(c.id)}">${c.ic} ${c.n}</button>`).join('')}</div>`;
+}
+function trToggleCat(sel, id) { if (id === 'all') return []; sel = sel.includes(id) ? sel.filter(x => x !== id) : [...sel, id]; return sel.length === trCats().length ? [] : sel; }
+// כרטיס שאלה בסגנון שעשועון: קטגוריה, שאלה, ארבע תשובות עם אותיות
+function trCard(cur, head, choices, foot = '') {
+  const c = trCat(cur.cat);
+  return `<div class="card g tr-q"><div class="tr-top"><span class="tr-chip">${c.ic} ${c.n}</span><span class="tr-num">${head}</span></div>
+  <div class="q">${esc(cur.q)}</div><div class="choices tr-ch">${choices}</div>${foot}</div>`;
+}
+const trChoice = (i, txt, cls, click, extra = '') => `<button class="choice ${cls}" ${click ? `onclick="${click}"` : 'disabled'}><i class="tl">${TR_L[i]}</i><span>${esc(txt)}${extra}</span></button>`;
+const trClock = (left, sec, attr = '') => `<div class="tr-clock" style="--p:${left / sec}" ${attr}><b id="tm">${left}</b></div>`;
+const trTeamBox = (i, pts, on, names) => `<div class="tr-team t${i} ${on ? 'on' : ''}"><span class="ti">${TR_TEAMS[i].ic}</span><b>${TR_TEAMS[i].n}</b><em>${pts}</em>${names ? `<small>${names}</small>` : ''}</div>`;
+function trVerdict(r) {
+  return r >= .9 ? ['🏆', 'גאונים! אנציקלופדיה מהלכת'] : r >= .7 ? ['🔥', 'חבורה חזקה! כמעט מושלם'] : r >= .5 ? ['👏', 'יפה מאוד, יש על מה לבנות'] : r >= .3 ? ['🙂', 'לא רע, סבב נוסף ישפר'] : ['😅', 'נו, העיקר שנהניתם'];
+}
+
+function trivia() { G = { trx: 1, cfg: Object.assign({}, TR_DEF, LS.get('trCfg', {})) }; trSetup(); }
+function trSave() { LS.set('trCfg', G.cfg); }
+function trSet(k, v) {
+  if (k === 'cat') G.cfg.cats = trToggleCat(G.cfg.cats, v); else G.cfg[k] = v;
+  if (k === 'mode' && v === 'teams' && !G.teams) G.teams = trSplit(S.players);
+  trSave(); trSetup();
+}
+function trSetup() {
+  const c = G.cfg, tm = c.mode === 'teams';
+  if (tm && !G.teams) G.teams = trSplit(S.players);
+  render(`${bar('טריוויה ישראלית')}
+  <div class="tr-hero"><div class="tr-logo">?</div><div><b>ערב טריוויה</b><small>${trList(c.cats).length} שאלות על ישראל ועל העולם</small></div></div>
+  <div class="tr-modes">
+    <button class="${tm ? '' : 'on'}" onclick="trSet('mode','coop')"><span>🤝</span><b>כולם ביחד</b><small>מתייעצים ועונים יחד, כמה נצליח?</small></button>
+    <button class="${tm ? 'on' : ''}" onclick="trSet('mode','teams')"><span>⚔️</span><b>שתי קבוצות</b><small>קבוצה נגד קבוצה, עם גניבות</small></button>
+  </div>
+  ${tm ? `<div class="tr-vs">${trTeamBox(0, G.teams[0].length, 0, G.teams[0].map(esc).join(' · '))}<span class="vs">VS</span>${trTeamBox(1, G.teams[1].length, 0, G.teams[1].map(esc).join(' · '))}</div>
+  <button class="btn ghost tr-mix" onclick="G.teams=trSplit(S.players);trSetup()">🔀 לערבב קבוצות</button>` : ''}
+  <h2 class="sec">נושאים</h2>${trCatChips(c.cats, id => `trSet('cat','${id}')`)}
+  <div class="tr-row"><div><h2 class="sec">כמה שאלות?</h2><div class="opts">${[10, 20, 30].map(k => `<button class="${c.len === k ? 'on' : ''}" onclick="trSet('len',${k})">${k}</button>`).join('')}</div></div>
+  <div><h2 class="sec">שעון לשאלה</h2><div class="opts">${[0, 15, 30, 60].map(k => `<button class="${c.sec === k ? 'on' : ''}" onclick="trSet('sec',${k})">${k ? k + '″' : 'בלי'}</button>`).join('')}</div></div></div>
+  <button class="btn gold" onclick="trStart()">יאללה, מתחילים!</button>`);
+}
+function trStart() { Object.assign(G, { n: 0, score: 0, ts: [0, 0], log: [] }); trNext(); }
 function trNext() {
+  if (G.n >= G.cfg.len) return trEnd();
   gate('trivia', 'card', () => {
-    const [q, ...o] = draw('trivia', C.trivia).split('|');
-    G.q = q; G.correct = o[0]; G.opts = shuffle(o); G.ans = null; G.n++; trRender();
+    G.cur = trParse(draw(trKey(G.cfg.cats), trList(G.cfg.cats)));
+    G.n++; G.ans = null; G.miss = null; G.sAns = null; G.ph = 'q'; G.turn = (G.n - 1) % 2;
+    trRender();
+    if (G.cfg.sec) timer(G.cfg.sec, l => { const el = $('.tr-clock'); if (el) { el.style.setProperty('--p', l / G.cfg.sec); el.classList.toggle('low', l <= 5); $('#tm').textContent = l; } }, () => trAns(-1));
   });
 }
-function trRender() {
-  const a = G.ans != null;
-  render(`${bar('טריוויה ישראלית')}<div class="scores"><span class="sc coop">צדקנו<em>${G.score}/${G.n - (a ? 0 : 1)}</em></span></div>
-  <div class="card g"><span class="who">שאלה ${G.n} · מתייעצים ועונים ביחד</span><div class="q">${esc(G.q)}</div>
-  <div class="choices">${G.opts.map((o, i) => `<button class="choice ${a && o === G.correct ? 'right' : ''} ${a && i === G.ans && o !== G.correct ? 'wrong' : ''}" ${a ? 'disabled' : ''} onclick="trAns(${i})">${esc(o)}</button>`).join('')}</div></div>
-  ${a ? `<button class="btn gold" onclick="trNext()">השאלה הבאה</button>` : ''}`);
-}
 function trAns(i) {
-  G.ans = i; const ok = G.opts[i] === G.correct;
-  if (ok) { G.score++; beep(990, .15); } else { beep(220, .3); buzz(200); }
+  const c = G.cur, ok = i === c.ok, tm = G.cfg.mode === 'teams';
+  if (G.ph === 'q') {
+    stopTimer(); G.ans = i;
+    if (ok) { tm ? G.ts[G.turn]++ : G.score++; G.ph = 'rev'; trFx(1); }
+    else if (tm) { G.miss = i; G.ph = 'steal'; trFx(0); }
+    else { G.ph = 'rev'; trFx(0); }
+  } else if (G.ph === 'steal') {
+    G.sAns = i; if (ok) G.ts[1 - G.turn]++; G.ph = 'rev'; trFx(ok);
+  }
   trRender();
+}
+function trFx(ok) { if (ok) { beep(880, .1); setTimeout(() => beep(1320, .18), 110); } else { beep(220, .3); buzz(200); } }
+function trRender() {
+  const c = G.cur, tm = G.cfg.mode === 'teams', ph = G.ph, last = G.n >= G.cfg.len, t = G.turn, o = 1 - t;
+  const board = tm ? `<div class="tr-vs sm">${trTeamBox(0, G.ts[0], (ph === 'steal' ? o : t) === 0 && ph !== 'rev')}<span class="vs">${G.n}/${G.cfg.len}</span>${trTeamBox(1, G.ts[1], (ph === 'steal' ? o : t) === 1 && ph !== 'rev')}</div>`
+    : `<div class="tr-board"><span>צדקנו</span><b>${G.score}</b><small>מתוך ${G.n - (ph === 'q' ? 1 : 0)}</small></div>`;
+  const dots = `<div class="tr-dots">${Array.from({ length: G.cfg.len }, (_, k) => `<i class="${k < G.n - 1 || (k === G.n - 1 && ph !== 'q') ? 'done' : ''} ${k === G.n - 1 ? 'cur' : ''}"></i>`).join('')}</div>`;
+  let banner = '';
+  if (tm && ph === 'q') banner = `<div class="tr-turn t${t}">${TR_TEAMS[t].ic} התור של <b>${TR_TEAMS[t].n}</b><small>${G.teams[t].map(esc).join(' · ')}</small></div>`;
+  if (ph === 'steal') banner = `<div class="tr-turn t${o} steal">🔥 גניבה! <b>${TR_TEAMS[o].ic} ${TR_TEAMS[o].n}</b><small>${G.ans < 0 ? 'נגמר הזמן' : 'טעות'}. תשובה נכונה = נקודה לכם</small></div>`;
+  const cls = i => {
+    if (ph === 'q') return '';
+    if (ph === 'steal') return i === G.miss ? 'wrong' : '';
+    return (i === c.ok ? 'right' : '') + ((i === G.ans || i === G.sAns) && i !== c.ok ? ' wrong' : '');
+  };
+  const click = i => (ph === 'q' || (ph === 'steal' && i !== G.miss)) ? `trAns(${i})` : '';
+  let res = '';
+  if (ph === 'rev') {
+    const ok = G.ans === c.ok || G.sAns === c.ok;
+    res = tm ? `<p class="tr-res ${ok ? 'ok' : ''}">${G.ans === c.ok ? `+1 ל${TR_TEAMS[t].n}! ${TR_TEAMS[t].ic}` : G.sAns === c.ok ? `גניבה מוצלחת! +1 ל${TR_TEAMS[o].n} ${TR_TEAMS[o].ic}` : 'אף אחד לא צדק הפעם'}</p>`
+      : `<p class="tr-res ${ok ? 'ok' : ''}">${ok ? 'צדקתם! 🎉' : G.ans < 0 ? 'נגמר הזמן ⏰' : 'לא הפעם 🙈'}</p>`;
+  }
+  render(`${bar('טריוויה ישראלית')}${board}${dots}${banner}
+  ${ph === 'q' && G.cfg.sec ? trClock(G.cfg.sec, G.cfg.sec) : ''}
+  ${trCard(c, `שאלה ${G.n}`, c.opts.map((x, i) => trChoice(i, x, cls(i), click(i))).join(''), res)}
+  ${ph === 'rev' ? `<button class="btn gold" onclick="trNext()">${last ? 'לתוצאות 🏆' : 'השאלה הבאה'}</button>` : ph === 'q' && !tm ? `<p class="note" style="text-align:center">מתייעצים, ומי שמחזיק את הטלפון לוחץ</p>` : ''}
+  ${ph !== 'rev' ? '' : `<button class="btn ghost" onclick="trEnd()">סיום עכשיו</button>`}`);
+}
+function trEnd() {
+  stopTimer();
+  const tm = G.cfg.mode === 'teams', n = G.n - (G.ph === 'q' || G.ph === 'steal' ? 1 : 0);
+  let body;
+  if (tm) {
+    const [a, b] = G.ts, w = a === b ? -1 : a > b ? 0 : 1;
+    body = `<div class="card g tr-end"><div class="tr-trophy">${w < 0 ? '🤝' : '🏆'}</div><span class="who">${w < 0 ? 'תיקו!' : 'המנצחים'}</span>
+    <div class="q huge">${w < 0 ? 'שתי הקבוצות שוות' : `${TR_TEAMS[w].ic} ${TR_TEAMS[w].n}`}</div>
+    <div class="tr-vs">${trTeamBox(0, a, w === 0, G.teams[0].map(esc).join(' · '))}<span class="vs">VS</span>${trTeamBox(1, b, w === 1, G.teams[1].map(esc).join(' · '))}</div></div>`;
+  } else {
+    const r = n ? G.score / n : 0, [ic, msg] = trVerdict(r), k = 'trBest_' + G.cfg.len, best = LS.get(k, 0), rec = n === G.cfg.len && G.score > best;
+    if (rec) LS.set(k, G.score);
+    body = `<div class="card g tr-end"><div class="tr-trophy">${ic}</div><span class="who">סוף הסבב</span>
+    <div class="tr-big">${G.score}<small>/${n}</small></div><div class="q">${msg}</div>
+    <p class="hint">${rec ? '✨ שיא חדש של החבורה!' : best ? `השיא שלכם ב־${G.cfg.len} שאלות: ${best}` : ''}</p></div>`;
+  }
+  render(`${bar('טריוויה ישראלית')}${body}
+  <button class="btn gold" onclick="trStart()">עוד סבב!</button>
+  ${tm ? `<button class="btn ghost" onclick="G.teams=trSplit(S.players);trStart()">🔀 קבוצות חדשות וסבב</button>` : ''}
+  <button class="btn ghost" onclick="trSetup()">הגדרות</button>`);
+  if (tm || G.score / Math.max(1, n) >= .7) { beep(660, .12); setTimeout(() => beep(880, .12), 140); setTimeout(() => beep(1320, .3), 280); }
 }
 
 /* מי הכי סביר ש... */
