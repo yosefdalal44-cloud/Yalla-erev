@@ -665,7 +665,7 @@ RG.ctod = {
   view(g) {
     const t = coupleIds()[g.t], mine = t === myId();
     if (g.ph === 'choose') return csc(g) + card(`<span class="who">התור של ${nm(t)}</span><div class="q">${mine ? 'אמת או חובה?' : `${nm(t)} ${rgi(t, 'בוחר', 'בוחרת')}...`}</div><p class="hint">ביצעת? נקודה. ויתרת? התור עובר.</p>`) +
-      (mine || amHost() ? `<div class="two"><button class="btn" ${blueStyle} onclick="${A('pick', 't')}">אמת</button><button class="btn pink" onclick="${A('pick', 'd')}">חובה</button></div>` : '');
+      (mine || amHost() ? `<div class="two ct-two"><button class="btn ct-bt" onclick="${A('pick', 't')}"><b>אמת</b><small>עונים בכנות</small></button><button class="btn pink ct-bd" onclick="${A('pick', 'd')}"><b>חובה</b><small>עושים, בלי תירוצים</small></button></div>` : '');
     return csc(g) + card(`<span class="tag ${g.k}">${g.k === 't' ? 'אמת' : 'חובה'}</span><p class="hint">${roleLine(g.k, nm(t), nm(other(t)), pgen(t), pgen(other(t)))}</p><div class="q">${esc(rgc(g.q, t))}</div>`) +
       `<div class="two"><button class="btn ok" onclick="${A('done', 1)}">בוצע</button><button class="btn ghost" onclick="${A('done', 0)}">ויתור</button></div>`;
   },

@@ -91,6 +91,11 @@ function render(html) {
   // ערכות עיצוב למשחקי הקבוצות: בר ניאון, במה, בלש, קולנוע אילם
   const rg = typeof R !== 'undefined' && !!R && !!R.s ? R.s.game : null;
   for (const [id, cls] of Object.entries(THEME_CLS)) document.body.classList.toggle(cls, G.id === id || rg === id);
+  // משחקי הזוגות: "ערב לאור נרות" משותף, עם צבע וסמל משלו לכל משחק (body.cpx + data-cp)
+  const cp = S.mode === 'couples', cpId = cp ? (rg || CPID || '') : '';
+  document.body.classList.toggle('cpx', cp);
+  if (cpId) document.body.dataset.cp = cpId; else delete document.body.dataset.cp;
+  if (cpId && CP_ART[cpId]) html = html.replace(/<div class="card c(?: [^"]*)?"[^>]*>/, m => m + cpArt(cpId));
   app.innerHTML = html;
 }
 function go(fn) { stopTimer(); closeModal(); G.spyx = 0; G.trx = 0; G.lkx = 0; G.id = 0; fn(); window.scrollTo(0, 0); }
@@ -181,7 +186,7 @@ function home() {
 
 /* ---------- הרשמה ---------- */
 function couplesSetup() {
-  S.mode = 'couples';
+  S.mode = 'couples'; CPID = 0;
   const [a, b] = S.couple;
   render(`${barHome('זוגות')}
   <p class="note">איך קוראים לכם? ומי גבר ומי אישה, כדי שכל קלף יפנה אליכם בלשון הנכונה.</p>
@@ -244,16 +249,17 @@ const GAMES = {
 };
 
 function menu() {
+  CPID = 0;
   if (!S.mode) return home();
   if (S.mode === 'spicy') return spDeck();
   if (S.mode === 'flow') return home();
   const c = S.mode === 'couples';
   render(`<header class="bar"><button class="icon" onclick="go(${c ? 'couplesSetup' : 'groupsSetup'})" aria-label="עריכת שמות">→</button><h1>${c ? esc(S.couple[0]) + ' ו' + esc(S.couple[1]) : 'בוחרים משחק'}</h1><span class="pill ${isOpen() ? 'open' : ''}">${isOpen() ? 'הערב פתוח' : 'ניסיון חינם'}</span></header>
-  ${c ? '' : `<div class="together"><b>משחקים ביחד</b>${S.players.map(esc).join(' · ')}</div>`}
+  ${c ? CP_HERO : `<div class="together"><b>משחקים ביחד</b>${S.players.map(esc).join(' · ')}</div>`}
   <div class="games ${c ? 'c-mode' : 'g-mode'}">${GAMES[S.mode].map((g, i) => `<button class="game" onclick="startGame('${g.id}')"><span class="n">${i + 1}</span><span><b>${g.n}</b><small>${g.d}</small></span></button>`).join('')}</div>
   ${isOpen() ? '' : `<button class="btn ${c ? 'pink' : 'gold'}" onclick="paywall(menu)">לפתוח את כל הערב ב־${PRICE[S.mode]} ₪</button>`}`);
 }
-function startGame(id) { const g = GAMES[S.mode].find(x => x.id === id); G = {}; go(g.f); }
+function startGame(id) { const g = GAMES[S.mode].find(x => x.id === id); G = {}; CPID = S.mode === 'couples' ? id : 0; go(g.f); }
 
 /* ---------- רכיבים משותפים ---------- */
 function coupleScores() { return `<div class="scores">${S.couple.map((n, i) => `<span class="sc">${esc(n)}<em>${G.score[i]}</em></span>`).join('')}</div>`; }
@@ -271,6 +277,44 @@ function pass(name, title, cont) {
 }
 
 /* ================= זוגות ================= */
+/* עיצוב "ערב לאור נרות" (body.cpx). לכל משחק צבע (data-cp) וסמל משלו, שנכנס אוטומטית לראש הקלף */
+let CPID = 0;
+const CP_FLAME = (x, y, s = 1) => `<g class="cp-fl" transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="-2" rx="11" ry="13" fill="#ffb347" opacity=".22"/><path d="M0-14C4-8 6-4 6 0a6 6 0 0 1-12 0c0-4 2-8 6-14z" fill="#ffc861"/><path d="M0-7c2 3 3 5 3 7a3 3 0 0 1-6 0c0-2 1-4 3-7z" fill="#fff4d6"/></g>`;
+const CP_HEART = 'M0 9C0-3-18-5-18 7c0 11 18 19 18 25 0-6 18-14 18-25C18-5 0-3 0 9z';
+const CP_ART = {
+  knowme: `<path d="${CP_HEART}" transform="translate(66 30) scale(1.75) rotate(-10)" fill="var(--ca)"/>
+    <path d="${CP_HEART}" transform="translate(96 30) scale(1.75) rotate(10)" fill="none" stroke="var(--cgold)" stroke-width="2.2"/>
+    <text x="81" y="73" text-anchor="middle" class="cp-svq">?</text>
+    <path class="cp-tw" d="M28 22l2 5 5 1-4 3 1 5-4-3-4 3 1-5-4-3 5-1z" fill="var(--cgold)"/><path class="cp-tw t2" d="M136 64l1.5 3.5 3.5.5-2.6 2.4.7 3.6-3.1-1.8-3.1 1.8.7-3.6-2.6-2.4 3.5-.5z" fill="var(--cgold)"/>`,
+  deep: `<defs><mask id="cpMoon"><rect width="160" height="110" fill="#fff"/><circle cx="94" cy="36" r="27" fill="#000"/></mask></defs>
+    <circle cx="80" cy="44" r="30" fill="var(--ca)" mask="url(#cpMoon)"/>
+    <path class="cp-tw" d="M118 18l2 5 5 1-4 3 1 5-4-3-4 3 1-5-4-3 5-1z" fill="var(--cgold)"/><circle class="cp-tw t2" cx="132" cy="44" r="2.4" fill="var(--cgold)"/><circle class="cp-tw" cx="38" cy="26" r="2" fill="var(--cgold)"/>
+    <g fill="none" stroke="var(--ca)" stroke-width="2.4" stroke-linecap="round" opacity=".8"><path d="M30 88q12-8 25 0t25 0 25 0 25 0"/><path d="M44 99q9-6 18 0t18 0 18 0 18 0" opacity=".55"/></g>`,
+  ctod: `<g transform="translate(62 22) rotate(-16)"><path d="M-15 0h30q0 27-15 31Q-15 27-15 0z" fill="rgba(255,255,255,.08)" stroke="var(--cgold)" stroke-width="2.2"/><path d="M-13.4 12h26.8q-2 15-13.4 18Q-11.4 27-13.4 12z" fill="var(--ca)"/><path d="M0 31v24M-11 56h22" stroke="var(--cgold)" stroke-width="2.4" stroke-linecap="round"/></g>
+    <g transform="translate(98 22) rotate(16)"><path d="M-15 0h30q0 27-15 31Q-15 27-15 0z" fill="rgba(255,255,255,.08)" stroke="var(--cgold)" stroke-width="2.2"/><path d="M-13.4 12h26.8q-2 15-13.4 18Q-11.4 27-13.4 12z" fill="var(--ct2)"/><path d="M0 31v24M-11 56h22" stroke="var(--cgold)" stroke-width="2.4" stroke-linecap="round"/></g>
+    <g class="cp-tw" stroke="var(--cgold)" stroke-width="2.2" stroke-linecap="round"><path d="M80 4v9M70 8l4 6M90 8l-4 6"/></g>`,
+  cwyr: `<g transform="translate(60 52) rotate(-13)"><rect x="-22" y="-32" width="44" height="62" rx="7" fill="var(--ca)"/><text x="0" y="10" text-anchor="middle" class="cp-svl">א</text></g>
+    <g transform="translate(100 52) rotate(13)"><rect x="-22" y="-32" width="44" height="62" rx="7" fill="#2a1a22" stroke="var(--cgold)" stroke-width="2.2"/><text x="0" y="10" text-anchor="middle" class="cp-svl g">ב</text></g>
+    <circle cx="80" cy="86" r="15" fill="#9b1c31"/><circle cx="80" cy="86" r="11" fill="none" stroke="#d4485e" stroke-width="1.5"/><text x="80" y="91" text-anchor="middle" class="cp-svo">או</text>`,
+  chal: `<g class="cp-hg"><path d="M58 10h44M58 96h44" stroke="var(--cgold)" stroke-width="5" stroke-linecap="round"/>
+    <path d="M63 12q0 26 17 41Q63 68 63 94h34q0-26-17-41 17-15 17-41z" fill="rgba(255,255,255,.07)" stroke="var(--cgold)" stroke-width="2.2"/>
+    <path d="M67 22h26q-2 14-13 24-11-10-13-24z" fill="var(--ca)"/><path d="M80 52v28" stroke="var(--ca)" stroke-width="2" stroke-dasharray="3 3" class="cp-sand"/><path d="M66 93q2-12 14-15 12 3 14 15z" fill="var(--ca)"/></g>
+    <path class="cp-tw" d="M124 26l2 5 5 1-4 3 1 5-4-3-4 3 1-5-4-3 5-1z" fill="var(--cgold)"/><path class="cp-tw t2" d="M34 70l1.5 3.5 3.5.5-2.6 2.4.7 3.6-3.1-1.8-3.1 1.8.7-3.6-2.6-2.4 3.5-.5z" fill="var(--cgold)"/>`,
+  mem: `<g transform="translate(96 52) rotate(10)"><rect x="-30" y="-36" width="60" height="70" rx="3" fill="#e9dcc6"/><rect x="-25" y="-31" width="50" height="46" fill="#5a3b2e"/></g>
+    <g transform="translate(70 54) rotate(-7)"><rect x="-32" y="-38" width="64" height="74" rx="3" fill="#fff8ec"/><rect x="-27" y="-33" width="54" height="48" fill="#3a2230"/>
+    <circle cx="13" cy="-22" r="6" fill="var(--cgold)" opacity=".9"/><path d="${CP_HEART}" transform="translate(0 -14) scale(.62)" fill="var(--ca)"/><path d="M-27 8q14-9 27-2t27-3v12h-54z" fill="#2a1520"/><path d="M-14 26h28" stroke="#c9b79c" stroke-width="2" stroke-linecap="round"/></g>`
+};
+const cpArt = id => `<div class="cp-art" aria-hidden="true"><svg viewBox="0 0 160 110">${CP_ART[id]}</svg></div>`;
+const CP_HERO = `<div class="cp-hero" aria-hidden="true"><svg viewBox="0 0 300 96">
+  <ellipse cx="150" cy="92" rx="120" ry="6" fill="#000" opacity=".35"/>
+  <rect x="98" y="38" width="22" height="54" rx="4" fill="#f3e6d0"/><rect x="98" y="38" width="22" height="7" rx="3.5" fill="#fff8ec"/>
+  <rect x="139" y="24" width="22" height="68" rx="4" fill="#f3e6d0"/><rect x="139" y="24" width="22" height="7" rx="3.5" fill="#fff8ec"/>
+  <rect x="180" y="46" width="22" height="46" rx="4" fill="#f3e6d0"/><rect x="180" y="46" width="22" height="7" rx="3.5" fill="#fff8ec"/>
+  <path d="M109 38v-5M150 24v-5M191 46v-5" stroke="#2a1a14" stroke-width="1.6"/>
+  ${CP_FLAME(109, 30)}${CP_FLAME(150, 16, 1.15)}${CP_FLAME(191, 38)}
+  <path d="${CP_HEART}" transform="translate(60 54) scale(.5) rotate(-14)" fill="#ff6f91" opacity=".8"/><path d="${CP_HEART}" transform="translate(240 40) scale(.4) rotate(12)" fill="#f5c06a" opacity=".7"/></svg>
+  <p>מדליקים נר, בוחרים משחק</p></div>`;
+
 
 /* כמה את/ה מכיר/ה אותי */
 function knowMe() { G = { turn: 0, score: [0, 0] }; kmNext(); }
@@ -319,7 +363,7 @@ function cTod() { G = { turn: 0, score: [0, 0] }; ctChoose(); }
 function ctChoose() {
   render(`${bar('אמת או חובה זוגי')}${coupleScores()}
   <div class="card c"><span class="who">התור של ${esc(S.couple[G.turn])}</span><div class="q">אמת או חובה?</div><p class="hint">ביצעת? נקודה. ויתרת? התור עובר.</p></div>
-  <div class="two"><button class="btn" style="background:var(--blue);box-shadow:0 6px 0 #1d5bb0" onclick="ctCard('t')">אמת</button><button class="btn pink" onclick="ctCard('d')">חובה</button></div>`);
+  <div class="two ct-two"><button class="btn ct-bt" onclick="ctCard('t')"><b>אמת</b><small>עונים בכנות</small></button><button class="btn pink ct-bd" onclick="ctCard('d')"><b>חובה</b><small>עושים, בלי תירוצים</small></button></div>`);
 }
 function ctCard(t) {
   gate('ctod', 'card', () => {
