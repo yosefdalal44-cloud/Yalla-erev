@@ -548,19 +548,28 @@ const whCard = (c, who, q, d, extra = '') => `<div class="card c wh-card" style=
 const whRule = r => r && r.left > 0 ? `<div class="wh-rule"><b>📜 חוק בתוקף ל${r.who}</b><span>${r.q}</span><small>${r.left === 1 ? 'תור אחרון' : `עוד ${r.left} תורות`}</small></div>` : '';
 const WH_RULE_LEN = 3;
 /* בוחר סוג משימה וקלף ומכין סיבוב חדש (משותף לטלפון אחד ולחדר) */
+/* מצב "יותר נשיקות ונועז": 60% לנשיקה ונועז, 40% לכל השאר, ואף פעם לא אותו פלח פעמיים ברצף */
+const WH_HOT = ['kiss', 'bold'], WH_HOT_P = .6;
+function whHotPick(g) {
+  const cs = WH(), hot = cs.map((c, i) => WH_HOT.includes(c.id) ? i : -1).filter(i => i >= 0), rest = cs.map((_, i) => i).filter(i => !hot.includes(i));
+  const pool = (Math.random() < WH_HOT_P ? hot : rest).filter(i => i !== g.cat);
+  return pool.length ? rnd(pool) : rnd(cs.map((_, i) => i).filter(i => i !== g.cat));
+}
+const whHotOn = () => LS.get('whHot', false);
+const whHotBtn = (on, act) => `<button class="wh-hot ${on ? 'on' : ''}" onclick="${act}" role="switch" aria-checked="${on}"><span>💋🔥 יותר נשיקות ונועז</span><i>${on ? 'פועל' : 'כבוי'}</i></button>`;
 function whPick(g) {
-  const cs = WH(), [c, b] = fairNext(cs.map((_, i) => i), g.bag, g.cat);
+  const cs = WH(), [c, b] = g.hot ? [whHotPick(g), g.bag] : fairNext(cs.map((_, i) => i), g.bag, g.cat);
   g.bag = b; g.cat = c; g.q = draw('wh' + c, cs[c].cards);
   g.from = g.rot; g.rot = whRot(g.rot, c, cs.length); g.t0 = Date.now(); g.n = (g.n || 0) + 1; g.ph = 'card';
 }
 function wheel() {
   const t = S.cg[0] !== S.cg[1] ? (Math.random() < .5 ? 0 : 1) : 0;
-  G = { t, hearts: 0, rot: 0, from: 0, t0: 0, bag: [], cat: null, ph: 'spin' }; whView();
+  G = { t, hearts: 0, rot: 0, from: 0, t0: 0, bag: [], cat: null, ph: 'spin', hot: whHotOn() }; whView();
 }
 function whView() {
   const el = Date.now() - G.t0, left = Math.max(0, WH_MS - el), name = esc(S.couple[G.t]);
   const top = `${bar('גלגל הלב')}${whHead(G.hearts, name)}${whRule(G.rule)}${whWheel({ from: G.from, to: G.rot, el, spun: G.ph === 'card', on: G.ph === 'spin' ? 'whSpin()' : '' })}`;
-  if (G.ph === 'spin') return render(`${top}<p class="wh-call">${name}, ${gi(G.t, 'תורך', 'תורך')}. ${gi(G.t, 'מוכן', 'מוכנה')}?</p><button class="btn pink wh-go" onclick="whSpin()">סובב אותי</button>`);
+  if (G.ph === 'spin') return render(`${top}<p class="wh-call">${name}, ${gi(G.t, 'תורך', 'תורך')}. ${gi(G.t, 'מוכן', 'מוכנה')}?</p><button class="btn pink wh-go" onclick="whSpin()">סובב אותי</button>${whHotBtn(G.hot, "G.hot=!G.hot;LS.set('whHot',G.hot);whView()")}`);
   const c = WH()[G.cat], q = gc(G.q, G.t), d = gc(c.d, G.t), who = `${name} ${gi(G.t, 'מבצע', 'מבצעת')}`;
   if (c.secret && !G.peek) return render(`${top}<div ${afterAttr(left)}>${whCard(c, who, null, `רק ${name} ${gi(G.t, 'מסתכל', 'מסתכלת')} עכשיו על המסך. ${esc(S.couple[1 - G.t])}, להסתובב!`)}
   <button class="btn pink" onclick="G.peek=1;G.t0=0;whView()">זה אני, להציץ</button></div>`);
