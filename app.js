@@ -505,9 +505,9 @@ function mmNext() {
 function mmScore(w) { if (w === 2) { G.score[0]++; G.score[1]++; } else if (w >= 0) G.score[w]++; if (w >= 0) fxOk(); else SFX.boing(); mmNext(); }
 
 /* גלגל הלב: כל אחד בתורו מסובב, הגלגל בוחר סוג משימה (כל הסוגים יוצאים לפני שסוג חוזר, אף פעם לא פעמיים ברצף) */
-const WH_MS = 4800;
+const WH_MS = 5600;
 const WH = () => window.WHEEL_CATS || [];
-const WH_EASE = [.18, .72, .14, 1];
+const WH_EASE = [.14, .78, .06, 1];
 // נקודות על עקומת ההאטה, כדי שהתקתוקים יתאימו בדיוק למעבר בין הפלחים
 const WH_CURVE = (() => { const [a, b, c, d] = WH_EASE, o = []; for (let i = 0; i <= 600; i++) { const t = i / 600, u = 1 - t; o.push([3 * u * u * t * a + 3 * u * t * t * c + t * t * t, 3 * u * u * t * b + 3 * u * t * t * d + t * t * t]); } return o; })();
 function whRot(from, idx, n) { const st = 360 / n; return Math.ceil(from / 360) * 360 + 360 * 6 + (360 - idx * st) % 360 + (Math.random() - .5) * st * .6; }
@@ -515,10 +515,14 @@ function whTicks(from, to, el) {
   const st = 360 / WH().length; let last = Math.floor((from + st / 2) / st), prev = -99;
   for (const [x, y] of WH_CURVE) {
     const k = Math.floor((from + (to - from) * y + st / 2) / st);
-    if (k !== last) { last = k; const t = x * WH_MS - el; if (t > 0 && t - prev > 38) { prev = t; setTimeout(() => { beep(1500, .018); buzz(6); }, t); } }
+    if (k !== last) { last = k; const t = x * WH_MS - el; if (t > 0 && t - prev > 38) { prev = t; setTimeout(() => { beep(1500, .018); buzz(6); whFlick(); }, t); } }
   }
-  const end = WH_MS - el; if (end > 0) setTimeout(() => { beep(660, .1); setTimeout(() => beep(990, .2), 120); buzz(60); }, end);
+  const end = WH_MS - el; if (end > 0) setTimeout(() => { [660, 880, 1100, 1320].forEach((f, i) => setTimeout(() => beep(f, i === 3 ? .3 : .09), i * 90)); buzz([40, 60, 80]); }, end);
 }
+// החץ קופץ בכל מעבר פלח
+function whFlick() { const p = document.querySelector('.wh-ptr'); if (!p) return; p.classList.remove('flick'); void p.offsetWidth; p.classList.add('flick'); }
+// לבבות וניצוצות שמתפוצצים מהגלגל ברגע הנחיתה
+const WH_BURST = Array.from({ length: 18 }, (_, i) => `<i style="--a:${i * 20 + (i % 2) * 8}deg;--r:${(i % 3) * 18 + 54}%;--z:${(i % 4) * .18 + .7}">${['💖', '✨', '💗', '💋', '✨', '💕'][i % 6]}</i>`).join('');
 let WH_SVG = '';
 function whSvg() {
   if (WH_SVG) return WH_SVG;
@@ -539,6 +543,7 @@ function whWheel(o) {
   return `<div class="wh ${o.spun ? (left > 0 ? 'spun' : 'done') : ''}" style="--d:${o.spun ? left : 0}ms">
   <div class="wh-disc ${go ? 'go' : ''}" style="--from:${o.from}deg;--to:${o.to}deg;${go ? `animation-delay:-${o.el}ms` : ''}">${whSvg()}</div>
   ${o.spun ? `<svg class="wh-glow" viewBox="-112 -112 224 224" aria-hidden="true"><path d="M0 0L${(-100 * Math.sin(h)).toFixed(2)} ${(-100 * Math.cos(h)).toFixed(2)}A100 100 0 0 1 ${(100 * Math.sin(h)).toFixed(2)} ${(-100 * Math.cos(h)).toFixed(2)}Z"/></svg>` : ''}
+  ${o.spun && left > 0 ? `<div class="wh-burst" aria-hidden="true">${WH_BURST}</div>` : ''}
   <svg class="wh-ptr" viewBox="-22 -10 44 46" aria-hidden="true"><path d="${WH_HEART}" transform="translate(0 -4) scale(1.05)" fill="#f5c06a" stroke="#7a4a12" stroke-width="1.6"/></svg>
   <button class="wh-hub" ${o.on ? `onclick="${o.on}"` : 'disabled'} aria-label="סובב אותי"><svg viewBox="-22 -10 44 46" aria-hidden="true"><path d="${WH_HEART}" fill="#e0607e"/></svg></button></div>`;
 }
