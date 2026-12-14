@@ -821,14 +821,13 @@ function lwAge() {
   m.hidden = false;
 }
 const LW_CH = {
-  color: { ic: '🎨', n: 'צבע!', d: 'הצבעים מתחלפים. מי שלוחץ ראשון כשמופיע הצבע שביקשנו מנצח. לחיצה על צבע לא נכון = הפסד' },
   finger: { ic: '☝️', n: 'אצבע מזל', d: 'שניכם שמים אצבע על המסך ולא מרימים. האפליקציה בוחרת מנצח באקראי' },
   rps: { ic: '✊', n: 'אבן, נייר ומספריים', d: 'כל אחד בוחר בסוד בטלפון שלו' },
   taps: { ic: '⚡', n: 'הקשה מטורפת', d: '10 שניות. מי שמקיש יותר פעמים מנצח' }
 };
 const LW_COL = [['#ff4f6d', 'אדום'], ['#2f7de8', 'כחול'], ['#ffc233', 'צהוב'], ['#1fbf72', 'ירוק'], ['#a35bff', 'סגול']];
 const LW_RPS = { r: ['✊', 'אבן'], p: ['✋', 'נייר'], s: ['✌️', 'מספריים'] };
-const LW_SLOT = 800, LW_CD = 3000, LW_LEN = 10000;
+const LW_CD = 3000, LW_LEN = 10000;
 const lwHostNow = () => Date.now() - (R.skew || 0);
 function lwOwn() {
   const el = $('#lwq'), v = el && el.value.trim();
@@ -836,64 +835,21 @@ function lwOwn() {
   R.ui.lwW = 0; roomA('own', v); roomRender();
 }
 function lwUi(g) { if (!R.ui.lw || R.ui.lw.k !== g.k) R.ui.lw = { k: g.k }; return R.ui.lw; }
-// רצף צבעים ל־10 שניות: בלי אותו צבע פעמיים ברצף, והצבע המבוקש מופיע לראשונה רק אחרי כמה החלפות
-function lwSeq(tc) {
-  const n = Math.floor(LW_LEN / LW_SLOT), first = 3 + Math.floor(Math.random() * 4), seq = [];
-  for (let i = 0; i < n; i++) {
-    let c;
-    if (i === first) c = tc;
-    else do c = Math.floor(Math.random() * LW_COL.length); while (c === seq[i - 1] || (i < first && c === tc) || (i === first + 1 && c === tc));
-    seq.push(c);
-  }
-  return seq;
-}
 function lwNextWho(g) {
   const on = onIds(), rc = id => g.rc[id] || 0, min = Math.min(...on.map(rc));
   if (g.t && on.includes(g.t) && rc(g.t) <= min + 1) { g.cur = g.t; return; }
   roomPick(g);
 }
-function lwDuelStart(g) {
-  const [ch, b] = fairNext(g.chs, g.chBag, g.ch); g.chBag = b;
+function lwDuelStart(g, pick) {
+  let ch = pick;
+  if (!LW_CH[ch] || !g.chs.includes(ch)) { const [c, b] = fairNext(g.chs, g.chBag, g.ch); g.chBag = b; ch = c; }
   Object.assign(g, { ph: 'duel', ch, k: rid(), sec: {}, hold: {}, pickAt: 0, draw: 0, go: 0, end: 0, seq: null, tc: null });
-  if (ch === 'color') { g.tc = Math.floor(Math.random() * LW_COL.length); g.seq = lwSeq(g.tc); }
-  if (ch === 'color' || ch === 'taps') { g.go = Date.now() + LW_CD; g.end = g.go + LW_LEN + (ch === 'taps' ? 1500 : 300); }
+  if (ch === 'taps') { g.go = Date.now() + LW_CD; g.end = g.go + LW_LEN + 1500; }
 }
 function lwResolve(g, win) {
   Object.assign(g, { ph: 'res', win, rev: !!win && win === g.t, end: 0, pickAt: 0 });
   g.hist.push({ q: g.q, t: g.t, f: g.cur, rev: g.rev });
   g.cnt[g.t] = (g.cnt[g.t] || 0) + 1;
-}
-function lwColorJudge(g) {
-  const [a, b] = [g.cur, g.t], sa = g.sec[a], sb = g.sec[b];
-  const ok = s => s && s.x == null;
-  if (sa && sa.x) return lwResolve(g, b);
-  if (sb && sb.x) return lwResolve(g, a);
-  if (ok(sa) && ok(sb)) return lwResolve(g, sa.s < sb.s || (sa.s === sb.s && sa.ms < sb.ms) ? a : b);
-  if (ok(sa)) return lwResolve(g, a);
-  lwResolve(g, b); // רק t לחץ, או שאף אחד לא לחץ (תיקו = מי שנלחש עליו)
-}
-// לולאת צבעים חלקה (התקתוק הכללי איטי מדי בשביל זמן תגובה)
-function lwLoop() {
-  const el = document.getElementById('lwc'), g = R && R.s && R.s.g;
-  if (!el || !g || g.ph !== 'duel' || g.ch !== 'color') { R && (R.ui.lwRaf = 0); return; }
-  const t = lwHostNow() - g.go, slot = Math.floor(t / LW_SLOT), u = lwUi(g);
-  let bg = '#241e5e', tx = '';
-  if (t < 0) tx = String(Math.ceil(-t / 1000));
-  else if (slot < g.seq.length) { bg = LW_COL[g.seq[slot]][0]; tx = u.sent ? (u.res || '') : ''; }
-  else tx = '⏱';
-  if (el.dataset.bg !== bg) { el.style.background = bg; el.dataset.bg = bg; }
-  const s = el.querySelector('b'); if (s && s.textContent !== tx) s.textContent = tx;
-  R.ui.lwRaf = requestAnimationFrame(lwLoop);
-}
-function lwColorTap(e) {
-  e && e.preventDefault();
-  const g = R.s.g; if (!g || g.ph !== 'duel' || g.ch !== 'color') return;
-  const u = lwUi(g); if (u.sent || ![g.cur, g.t].includes(myId())) return;
-  const t = lwHostNow() - g.go, slot = Math.floor(t / LW_SLOT);
-  if (t < 0 || slot >= g.seq.length) return;
-  u.sent = 1;
-  if (g.seq[slot] === g.tc) { u.res = '✓'; buzz(30); roomA('d', { s: slot, ms: Math.round(t - slot * LW_SLOT) }); }
-  else { u.res = '✗'; buzz([80, 60, 80]); roomA('d', { x: 1 }); }
 }
 function lwTap(e) {
   e && e.preventDefault();
@@ -919,7 +875,7 @@ function lwHold(on, e) {
 const lwVs = g => `<div class="lw-vs"><span class="${g.win === g.cur ? 'w' : ''}">${nm(g.cur)}<small>לחש/ה</small></span><i>⚔️</i><span class="${g.win === g.t ? 'w' : ''}">${nm(g.t)}<small>נלחש/ה</small></span></div>`;
 RG.whisper = {
   tr: 'groups', n: 'לחישות', d: 'לחישה סודית, שם בקול, ודו־קרב על חשיפת השאלה', min: 3,
-  init: g => Object.assign(g, { ph: 'start', mode: LS.get('lwMode', 'nice') === 'hot' ? 'spicy' : LS.get('lwMode', 'nice'), chs: LS.get('lwCh', Object.keys(LW_CH)), hist: [], rc: {}, cnt: {}, bag: [], chBag: [], n: 0 }),
+  init: g => Object.assign(g, { ph: 'start', mode: LS.get('lwMode', 'nice') === 'hot' ? 'spicy' : LS.get('lwMode', 'nice'), chs: (x => x.length ? x : Object.keys(LW_CH))(LS.get('lwCh', Object.keys(LW_CH)).filter(k => LW_CH[k])), hist: [], rc: {}, cnt: {}, bag: [], chBag: [], n: 0 }),
   view(g) {
     const me = myId(), M = LW_MODES.find(m => m[0] === g.mode), duelist = [g.cur, g.t].includes(me);
     const demo = R.demo ? '<p class="note warn lw-demo">🤖 מצב הדגמה: נועה, רון ומאיה הם בוטים. בערב אמיתי כל אחד משחק מהטלפון שלו.</p>' : '';
@@ -928,11 +884,11 @@ RG.whisper = {
       const rules = `<div class="card g lw-rules"><span class="who">איך משחקים</span><ol>
         <li>האפליקציה לוחשת שאלה לטלפון של מישהו אחד. רק הוא רואה אותה.</li>
         <li>הוא בוחר שם ואומר אותו <b>בקול</b>. כולם שומעים רק את השם.</li>
-        <li>השניים נכנסים לדו־קרב. אם מי שנלחש עליו מנצח, השאלה נחשפת אצל כולם.</li>
+        <li>מי שנלחש עליו בוחר דו־קרב: אצבע מזל, אבן נייר ומספריים או הקשה מטורפת. אם הוא מנצח, השאלה נחשפת אצל כולם.</li>
         <li>תיקו? מי שנלחש עליו מנצח. והלחישה הבאה עוברת אליו.</li></ol></div>`;
       if (!amHost()) return hero + rules + waitLine('המארגן בוחר מצב ואתגרים');
       return hero + `<div class="tr-modes three">${LW_MODES.map(([k, ic, n, d]) => `<button class="${g.mode === k ? 'on' : ''}" onclick="${k === 'hot' ? 'lwAge()' : A('mode', k)}"><span>${ic}</span><b>${n}</b><small>${d}</small></button>`).join('')}</div>
-      <h2 class="sec">אתגרים בדו־קרב (מוגרל בכל סיבוב)</h2>
+      <h2 class="sec">אתגרים בדו־קרב (מי שנלחש עליו בוחר)</h2>
       <div class="lw-chs">${Object.entries(LW_CH).map(([k, c]) => `<button class="${g.chs.includes(k) ? 'on' : ''}" onclick="${A('ch', k)}"><span>${c.ic}</span><b>${c.n}</b></button>`).join('')}</div>` + rules + mainBtn('יאללה, ללחישה הראשונה 🤫', A('next'));
     }
     if (g.ph === 'pick') {
@@ -955,15 +911,16 @@ RG.whisper = {
       return `<div class="card g lw-named"><span class="who">${nm(g.cur)} ${rgi(g.cur, 'בחר', 'בחרה')} ב...</span><div class="lw-big">${nm(g.t)}</div><p class="hint">${sub}</p></div>` +
         (duelist || amHost() ? mainBtn('לדו־קרב ⚔️', A('duel')) : waitLine('מחכים לדו־קרב...'));
     }
+    if (g.ph === 'choose') {
+      return lwVs(g) + `<div class="card g lw-pick"><span class="who">⚔️ ${me === g.t ? 'את/ה בוחר/ת את הדו־קרב' : nm(g.t) + ' ' + rgi(g.t, 'בוחר', 'בוחרת') + ' את הדו־קרב'}</span>
+        ${me === g.t ? '<p class="hint">תבחר/י במה יש לך הכי הרבה סיכוי לנצח ולגלות את השאלה</p>' : ''}
+        <div class="lw-chs pick">${g.chs.map(k => `<button ${me === g.t || amHost() ? `onclick="${A('pickch', k)}"` : 'disabled'}><span>${LW_CH[k].ic}</span><b>${LW_CH[k].n}</b><small>${LW_CH[k].d}</small></button>`).join('')}
+        <button class="rnd" ${me === g.t || amHost() ? `onclick="${A('pickch', 'rnd')}"` : 'disabled'}><span>🎲</span><b>הפתעה</b><small>האפליקציה מגרילה</small></button></div></div>` +
+        (me !== g.t && amHost() ? waitLine('בתור מארגן אפשר גם לבחור במקומו') : me !== g.t ? waitLine('מחכים לבחירה...') : '');
+    }
     if (g.ph === 'duel') {
       const c = LW_CH[g.ch], u = lwUi(g), head = lwVs(g) + `<div class="lw-ch"><span>${c.ic}</span><b>${c.n}</b><small>${c.d}</small></div>`;
       const skip = amHost() ? ghostBtn('לדלג על הדו־קרב (השאלה נשארת סוד)', A('skipduel'), 'style="min-height:46px;font-size:15px"') : '';
-      if (g.ch === 'color') {
-        const tc = LW_COL[g.tc];
-        return head + `<div class="lw-target">לחצו על <b style="color:${tc[0]}">${tc[1]}</b></div>
-          <button id="lwc" class="lw-color ${duelist ? '' : 'watch'}" ${duelist ? 'onpointerdown="lwColorTap(event)"' : 'disabled'}><b></b></button>
-          ${duelist ? '' : '<p class="note" style="text-align:center">צופים: רק השניים לוחצים</p>'}` + skip;
-      }
       if (g.ch === 'taps') {
         if (!duelist) return head + `<div class="lw-countdown" data-ring="${g.go + LW_LEN}" data-rdur="${LW_LEN}"><div class="timer" data-end="${g.go + LW_LEN}" data-low="3">10</div></div>` + waitLine('מי יקיש יותר? 🔥') + skip;
         return head + `<div class="timer lw-tt" data-end="${g.go + LW_LEN}" data-low="3">10</div>
@@ -1010,12 +967,12 @@ RG.whisper = {
     if (a === 'skipq' && g.ph === 'pick' && x.from === g.cur) { g.own = 0; g.src = 'bank'; g.q = draw('lw_' + g.mode, WHISPER[g.mode]); return; }
     if (a === 'own' && g.ph === 'pick' && x.from === g.cur) { const t = String(d || '').trim().slice(0, 140); if (t) { g.q = t; g.own = 1; g.src = 'own'; } return; }
     if (a === 'src' && g.ph === 'pick' && x.from === g.cur && d === 'bank') { if (g.own) { g.own = 0; g.q = draw('lw_' + g.mode, WHISPER[g.mode]); } g.src = 'bank'; return; }
-    if (a === 'duel' && g.ph === 'named' && (duel.includes(x.from) || x.host)) return lwDuelStart(g);
+    if (a === 'duel' && g.ph === 'named' && (duel.includes(x.from) || x.host)) { if (g.chs.length > 1) g.ph = 'choose'; else lwDuelStart(g); return; }
+    if (a === 'pickch' && g.ph === 'choose' && (x.from === g.t || x.host)) return lwDuelStart(g, d);
     if (a === 'reveal' && g.ph === 'res' && x.from === g.cur && g.mode === 'nice') { g.rev = 1; g.hist[g.hist.length - 1].rev = true; return; }
     if (g.ph === 'duel' && duel.includes(x.from)) {
       if (a === 'd' && g.sec[x.from] == null) {
         g.sec[x.from] = d;
-        if (g.ch === 'color') { if (d && d.x) return lwColorJudge(g); if (g.sec[g.cur] && g.sec[g.t]) return lwColorJudge(g); g.end = Math.min(g.end, Date.now() + 600); }
         if (g.ch === 'taps' && g.sec[g.cur] != null && g.sec[g.t] != null) { const a1 = +g.sec[g.cur] || 0, b1 = +g.sec[g.t] || 0; lwResolve(g, a1 > b1 ? g.cur : g.t); }
         return;
       }
@@ -1051,14 +1008,12 @@ RG.whisper = {
   },
   timeUp(g) {
     if (g.ph !== 'duel') return;
-    if (g.ch === 'color') return lwColorJudge(g);
     if (g.ch === 'taps') { const a1 = +g.sec[g.cur] || 0, b1 = +g.sec[g.t] || 0; return lwResolve(g, a1 > b1 ? g.cur : g.t); }
     if (g.ch === 'finger' && g.pickAt && g.hold[g.cur] && g.hold[g.t]) return lwResolve(g, Math.random() < .5 ? g.cur : g.t);
   },
   tick(g) {
     lwBots(g);
     if (g.ph !== 'duel') return;
-    if (g.ch === 'color' && !R.ui.lwRaf && document.getElementById('lwc')) R.ui.lwRaf = requestAnimationFrame(lwLoop);
     if (g.ch === 'taps' && [g.cur, g.t].includes(myId())) {
       const u = lwUi(g), t = lwHostNow() - g.go, s = document.querySelector('#lwt small');
       if (s) { const tx = t < 0 ? 'מתכוננים... ' + Math.ceil(-t / 1000) : t <= LW_LEN ? 'להקיש! להקיש!' : 'נגמר!'; if (s.textContent !== tx) s.textContent = tx; }
@@ -1092,13 +1047,9 @@ function lwBots(g) {
     act(gg.cur, 'name', pick);
   });
   if (g.ph === 'named' && lwIsBot(g.cur) && lwIsBot(g.t)) lwBotLater(K + 'n', 2500, () => R.s.g.ph === 'named' && act(R.s.g.cur, 'duel'));
+  if (g.ph === 'choose' && lwIsBot(g.t)) lwBotLater(K + 'c', rnd(1200, 2200), () => R.s.g.ph === 'choose' && act(R.s.g.t, 'pickch', 'rnd'));
   if (g.ph !== 'duel') return;
   [g.cur, g.t].filter(lwIsBot).forEach(id => {
-    if (g.ch === 'color') {
-      const first = g.seq.indexOf(g.tc), wrong = Math.random() < .12;
-      const slot = wrong ? Math.max(0, first - 1) : first, ms = rnd(260, 700);
-      lwBotLater(K + id, g.go + slot * LW_SLOT + ms - Date.now(), () => { const gg = R.s.g; if (gg.ph === 'duel' && gg.k === g.k) act(id, 'd', wrong ? { x: 1 } : { s: slot, ms: Math.round(ms) }); });
-    }
     if (g.ch === 'taps') lwBotLater(K + id, g.go + LW_LEN + 200 - Date.now(), () => { const gg = R.s.g; if (gg.ph === 'duel' && gg.k === g.k) act(id, 'd', Math.round(rnd(32, 62))); });
     if (g.ch === 'rps' && !g.sec[id]) lwBotLater(K + id + (g.draw || 0), rnd(700, 2200), () => { const gg = R.s.g; if (gg.ph === 'duel' && gg.k === g.k && !gg.sec[id]) act(id, 'rps', rnd2(['r', 'p', 's'])); });
     if (g.ch === 'finger' && !g.hold[id]) lwBotLater(K + id + 'h', rnd(500, 1200), () => { const gg = R.s.g; if (gg.ph === 'duel' && gg.k === g.k && !gg.hold[id]) act(id, 'h', 1); });

@@ -1340,3 +1340,9 @@ body.room-still .lw-big{animation:none}
 .lw-src b{display:block;margin-top:6px;font-size:17px}
 .lw-src small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
 .lw-demo{margin:0 0 10px;text-align:center}
+.lw-chs.pick{grid-template-columns:1fr;margin:12px 0 0}
+.lw-chs.pick button{opacity:1;text-align:start;flex-wrap:wrap;column-gap:10px;border-color:rgba(255,127,208,.5)}
+.lw-chs.pick button span{font-size:30px}
+.lw-chs.pick button small{flex-basis:100%;font-weight:500;color:var(--muted);font-size:13px;padding-inline-start:40px;margin-top:-4px}
+.lw-chs.pick button.rnd{border-style:dashed}
+.lw-chs.pick button[disabled]{opacity:.6}
