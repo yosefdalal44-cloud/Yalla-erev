@@ -527,7 +527,7 @@ const WH_HEART = 'M0 9C0-3-18-5-18 7c0 11 18 19 18 25 0-6 18-14 18-25C18-5 0-3 0
 /* o: {from, to, el, spun, on} */
 function whWheel(o) {
   const left = Math.max(0, WH_MS - o.el), go = o.spun && left > 0, st = 360 / WH().length, h = st / 2 * Math.PI / 180;
-  return `<div class="wh ${o.spun ? (left > 0 ? 'spun' : 'done') : ''}" style="--d:${o.spun ? left : 0}ms">
+  return `<div class="wh ${o.spun ? (left > 0 ? 'spun' : 'done') : ''} ${o.gold ? 'gold' : ''}" style="--d:${o.spun ? left : 0}ms">
   <div class="wh-disc ${go ? 'go' : ''}" style="--from:${o.from}deg;--to:${o.to}deg;${go ? `animation-delay:-${o.el}ms` : ''}">${whSvg()}</div>
   ${o.spun ? `<svg class="wh-glow" viewBox="-112 -112 224 224" aria-hidden="true"><path d="M0 0L${(-100 * Math.sin(h)).toFixed(2)} ${(-100 * Math.cos(h)).toFixed(2)}A100 100 0 0 1 ${(100 * Math.sin(h)).toFixed(2)} ${(-100 * Math.cos(h)).toFixed(2)}Z"/></svg>` : ''}
   <svg class="wh-ptr" viewBox="-22 -10 44 46" aria-hidden="true"><path d="${WH_HEART}" transform="translate(0 -4) scale(1.05)" fill="#f5c06a" stroke="#7a4a12" stroke-width="1.6"/></svg>
@@ -539,25 +539,52 @@ const whCard = (c, who, q, d, extra = '') => `<div class="card c wh-card" style=
 const whRule = r => r && r.left > 0 ? `<div class="wh-rule"><b>📜 חוק בתוקף ל${r.who}</b><span>${r.q}</span><small>${r.left === 1 ? 'תור אחרון' : `עוד ${r.left} תורות`}</small></div>` : '';
 const WH_RULE_LEN = 3;
 /* בוחר סוג משימה וקלף ומכין סיבוב חדש (משותף לטלפון אחד ולחדר) */
+const WH_GOLD_N = 5;
+const WH_GOLD_C = { id: 'gold', n: 'סיבוב זהב', ic: '✨', col: '#d4a017', d: 'שניכם ביחד, באותו רגע' };
+const whGoldNext = g => ((g.n || 0) + 1) % WH_GOLD_N === 0;
+const whCat = g => g.gold ? WH_GOLD_C : WH()[g.cat];
+const whDraw = g => g.gold ? draw('whGold', window.WHEEL_GOLD) : draw('wh' + g.cat, WH()[g.cat].cards);
 function whPick(g) {
   const cs = WH(), [c, b] = fairNext(cs.map((_, i) => i), g.bag, g.cat);
-  g.bag = b; g.cat = c; g.q = draw('wh' + c, cs[c].cards);
+  g.gold = whGoldNext(g); g.bag = b; g.cat = c; g.q = whDraw(g);
   g.from = g.rot; g.rot = whRot(g.rot, c, cs.length); g.t0 = Date.now(); g.n = (g.n || 0) + 1; g.ph = 'card';
+}
+/* סוגרים משימה: חוק, ניקוד ויומן הערב (למסך הסיום) */
+function whClose(g, ok, text) {
+  const c = whCat(g);
+  if (g.rule && --g.rule.left <= 0) g.rule = null;
+  if (ok && c.rule) g.rule = { who: g.ruleWho, q: esc(text), left: WH_RULE_LEN };
+  if (ok) { g.hearts++; (g.log = g.log || []).push({ t: g.gold ? -1 : g.t, id: c.id, q: text }); }
+  g.t = 1 - g.t; g.ph = 'spin'; g.t0 = 0; g.end = 0; g.peek = 0; g.gold = 0;
+}
+/* מסך "סיום הערב": כמה עשיתם, מה כל אחד עשה, וחשיפת המשימות הסודיות */
+function whEnd(g, names, mark, btns) {
+  const log = g.log || [], cnt = i => log.filter(x => x.t === i).length, both = log.filter(x => x.t === -1).length;
+  const sec = log.map((x, i) => [x, i]).filter(([x]) => x.id === 'secret'), sx = g.sx || {};
+  return `<div class="card c wh-end"><div class="wh-end-h">🌙</div><div class="q">סיום הערב</div>
+  <div class="wh-big">💞 ${log.length}</div><p class="hint">משימות שעשיתם הערב</p>
+  <div class="reveal">${names.map((n, i) => `<div><small>${n}</small><b>${cnt(i)}</b></div>`).join('')}</div>
+  ${both ? `<p class="hint">✨ ועוד ${both} ${both === 1 ? 'סיבוב זהב' : 'סיבובי זהב'} ביחד</p>` : ''}
+  ${sec.length ? `<h2 class="sec">🕵️ חשיפת המשימות הסודיות</h2><div class="wh-secs">${sec.map(([x, i]) => `<div class="wh-sx ${sx[i] === 1 ? 'ok' : sx[i] === 0 ? 'no' : ''}"><small>${names[x.t]}</small><span>${esc(x.q)}</span>
+    ${mark ? `<div class="two"><button class="btn ghost" onclick="${mark(i, 1)}">בוצע ✓</button><button class="btn ghost" onclick="${mark(i, 0)}">עלו על זה 😅</button></div>` : sx[i] === 1 ? '<b>בוצע ✓</b>' : sx[i] === 0 ? '<b>עלו על זה 😅</b>' : ''}</div>`).join('')}</div>` : ''}
+  </div>${btns}`;
 }
 function wheel() {
   const t = S.cg[0] !== S.cg[1] ? (Math.random() < .5 ? 0 : 1) : 0;
-  G = { t, hearts: 0, rot: 0, from: 0, t0: 0, bag: [], cat: null, ph: 'spin' }; whView();
+  G = { t, hearts: 0, rot: 0, from: 0, t0: 0, bag: [], cat: null, ph: 'spin', log: [], sx: {} }; whView();
 }
 function whView() {
   const el = Date.now() - G.t0, left = Math.max(0, WH_MS - el), name = esc(S.couple[G.t]);
-  const top = `${bar('גלגל הלב')}${whHead(G.hearts, name)}${whRule(G.rule)}${whWheel({ from: G.from, to: G.rot, el, spun: G.ph === 'card', on: G.ph === 'spin' ? 'whSpin()' : '' })}`;
-  if (G.ph === 'spin') return render(`${top}<p class="wh-call">${name}, ${gi(G.t, 'תורך', 'תורך')}. ${gi(G.t, 'מוכן', 'מוכנה')}?</p><button class="btn pink wh-go" onclick="whSpin()">סובב אותי</button>`);
-  const c = WH()[G.cat], q = gc(G.q, G.t), d = gc(c.d, G.t), who = `${name} ${gi(G.t, 'מבצע', 'מבצעת')}`;
+  if (G.ph === 'end') return render(`${bar('גלגל הלב')}${whEnd(G, S.couple.map(esc), (i, v) => `G.sx[${i}]=${v};whView()`, `<button class="btn pink" onclick="G.ph='spin';whView()">ממשיכים לשחק</button><button class="btn ghost" onclick="go(menu)">לתפריט המשחקים</button>`)}`);
+  const top = `${bar('גלגל הלב')}${whHead(G.hearts, name)}${whRule(G.rule)}${whWheel({ from: G.from, to: G.rot, el, spun: G.ph === 'card', on: G.ph === 'spin' ? 'whSpin()' : '', gold: G.ph === 'spin' ? whGoldNext(G) : G.gold })}`;
+  if (G.ph === 'spin') return render(`${top}${whGoldNext(G) ? '<p class="wh-gold-call">✨ סיבוב זהב! מה שייצא, שניכם עושים ביחד</p>' : ''}<p class="wh-call">${name}, ${gi(G.t, 'תורך', 'תורך')}. ${gi(G.t, 'מוכן', 'מוכנה')}?</p><button class="btn pink wh-go" onclick="whSpin()">סובב אותי</button>
+  ${G.hearts ? `<button class="btn ghost" onclick="G.ph='end';whView()">🌙 סיום הערב</button>` : ''}`);
+  const c = whCat(G), q = gc(G.q, G.t), d = gc(c.d, G.t), who = G.gold ? 'שניכם ביחד' : `${name} ${gi(G.t, 'מבצע', 'מבצעת')}`;
   if (c.secret && !G.peek) return render(`${top}<div ${afterAttr(left)}>${whCard(c, who, null, `רק ${name} ${gi(G.t, 'מסתכל', 'מסתכלת')} עכשיו על המסך. ${esc(S.couple[1 - G.t])}, להסתובב!`)}
   <button class="btn pink" onclick="G.peek=1;G.t0=0;whView()">זה אני, להציץ</button></div>`);
   render(`${top}<div ${afterAttr(left)}>${whCard(c, who, q, c.secret ? `${gi(G.t, 'זכור', 'זכרי')} את המשימה ו${gi(G.t, 'הסתר', 'הסתירי')} את המסך. בסוף הערב ${gi(G.t, 'תגלה', 'תגלי')} אם ${gi(G.t, 'הצלחת', 'הצלחת')}` : c.rule ? `${d}. ${gi(G.t, 'מקבל', 'מקבלת')}? החוק נכנס לתוקף` : d, c.timer ? '<div id="tm"></div>' : '')}
   ${c.timer ? `<button class="btn ghost" id="tb" onclick="whTimer(${c.timer})">⏱️ להפעיל ${c.timer} שניות</button>` : ''}
-  <button class="btn pink" onclick="whDone(1)">${c.secret ? 'שמרתי בסוד 🤫' : c.rule ? 'החוק בתוקף 📜' : 'עשיתי! 💞'}</button>
+  <button class="btn pink" onclick="whDone(1)">${G.gold ? 'עשינו! ✨' : c.secret ? 'שמרתי בסוד 🤫' : c.rule ? 'החוק בתוקף 📜' : 'עשיתי! 💞'}</button>
   <div class="two"><button class="btn ghost" onclick="whOther()">קלף אחר</button><button class="btn ghost" onclick="whDone(0)">ויתור, התור עובר</button></div></div>`);
 }
 function whTimer(sec) {
@@ -568,12 +595,10 @@ function whSpin() {
   if (G.ph !== 'spin') return;
   gate('wheel', 'card', () => { whPick(G); whTicks(G.from, G.rot, 0); buzz(20); whView(); });
 }
-function whOther() { gate('wheel', 'card', () => { stopTimer(); G.q = draw('wh' + G.cat, WH()[G.cat].cards); G.t0 = 0; G.peek = 0; whView(); }); }
+function whOther() { gate('wheel', 'card', () => { stopTimer(); G.q = whDraw(G); G.t0 = 0; G.peek = 0; whView(); }); }
 function whDone(ok) {
-  stopTimer(); const c = WH()[G.cat];
-  if (G.rule && --G.rule.left <= 0) G.rule = null;
-  if (ok && c.rule) G.rule = { who: esc(S.couple[G.t]), q: esc(gc(G.q, G.t)), left: WH_RULE_LEN };
-  if (ok) { G.hearts++; beep(990, .12); } G.t = 1 - G.t; G.ph = 'spin'; G.t0 = 0; G.peek = 0; whView();
+  stopTimer(); G.ruleWho = esc(S.couple[G.t]); const text = G.gold ? G.q : gc(G.q, G.t);
+  if (ok) beep(990, .12); whClose(G, ok, text); whView();
 }
 
 /* ================= קבוצות ================= */

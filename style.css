@@ -1269,3 +1269,15 @@ body.cpx[data-cp=wheel]{--ca:#ff7aa2;--cb:#b2335c;--ct:#2b0a14}
 .wh-rule{display:grid;gap:2px;margin:0 0 8px;padding:9px 14px;border-radius:14px;background:linear-gradient(90deg,rgba(185,119,46,.28),rgba(185,119,46,.12));border:1px solid rgba(245,192,106,.45);font-size:15px;animation:deal .35s ease-out}
 .wh-rule b{color:#f5c06a;font-size:13px}.wh-rule small{color:var(--muted);font-size:12px}
 .q.wh-sec{font-size:56px;filter:drop-shadow(0 0 18px rgba(120,130,255,.6))}
+/* סיבוב זהב + סיום הערב */
+.wh.gold .wh-disc{filter:drop-shadow(0 0 22px rgba(255,200,60,.75)) drop-shadow(0 16px 26px rgba(0,0,0,.6))}
+.wh.gold::before{background:radial-gradient(circle,rgba(255,205,80,.45),rgba(255,170,40,.15) 45%,transparent 70%)}
+.wh.gold .wh-hub{border-color:#ffe08a;box-shadow:0 0 0 4px rgba(0,0,0,.35),0 0 30px 2px rgba(255,205,80,.9)}
+.wh-gold-call{text-align:center;margin:6px 0 0;font-weight:800;color:#ffd76a;text-shadow:0 0 14px rgba(255,200,60,.6);animation:pulse 1.6s ease-in-out infinite}
+.wh-end{text-align:center}.wh-end-h{font-size:44px}
+.wh-big{font:900 52px "Frank Ruhl Libre",serif;color:var(--ca);margin:6px 0 0}
+.wh-secs{display:grid;gap:10px;text-align:right}
+.wh-sx{border:1px solid rgba(120,130,255,.35);background:rgba(57,73,171,.16);border-radius:14px;padding:10px 12px;display:grid;gap:6px}
+.wh-sx small{color:#aab4ff;font-weight:700}.wh-sx b{color:var(--ink)}
+.wh-sx.ok{border-color:#4caf50;background:rgba(76,175,80,.16)}.wh-sx.no{opacity:.75}
+.wh-sx .two{margin:0}.wh-sx .btn{padding:8px;font-size:15px;min-height:0}
