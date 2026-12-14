@@ -1322,6 +1322,8 @@ function roomPlayerMsg(m) {
   const q = new URLSearchParams(location.search);
   const pm = location.pathname.match(/^\/r\/(\d{6})\/?$/);
   const code = pm ? pm[1] : (q.get('room') || '').replace(/\D/g, ''), hostCode = (q.get('host') || '').replace(/\D/g, '');
+  // קישור סודי להדגמה (לא מופיע באפליקציה): /?lwdemo
+  if (q.has('lwdemo')) { history.replaceState(null, '', '/'); S.mode = 'groups'; return lwDemo(); }
   if (hostCode) {
     let h = null; try { h = JSON.parse(sessionStorage.getItem('ye_room_host') || 'null'); } catch (e) {}
     if (h && h.code === hostCode && h.s && h.s.players && Date.now() - h.t < 12 * 3600e3) return roomHostStart(h.code, h.me, h.s);
