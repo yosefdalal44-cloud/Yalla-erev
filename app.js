@@ -315,6 +315,7 @@ const GAMES = {
   ],
   groups: [
     { id: 'gtod', n: 'אמת או חובה', d: 'מסובבים בקבוק שבוחר באקראי מי בתור', f: gTod },
+    { id: 'whisper', n: 'לחישות', d: 'כל אחד מהטלפון שלו: לחישה סודית, שם בקול ודו־קרב', f: lwSolo },
     { id: 'whoami', n: 'מי אני?', d: 'טלפון על המצח, כולם מתארים, 60 שניות', f: () => wordGame('whoami') },
     { id: 'trivia', n: 'טריוויה ישראלית', d: 'ביחד או בשתי קבוצות, מאות שאלות', f: trivia },
     { id: 'likely', n: 'מי הכי סביר ש...', d: 'כל אחד מצביע בסוד, ומי שנבחר הכי הרבה זוכה', f: likely },
@@ -328,6 +329,7 @@ const GAMES = {
 /* סמל לכל משחק קבוצתי בתפריט, בצבע של העיצוב שלו */
 const GM_IC = {
   gtod: '<path d="M10.2 2h3.6v3.2l1.2 2.3V20a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2V7.5l1.2-2.3z" transform="rotate(-35 12 12)"/>',
+  whisper: '<path d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M9 10.5h6" stroke="#1a1035" stroke-width="2" stroke-linecap="round"/>',
   whoami: '<circle cx="12" cy="8" r="5.2"/><path d="M2.8 22c0-5 4.1-8 9.2-8s9.2 3 9.2 8z"/><text x="12" y="10.9" text-anchor="middle" font-size="8" font-weight="900" fill="#1a1035">?</text>',
   trivia: '<path d="M5 17.5a7 7 0 0 1 14 0z"/><rect x="3" y="18.5" width="18" height="3.5" rx="1.2"/><path d="M12 2v3M5.6 4.6l1.8 2.2M18.4 4.6l-1.8 2.2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   likely: '<path d="M7 3h10v5a5 5 0 0 1-10 0zM10.5 13.5h3v3.5h-3zM7.5 18h9v3h-9z"/><path d="M7 5H4v1.5A3.5 3.5 0 0 0 7.5 10M17 5h3v1.5A3.5 3.5 0 0 1 16.5 10" fill="none" stroke="currentColor" stroke-width="1.8"/>',
@@ -346,6 +348,13 @@ function menu() {
   ${c ? CP_HERO : `<div class="together"><span class="gm-av">${S.players.slice(0, 5).map(p => `<i>${esc(p.slice(0, 1))}</i>`).join('')}${S.players.length > 5 ? `<i>+${S.players.length - 5}</i>` : ''}</span><span><b>${S.players.length} משחקים ביחד</b>${S.players.map(esc).join(' · ')}</span></div><h2 class="hm-h">בוחרים משחק</h2>`}
   <div class="games ${c ? 'c-mode' : 'g-mode'}">${GAMES[S.mode].map((g, i) => `<button class="game" data-g="${g.id}" onclick="startGame('${g.id}')"><span class="n">${c || !GM_IC[g.id] ? i + 1 : `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${GM_IC[g.id]}</svg>`}</span><span><b>${g.n}</b><small>${g.d}</small></span></button>`).join('')}</div>
   ${ownMain() ? '' : `<button class="btn ${c ? 'pink' : 'gold'}" onclick="paywall(menu)">לפתוח את הכל לתמיד ב־${PLANS.life.p} ₪</button>`}`);
+}
+/* לחישות עובד רק בחדר: לכל אחד צריך טלפון משלו כדי שהשאלה תגיע רק אליו */
+function lwSolo() {
+  render(`${bar('לחישות')}<div class="card g lw-solo"><div class="lw-ear">🤫</div><div class="q">לחישות משחקים כל אחד מהטלפון שלו</div>
+  <p>האפליקציה לוחשת שאלה לטלפון של מישהו אחד, הוא אומר שם בקול, ושניהם נכנסים לדו־קרב על חשיפת השאלה.</p>
+  <p class="hint">פותחים חדר, החברים סורקים את הברקוד, ובוחרים "לחישות" ברשימת המשחקים.</p></div>
+  <button class="btn gold" onclick="go(roomHostSetup)">📱 לפתוח חדר</button>`);
 }
 function startGame(id) { const g = GAMES[S.mode].find(x => x.id === id); G = {}; CPID = S.mode === 'couples' ? id : 0; go(g.f); }
 
