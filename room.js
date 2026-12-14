@@ -627,14 +627,13 @@ function roomText() { const el = $('#ans'), v = el && el.value.trim(); if (!v) r
 
 RG.wheel = {
   tr: 'couples', n: 'גלגל הלב', d: 'כל אחד בתורו מסובב, והגלגל מופיע אצל שניכם', min: 2, max: 2,
-  init: g => Object.assign(g, { t: Math.random() < .5 ? 0 : 1, hearts: 0, ph: 'spin', rot: 0, from: 0, t0: 0, bag: [], cat: null, n: 0, hot: whHotOn() }),
+  init: g => Object.assign(g, { t: Math.random() < .5 ? 0 : 1, hearts: 0, ph: 'spin', rot: 0, from: 0, t0: 0, bag: [], cat: null, n: 0 }),
   view(g) {
     const ids = coupleIds(), t = ids[g.t], mine = t === myId(), can = mine || amHost();
     const el = Date.now() - (R.skew || 0) - g.t0, left = Math.max(0, WH_MS - el);
     if (g.ph === 'card' && left > 0 && R.ui.whS !== g.n) { R.ui.whS = g.n; whTicks(g.from, g.rot, el); }
     const top = whHead(g.hearts, nm(t)) + whRule(g.rule) + whWheel({ from: g.from, to: g.rot, el, spun: g.ph === 'card', on: g.ph === 'spin' && can ? A('spin') : '' });
-    if (g.ph === 'spin') return top + (can ? `<p class="wh-call">${mine ? `${rgi(t, 'תורך', 'תורך')}. ${rgi(t, 'מוכן', 'מוכנה')}?` : `התור של ${nm(t)}`}</p>` + mainBtn('סובב אותי', A('spin'), 'style="font-size:22px"') : waitLine(`מחכים ש${nm(t)} ${rgi(t, 'יסובב', 'תסובב')} את הגלגל`)) +
-      (amHost() ? whHotBtn(g.hot, A('hot')) : g.hot ? '<p class="note" style="text-align:center">💋🔥 מצב יותר נשיקות ונועז פועל</p>' : '');
+    if (g.ph === 'spin') return top + (can ? `<p class="wh-call">${mine ? `${rgi(t, 'תורך', 'תורך')}. ${rgi(t, 'מוכן', 'מוכנה')}?` : `התור של ${nm(t)}`}</p>` + mainBtn('סובב אותי', A('spin'), 'style="font-size:22px"') : waitLine(`מחכים ש${nm(t)} ${rgi(t, 'יסובב', 'תסובב')} את הגלגל`));
     const c = WH()[g.cat], who = mine ? rgi(t, 'אתה מבצע', 'את מבצעת') : `${nm(t)} ${rgi(t, 'מבצע', 'מבצעת')}`, d = rgc(c.d, t);
     if (c.secret && !mine) return top + `<div ${afterAttr(left)}>` + whCard(c, who, null, `משימה סודית ל${nm(t)}. רק ${rgi(t, 'הוא יודע', 'היא יודעת')} מה צריך לעשות עד סוף הערב 😏`) + (amHost() ? ghostBtn('להמשיך', A('done', 1)) : '') + '</div>';
     return top + `<div ${afterAttr(left)}>` + whCard(c, who, rgc(g.q, t), c.secret ? `${rgi(t, 'זכור', 'זכרי')} את המשימה. ${nm(other(t))} לא ${rgi(other(t), 'רואה', 'רואה')} אותה` : d, c.timer ? timerEl(g, 10) : '') +
@@ -644,7 +643,6 @@ RG.wheel = {
   act(g, a, d, x) {
     const t = coupleIds()[g.t];
     if (a === 'spin' && g.ph === 'spin' && (x.host || x.from === t)) return x.gate('wheel', 'card', () => whPick(g));
-    if (a === 'hot' && x.host) { g.hot = !g.hot; LS.set('whHot', g.hot); return; }
     if (a === 'other' && g.ph === 'card') return x.gate('wheel', 'card', () => { g.q = draw('wh' + g.cat, WH()[g.cat].cards); g.t0 = 0; g.end = 0; });
     if (a === 'timer' && g.ph === 'card' && WH()[g.cat].timer) return startTimer(g, WH()[g.cat].timer);
     if (a === 'done' && g.ph === 'card') {
