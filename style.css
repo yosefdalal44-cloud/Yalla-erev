@@ -1332,3 +1332,10 @@ body.room-still .lw-big{animation:none}
 .lw-list{list-style:none;margin:8px 0 0;padding:0;text-align:start}
 .lw-list li{padding:10px 12px;margin:6px 0;border-radius:14px;background:rgba(255,255,255,.06);font-weight:700}
 .lw-list small{display:block;font-weight:500;color:var(--muted);font-size:13px}
+.lw-ta{width:100%;resize:none;margin-top:10px;font-size:18px;line-height:1.4;min-height:96px}
+.lw-src{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.lw-src button{padding:18px 8px;border-radius:20px;background:#1a1242;border:2px solid rgba(255,127,208,.45);text-align:center;transition:transform .12s}
+.lw-src button:active{transform:scale(.96)}
+.lw-src span{display:block;font-size:36px;line-height:1.1}
+.lw-src b{display:block;margin-top:6px;font-size:17px}
+.lw-src small{display:block;color:var(--muted);font-size:13px;margin-top:2px}

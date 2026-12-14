@@ -830,6 +830,11 @@ const LW_COL = [['#ff4f6d', 'אדום'], ['#2f7de8', 'כחול'], ['#ffc233', '�
 const LW_RPS = { r: ['✊', 'אבן'], p: ['✋', 'נייר'], s: ['✌️', 'מספריים'] };
 const LW_SLOT = 800, LW_CD = 3000, LW_LEN = 10000;
 const lwHostNow = () => Date.now() - (R.skew || 0);
+function lwOwn() {
+  const el = $('#lwq'), v = el && el.value.trim();
+  if (!v || v.length < 4) return shake(el);
+  R.ui.lwW = 0; roomA('own', v); roomRender();
+}
 function lwUi(g) { if (!R.ui.lw || R.ui.lw.k !== g.k) R.ui.lw = { k: g.k }; return R.ui.lw; }
 // רצף צבעים ל־10 שניות: בלי אותו צבע פעמיים ברצף, והצבע המבוקש מופיע לראשונה רק אחרי כמה החלפות
 function lwSeq(tc) {
@@ -930,10 +935,18 @@ RG.whisper = {
       <div class="lw-chs">${Object.entries(LW_CH).map(([k, c]) => `<button class="${g.chs.includes(k) ? 'on' : ''}" onclick="${A('ch', k)}"><span>${c.ic}</span><b>${c.n}</b></button>`).join('')}</div>` + rules + mainBtn('יאללה, ללחישה הראשונה 🤫', A('next'));
     }
     if (g.ph === 'pick') {
-      if (me === g.cur) return `<div class="card g lw-secret"><span class="who">🤫 לחישה רק בשבילך</span><div class="q">${esc(g.q)}</div>
+      if (R.ui.lwN !== g.n) { R.ui.lwN = g.n; R.ui.lwW = 0; }
+      if (me === g.cur && !g.src && !R.ui.lwW) return `<div class="card g lw-secret"><span class="who">🤫 ${esc(pName(me))}, תורך ללחוש</span><div class="q">איזו לחישה?</div>
+        <div class="lw-src"><button onclick="${A('src', 'bank')}"><span>🎲</span><b>שאלה מהמאגר</b><small>האפליקציה בוחרת לך שאלה</small></button>
+        <button onclick="R.ui.lwW=1;roomRender();setTimeout(()=>{const t=$('#lwq');t&&t.focus()},50)"><span>✍️</span><b>לחישה אישית</b><small>כותבים שאלה משלך</small></button></div></div>`;
+      if (me === g.cur && R.ui.lwW) return `<div class="card g lw-secret"><span class="who">✍️ לחישה אישית</span>
+        <p class="hint">כותבים שאלה שמתחילה ב"מי פה..." או "עם מי...". רק את/ה ${g.mode === 'nice' ? 'תראה אותה, אלא אם יחשפו אותה. שיהיה משהו טוב 💛' : 'תראה אותה, אלא אם יחשפו אותה.'}</p>
+        <textarea id="lwq" class="inp lw-ta" maxlength="140" rows="3" placeholder="מי פה..."></textarea></div>` + mainBtn('ללחוש את זה 🤫', 'lwOwn()') + ghostBtn('חזרה', 'R.ui.lwW=0;roomRender()');
+      if (me === g.cur) return `<div class="card g lw-secret"><span class="who">🤫 ${g.own ? 'השאלה שכתבת' : 'לחישה רק בשבילך'}</span><div class="q">${esc(g.q)}</div>
         <p class="hint">בוחרים שם, ואומרים אותו בקול. רק את השם!</p>
-        <div class="lk-names">${P().filter(p => p.id !== me).map(p => `<button onclick="${A('name', p.id)}">${esc(p.name)}</button>`).join('')}</div></div>` + ghostBtn('שאלה אחרת', A('skipq'));
-      return hero + `<div class="card g lw-wait"><div class="lw-ear">👂</div><div class="q">${nm(g.cur)} ${rgi(g.cur, 'קיבל', 'קיבלה')} לחישה...</div><p class="hint">רק ${nm(g.cur)} ${rgi(g.cur, 'רואה', 'רואה')} את השאלה. עוד רגע נשמע שם.</p></div>` +
+        <div class="lk-names">${P().filter(p => p.id !== me).map(p => `<button onclick="${A('name', p.id)}">${esc(p.name)}</button>`).join('')}</div></div>` +
+        `<div class="two">${ghostBtn('🔀 שאלה אחרת', A('skipq'), 'style="min-height:48px;font-size:16px"')}${ghostBtn('✍️ לחישה אישית', 'R.ui.lwW=1;roomRender();setTimeout(()=>{const t=$(\'#lwq\');t&&t.focus()},50)', 'style="min-height:48px;font-size:16px"')}</div>`;
+      return hero + `<div class="card g lw-wait"><div class="lw-ear">👂</div><div class="q">${g.src ? `${nm(g.cur)} ${rgi(g.cur, 'קיבל', 'קיבלה')} לחישה...` : `תור ${nm(g.cur)} ללחוש...`}</div><p class="hint">${g.src ? `רק ${nm(g.cur)} ${rgi(g.cur, 'רואה', 'רואה')} את השאלה. עוד רגע נשמע שם.` : `${rgi(g.cur, 'בוחר', 'בוחרת')} שאלה מהמאגר או לחישה אישית`}</p></div>` +
         (amHost() ? ghostBtn('לדלג על התור', A('skipturn')) : '');
     }
     if (g.ph === 'named') {
@@ -975,7 +988,7 @@ RG.whisper = {
       const rpsLine = g.ch === 'rps' && g.sec[g.cur] && g.sec[g.t] ? `<p class="hint">${nm(g.cur)} ${LW_RPS[g.sec[g.cur]][0]} מול ${LW_RPS[g.sec[g.t]][0]} ${nm(g.t)}</p>` : '';
       const tapLine = g.ch === 'taps' ? `<p class="hint">${nm(g.cur)} ${g.sec[g.cur] || 0} הקשות מול ${g.sec[g.t] || 0} של ${nm(g.t)}</p>` : '';
       const head = lwVs(g) + `<div class="lw-wbox">${g.win ? `🏆 ${nm(g.win)} ${rgi(g.win, 'ניצח', 'ניצחה')}!${meWin ? ' (זה את/ה!)' : ''}` : 'הדו־קרב בוטל'}</div>` + rpsLine + tapLine;
-      const q = g.rev ? `<div class="card g lw-reveal"><span class="who">השאלה הייתה</span><div class="q">${esc(g.q)}</div><p class="hint">והתשובה: ${nm(g.t)} ${M[1]}</p></div>`
+      const q = g.rev ? `<div class="card g lw-reveal"><span class="who">${g.own ? 'השאלה ש' + nm(g.cur) + ' ' + rgi(g.cur, 'כתב', 'כתבה') : 'השאלה הייתה'}</span><div class="q">${esc(g.q)}</div><p class="hint">והתשובה: ${nm(g.t)} ${M[1]}</p></div>`
         : `<div class="card g lw-wait"><div class="lw-ear">🔒</div><div class="q">השאלה נשארת סוד</div><p class="hint">${me === g.t ? 'רק ' + nm(g.cur) + ' ' + rgi(g.cur, 'יודע', 'יודעת') + '... ' : ''}${g.mode !== 'nice' ? 'בסוף הערב כל אחד יוכל לגלות מה לחשו עליו' : ''}</p></div>`;
       const anyway = !g.rev && g.mode === 'nice' && me === g.cur ? mainBtn('לגלות בכל זאת 💛', A('reveal')) : '';
       return head + q + anyway + (amHost() ? mainBtn('הלחישה הבאה 🤫', A('next')) + ghostBtn('סיום ותוצאות', A('end')) : waitLine(`הלחישה הבאה הולכת ל${nm(g.t)}`));
@@ -993,7 +1006,9 @@ RG.whisper = {
   act(g, a, d, x) {
     const duel = [g.cur, g.t];
     if (a === 'name' && g.ph === 'pick' && x.from === g.cur) { if (!P().some(p => p.id === d) || d === g.cur) return; g.t = d; g.ph = 'named'; return; }
-    if (a === 'skipq' && g.ph === 'pick' && x.from === g.cur) { g.q = draw('lw_' + g.mode, WHISPER[g.mode]); return; }
+    if (a === 'skipq' && g.ph === 'pick' && x.from === g.cur) { g.own = 0; g.src = 'bank'; g.q = draw('lw_' + g.mode, WHISPER[g.mode]); return; }
+    if (a === 'own' && g.ph === 'pick' && x.from === g.cur) { const t = String(d || '').trim().slice(0, 140); if (t) { g.q = t; g.own = 1; g.src = 'own'; } return; }
+    if (a === 'src' && g.ph === 'pick' && x.from === g.cur && d === 'bank') { if (g.own) { g.own = 0; g.q = draw('lw_' + g.mode, WHISPER[g.mode]); } g.src = 'bank'; return; }
     if (a === 'duel' && g.ph === 'named' && (duel.includes(x.from) || x.host)) return lwDuelStart(g);
     if (a === 'reveal' && g.ph === 'res' && x.from === g.cur && g.mode === 'nice') { g.rev = 1; g.hist[g.hist.length - 1].rev = true; return; }
     if (g.ph === 'duel' && duel.includes(x.from)) {
@@ -1025,7 +1040,7 @@ RG.whisper = {
     const nx = () => x.gate('whisper', 'card', () => {
       if (g.ph !== 'start') lwNextWho(g); else roomPick(g);
       g.rc[g.cur] = (g.rc[g.cur] || 0) + 1;
-      Object.assign(g, { q: draw('lw_' + g.mode, WHISPER[g.mode]), t: null, win: null, rev: false, sec: {}, ph: 'pick', end: 0 }); g.n++;
+      Object.assign(g, { q: draw('lw_' + g.mode, WHISPER[g.mode]), own: 0, src: null, t: null, win: null, rev: false, sec: {}, ph: 'pick', end: 0 }); g.n++;
     });
     if (a === 'next' && (g.ph === 'start' || g.ph === 'res')) nx();
     if (a === 'skipturn' && g.ph === 'pick') { g.t = null; nx(); }
