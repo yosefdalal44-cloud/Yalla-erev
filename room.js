@@ -812,7 +812,14 @@ RG.spicy = {
 /* ---------- קבוצות: לחישות ----------
    האפליקציה לוחשת שאלה לטלפון של שחקן אחד. הוא בוחר שם ואומר אותו בקול, ושניהם נכנסים לדו־קרב של עד 10 שניות.
    מי שנלחש עליו מנצח = השאלה נחשפת אצל כולם. תיקו = מי שנלחש עליו מנצח. מי שנלחש עליו מקבל את הלחישה הבאה. */
-const LW_MODES = [['nice', '💛', 'פרגונים', 'שאלות שמחמיאות'], ['spicy', '😈', 'סכסוכים', 'עוקצני ומצחיק, בלי לפגוע באמת']];
+const LW_MODES = [['nice', '💛', 'פרגונים', 'שאלות שמחמיאות'], ['spicy', '😈', 'סכסוכים', 'עוקצני ומצחיק, בלי לפגוע באמת'], ['hot', '🔥', 'סכסוכים 18+', 'נועז ומיני, רק למבוגרים']];
+function lwAge() {
+  if (LS.get('age18', false)) return roomA('mode', 'hot');
+  const m = $('#modal');
+  m.innerHTML = `<div class="sheet"><div class="q" style="text-align:center">כולם כאן מעל 18?</div><p class="note" style="text-align:center">בסכסוכים 18+ יש שאלות נועזות ומיניות. משחקים רק אם כולם בחדר מבוגרים ומרגישים בנוח.</p>
+  <button class="btn" onclick="LS.set('age18',true);closeModal();roomA('mode','hot')">כן, כולם מעל 18</button><button class="btn ghost" onclick="closeModal();roomRender()">לא, בלי 18+</button></div>`;
+  m.hidden = false;
+}
 const LW_CH = {
   color: { ic: '🎨', n: 'צבע!', d: 'הצבעים מתחלפים. מי שלוחץ ראשון כשמופיע הצבע שביקשנו מנצח. לחיצה על צבע לא נכון = הפסד' },
   finger: { ic: '☝️', n: 'אצבע מזל', d: 'שניכם שמים אצבע על המסך ולא מרימים. האפליקציה בוחרת מנצח באקראי' },
@@ -907,7 +914,7 @@ function lwHold(on, e) {
 const lwVs = g => `<div class="lw-vs"><span class="${g.win === g.cur ? 'w' : ''}">${nm(g.cur)}<small>לחש/ה</small></span><i>⚔️</i><span class="${g.win === g.t ? 'w' : ''}">${nm(g.t)}<small>נלחש/ה</small></span></div>`;
 RG.whisper = {
   tr: 'groups', n: 'לחישות', d: 'לחישה סודית, שם בקול, ודו־קרב על חשיפת השאלה', min: 3,
-  init: g => Object.assign(g, { ph: 'start', mode: LS.get('lwMode', 'nice'), chs: LS.get('lwCh', Object.keys(LW_CH)), hist: [], rc: {}, cnt: {}, bag: [], chBag: [], n: 0 }),
+  init: g => Object.assign(g, { ph: 'start', mode: LS.get('lwMode', 'nice') === 'hot' ? 'spicy' : LS.get('lwMode', 'nice'), chs: LS.get('lwCh', Object.keys(LW_CH)), hist: [], rc: {}, cnt: {}, bag: [], chBag: [], n: 0 }),
   view(g) {
     const me = myId(), M = LW_MODES.find(m => m[0] === g.mode), duelist = [g.cur, g.t].includes(me);
     const hero = `<div class="lw-hero"><div class="lw-logo">🤫</div><div><b>לחישות</b><small>${M[1]} ${M[2]}</small></div></div>`;
@@ -918,7 +925,7 @@ RG.whisper = {
         <li>השניים נכנסים לדו־קרב. אם מי שנלחש עליו מנצח, השאלה נחשפת אצל כולם.</li>
         <li>תיקו? מי שנלחש עליו מנצח. והלחישה הבאה עוברת אליו.</li></ol></div>`;
       if (!amHost()) return hero + rules + waitLine('המארגן בוחר מצב ואתגרים');
-      return hero + `<div class="tr-modes">${LW_MODES.map(([k, ic, n, d]) => `<button class="${g.mode === k ? 'on' : ''}" onclick="${A('mode', k)}"><span>${ic}</span><b>${n}</b><small>${d}</small></button>`).join('')}</div>
+      return hero + `<div class="tr-modes three">${LW_MODES.map(([k, ic, n, d]) => `<button class="${g.mode === k ? 'on' : ''}" onclick="${k === 'hot' ? 'lwAge()' : A('mode', k)}"><span>${ic}</span><b>${n}</b><small>${d}</small></button>`).join('')}</div>
       <h2 class="sec">אתגרים בדו־קרב (מוגרל בכל סיבוב)</h2>
       <div class="lw-chs">${Object.entries(LW_CH).map(([k, c]) => `<button class="${g.chs.includes(k) ? 'on' : ''}" onclick="${A('ch', k)}"><span>${c.ic}</span><b>${c.n}</b></button>`).join('')}</div>` + rules + mainBtn('יאללה, ללחישה הראשונה 🤫', A('next'));
     }
@@ -968,8 +975,8 @@ RG.whisper = {
       const rpsLine = g.ch === 'rps' && g.sec[g.cur] && g.sec[g.t] ? `<p class="hint">${nm(g.cur)} ${LW_RPS[g.sec[g.cur]][0]} מול ${LW_RPS[g.sec[g.t]][0]} ${nm(g.t)}</p>` : '';
       const tapLine = g.ch === 'taps' ? `<p class="hint">${nm(g.cur)} ${g.sec[g.cur] || 0} הקשות מול ${g.sec[g.t] || 0} של ${nm(g.t)}</p>` : '';
       const head = lwVs(g) + `<div class="lw-wbox">${g.win ? `🏆 ${nm(g.win)} ${rgi(g.win, 'ניצח', 'ניצחה')}!${meWin ? ' (זה את/ה!)' : ''}` : 'הדו־קרב בוטל'}</div>` + rpsLine + tapLine;
-      const q = g.rev ? `<div class="card g lw-reveal"><span class="who">השאלה הייתה</span><div class="q">${esc(g.q)}</div><p class="hint">והתשובה: ${nm(g.t)} ${g.mode === 'nice' ? '💛' : '😈'}</p></div>`
-        : `<div class="card g lw-wait"><div class="lw-ear">🔒</div><div class="q">השאלה נשארת סוד</div><p class="hint">${me === g.t ? 'רק ' + nm(g.cur) + ' ' + rgi(g.cur, 'יודע', 'יודעת') + '... ' : ''}${g.mode === 'spicy' ? 'בסוף הערב כל אחד יוכל לגלות מה לחשו עליו' : ''}</p></div>`;
+      const q = g.rev ? `<div class="card g lw-reveal"><span class="who">השאלה הייתה</span><div class="q">${esc(g.q)}</div><p class="hint">והתשובה: ${nm(g.t)} ${M[1]}</p></div>`
+        : `<div class="card g lw-wait"><div class="lw-ear">🔒</div><div class="q">השאלה נשארת סוד</div><p class="hint">${me === g.t ? 'רק ' + nm(g.cur) + ' ' + rgi(g.cur, 'יודע', 'יודעת') + '... ' : ''}${g.mode !== 'nice' ? 'בסוף הערב כל אחד יוכל לגלות מה לחשו עליו' : ''}</p></div>`;
       const anyway = !g.rev && g.mode === 'nice' && me === g.cur ? mainBtn('לגלות בכל זאת 💛', A('reveal')) : '';
       return head + q + anyway + (amHost() ? mainBtn('הלחישה הבאה 🤫', A('next')) + ghostBtn('סיום ותוצאות', A('end')) : waitLine(`הלחישה הבאה הולכת ל${nm(g.t)}`));
     }
@@ -1013,7 +1020,7 @@ RG.whisper = {
       }
     }
     if (!x.host) return;
-    if (a === 'mode' && g.ph === 'start') { g.mode = d; LS.set('lwMode', d); }
+    if (a === 'mode' && g.ph === 'start' && LW_MODES.some(m => m[0] === d)) { g.mode = d; LS.set('lwMode', d); }
     if (a === 'ch' && g.ph === 'start') { const s = g.chs.includes(d) ? g.chs.filter(k => k !== d) : g.chs.concat(d); if (!s.length) return toast('צריך לפחות אתגר אחד'); g.chs = s; g.chBag = []; LS.set('lwCh', s); }
     const nx = () => x.gate('whisper', 'card', () => {
       if (g.ph !== 'start') lwNextWho(g); else roomPick(g);
