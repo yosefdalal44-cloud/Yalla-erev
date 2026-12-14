@@ -568,51 +568,74 @@ RG.spy = {
   timeUp(g) { if (g.ph === 'talk') { g.end = 0; g.sec = {}; g.ph = 'vote'; } }
 };
 
-/* ---------- קבוצות: שתי אמיתות ושקר ---------- */
-const TT_L = ['א', 'ב', 'ג'];
+/* ---------- קבוצות: אמת ושקר ---------- */
+const tlVoters = g => onIds().filter(id => id !== g.teller);
 RG.tt = {
-  tr: 'groups', n: 'שתי אמיתות ושקר', d: 'כותבים 3 משפטים, כולם מצביעים בסוד על השקר', min: 3,
-  init: g => Object.assign(g, { ph: 'write', i: 0, pts: {}, topic: draw('tt', C.ttTopics), sec: {} }),
+  tr: 'groups', n: 'אמת ושקר', d: 'שני קלפים, סיפור אחד אמיתי ואחד בלוף. כולם מצביעים בסוד', min: 3,
+  init: g => Object.assign(g, { ph: 'start', cats: LS.get('tlCfg', {}).cats || [], rounds: LS.get('tlCfg', {}).rounds || 1, n: 0, pts: {}, st: { fool: {}, det: {} }, sec: {} }),
   view(g) {
-    const t = turnId(g.i), mine = t === myId();
-    if (g.ph === 'write') {
-      if (!mine) return ptsBoard(g.pts) + card(`${ttArt(1)}${ttFile(nm(t))}<div class="q">${nm(t)} כותב/ת את העדויות...</div><p class="hint">נושא החקירה: ${esc(g.topic)}</p><div class="spin" aria-hidden="true"></div>`, 'tt-card') + (amHost() ? ghostBtn(`לדלג על ${nm(t)}`, A('skip')) : '');
-      return ptsBoard(g.pts) + card(`${ttArt(1)}${ttFile('התיק שלך')}<p class="hint">נושא החקירה</p><div class="q">${esc(g.topic)}</div>
-        <p class="hint">כתוב/י 3 עדויות על עצמך: 2 אמיתיות ו־1 שקר, וסמן/י בעיגול איזו מהן השקר.</p>
-        ${[0, 1, 2].map(i => `<label class="ttrow"><input type="radio" name="lie" value="${i}" id="lie${i}" aria-label="עדות ${i + 1} היא השקר"><input id="tt${i}" class="inp" maxlength="80" placeholder="עדות ${i + 1}" autocomplete="off"></label>`).join('')}
-        <p class="hint">העיגול = השקר 🤥</p>`, 'tt-card') + mainBtn('לשלוח להצבעה', 'ttSend()') + ghostBtn('נושא אחר', A('topic'));
+    const list = P().map(p => [p.id, esc(p.name)]), me = myId(), mine = g.teller === me, t = nm(g.teller);
+    const board = tlBoard(list, g.pts, me);
+    const dots = g.total ? `<div class="tr-dots">${Array.from({ length: g.total }, (_, k) => `<i class="${k < g.n - 1 || (k === g.n - 1 && g.ph === 'rev') ? 'done' : ''} ${k === g.n - 1 ? 'cur' : ''}"></i>`).join('')}</div>` : '';
+    if (g.ph === 'start') {
+      const hero = `<div class="card g tl-hero">${TL_ART}<b class="tl-logo">אמת <i>ושקר</i></b><small>שני קלפים. סיפור אחד אמיתי, אחד בלוף. כל אחד מצביע מהטלפון שלו</small></div>`;
+      if (!amHost()) return hero + `<div class="tl-howbox"><b>איך משחקים?</b>${TL_HOW}</div>` + waitLine('המארגן בוחר נושאים');
+      return hero + `<h2 class="sec">נושאים</h2>${tlChips(g.cats, id => A('cat', id))}
+      <h2 class="sec">כמה תורות לכל שחקן?</h2><div class="opts" style="justify-content:flex-start">${[1, 2, 3].map(k => `<button class="${g.rounds === k ? 'on' : ''}" onclick="${A('rounds', k)}">${k}</button>`).join('')}</div>
+      <div class="tl-howbox"><b>איך משחקים?</b>${TL_HOW}</div>` + mainBtn('🃏 לחלק קלפים', A('next'));
+    }
+    if (g.ph === 'end') return tlEndHtml(list, g.pts, g.st) + board + (amHost() ? mainBtn('עוד משחק!', A('again')) : waitLine('המארגן מחליט מה הלאה'));
+    if (g.ph === 'pick') {
+      if (!mine) return dots + board + card(`<span class="who">🃏 תור ${g.n} מתוך ${g.total}</span><div class="q">${t} מסתכל/ת על הקלפים ובוחר/ת בסוד...</div>${tlBacks()}<p class="hint">מה אמת ומה בלוף? עוד רגע נשמע</p>`, 'tl-turn') +
+        (amHost() ? ghostBtn(`לדלג על ${t}`, A('skip')) : '');
+      const tr = g.truth;
+      return dots + card(`<span class="who">🤫 רק את/ה רואה את זה</span><div class="q">על איזה קלף תספר/י את <u>האמת</u>?</div>
+        <div class="tl-pair">${g.cards.map((c, i) => tlPC(i, c, { on: A('pick', i), cls: tr == null ? '' : i === tr ? 'pk-t' : 'pk-l', tag: tr == null ? '' : i === tr ? 't' : 'l' })).join('')}</div>
+        <p class="hint">${tr == null ? 'לוחצים על קלף האמת. על השני ממציאים סיפור משכנע' : `על קלף ${TL_L[tr]} אמת, ועל קלף ${TL_L[1 - tr]} בלוף. תכינו סיפור טוב 😏`}</p>`, 'tl-turn') +
+        mainBtn('🔒 נעלתי, להראות לכולם', A('lock'), tr == null ? 'disabled' : '') + (g.swap ? '' : ghostBtn('🔄 קלפים אחרים (פעם אחת)', A('swap')));
+    }
+    if (g.ph === 'tell') {
+      return dots + board + card(`<span class="who">🎤 ${mine ? 'תורך לספר!' : t + ' מספר/ת'}</span><div class="q">שני סיפורים, אחד מהם בלוף</div>
+        <div class="tl-pair">${g.cards.map((c, i) => tlPC(i, c, { tag: mine ? (i === g.truth ? 't' : 'l') : '' })).join('')}</div>
+        <p class="hint">${mine ? 'ספר/י על קלף א ואז על קלף ב, בביטחון מלא. רק את/ה רואה את הסימון' : 'מקשיבים טוב 👀 ההצבעה נפתחת כשהסיפור נגמר'}</p>`, 'tl-turn') +
+        (mine || amHost() ? mainBtn('🗳️ סיימתי לספר, להצבעה', A('vote')) : waitLine(`מחכים ש${t} יסיים/תסיים לספר`));
     }
     if (g.ph === 'vote') {
-      const v = g.sec[myId()];
-      return card(`${ttFile(nm(t))}<div class="q">${mine ? 'מחכים שהחוקרים יצביעו' : 'איזו עדות היא השקר?'}</div>
-        <div class="choices tt-evs">${g.st.map((s, i) => `<button class="choice ${v === i || (mine && i === g.lie) ? 'picked' : ''}" ${mine ? 'disabled' : `onclick="${A('vote', i)}"`}><i class="tt-ev">עדות ${TT_L[i]}</i>${esc(s)}</button>`).join('')}</div>
-        ${mine ? '' : ttAskLine(g.i * 7 + 3)}`, 'tt-card') +
-        votedChips(g, onIds().filter(id => id !== t)) + (amHost() ? ghostBtn('לחשוף עכשיו', A('reveal')) : '');
+      const v = g.sec[me], vs = tlVoters(g);
+      return dots + card(`<span class="who">🗳️ הצבעה סודית</span><div class="q">${mine ? 'מחכים שכולם יצביעו... 😬' : `איזה סיפור של ${t} הוא <u>הבלוף</u>?`}</div>
+        <div class="tl-pair">${g.cards.map((c, i) => tlPC(i, c, mine ? { tag: i === g.truth ? 't' : 'l' } : { on: A('v', i), cls: 'vote ' + (v === i ? 'voted' : '') })).join('')}</div>
+        ${mine ? '' : `<p class="hint">${v == null ? 'לוחצים על הקלף שלדעתך הומצא' : '✓ הצבעת! אפשר לשנות עד החשיפה'}</p>`}`, 'tl-turn') +
+        votedChips(g, vs) + (amHost() ? ghostBtn('לחשוף עכשיו', A('reveal'), Object.keys(g.sec).length ? '' : 'disabled') : '');
     }
-    const fooled = Object.keys(g.sec).filter(id => g.sec[id] !== g.lie);
-    return ptsBoard(g.pts) + card(`${ttFile(nm(t))}<div class="q">${fooled.length ? `עבד/ה על ${fooled.length}! 🤥` : 'התיק נסגר: כולם עלו על השקר! 🔍'}</div>
-      <div class="choices tt-evs">${g.st.map((s, i) => `<button class="choice ${i === g.lie ? 'wrong' : 'right'}" disabled><i class="tt-ev">עדות ${TT_L[i]}</i><span class="tt-stamp ${i === g.lie ? 'lie' : 'ok'}">${i === g.lie ? 'שקר' : 'אמת'}</span>${esc(s)} <small class="who-ans">${Object.keys(g.sec).filter(id => g.sec[id] === i).map(nm).join(', ')}</small></button>`).join('')}</div>
-      <p class="hint">מי שזיהה את השקר: +1. ${nm(t)}: +1 על כל מי שנפל בפח.</p>`, 'tt-card') + (amHost() || mine ? mainBtn('התור הבא', A('next')) : '');
+    const last = g.n >= g.total, gain = g.pts[me] - (g.prev[me] || 0);
+    return dots + card(`${tlRevHead(g.res, t)}${tlRevCards(g.cards, g.truth, g.sec, nm)}${gain ? `<p class="me-res ok">+${gain} ז׳יטונים לך!</p>` : ''}`, 'tl-turn') + board +
+      (amHost() || mine ? mainBtn(last ? '👑 להכתרה' : 'התור הבא', A('next')) + (last || !amHost() ? '' : ghostBtn('סיום והכתרה', A('end'))) : waitLine('מחכים לתור הבא'));
   },
   act(g, a, d, x) {
-    const t = turnId(g.i), lead = x.host || x.from === t;
-    let auto = false;
-    if (a === 'send' && g.ph === 'write' && x.from === t && d && Array.isArray(d.st) && d.st.length === 3) { g.st = d.st.map(s => String(s).slice(0, 80)); g.lie = Math.max(0, Math.min(2, d.lie | 0)); g.sec = {}; g.ph = 'vote'; return; }
-    if (a === 'vote' && g.ph === 'vote' && x.from !== t) { g.sec[x.from] = d; if (allIn(g, onIds().filter(id => id !== t))) { a = 'reveal'; auto = true; } else return; }
-    if (a === 'topic' && lead) { g.topic = draw('tt', C.ttTopics); return; }
-    if (a === 'reveal' && g.ph === 'vote' && (x.host || auto)) {
-      Object.keys(g.sec).forEach(id => { if (g.sec[id] === g.lie) g.pts[id] = (g.pts[id] || 0) + 1; else g.pts[t] = (g.pts[t] || 0) + 1; });
-      g.ph = 'rev'; return;
+    const lead = x.host || x.from === g.teller;
+    const turn = () => x.gate('tt', 'card', () => {
+      g.order = g.order.filter(id => P().some(p => p.id === id));
+      const k = g.n % g.order.length;
+      Object.assign(g, { teller: g.order[k], cards: tlPair(g.cats), truth: null, swap: 0, sec: {}, res: null, ph: 'pick' }); g.n++;
+    });
+    if (g.ph === 'start' && x.host) {
+      if (a === 'cat') { g.cats = tlToggle(g.cats, d); LS.set('tlCfg', Object.assign({}, LS.get('tlCfg', {}), { cats: g.cats })); }
+      if (a === 'rounds') { g.rounds = d; LS.set('tlCfg', Object.assign({}, LS.get('tlCfg', {}), { rounds: d })); }
+      if (a === 'next') { Object.assign(g, { order: shuffle(onIds()), n: 0, pts: {}, st: { fool: {}, det: {} } }); g.total = g.order.length * g.rounds; turn(); }
+      return;
     }
-    if ((a === 'next' && g.ph === 'rev' && lead) || (a === 'skip' && x.host)) x.gate('tt', 'card', () => { g.i++; g.topic = draw('tt', C.ttTopics); g.sec = {}; g.ph = 'write'; });
+    if (a === 'pick' && g.ph === 'pick' && x.from === g.teller) g.truth = d ? 1 : 0;
+    if (a === 'swap' && g.ph === 'pick' && x.from === g.teller && !g.swap) { g.swap = 1; g.truth = null; g.cards = tlPair(g.cats); }
+    if (a === 'lock' && g.ph === 'pick' && x.from === g.teller && g.truth != null) g.ph = 'tell';
+    if (a === 'vote' && g.ph === 'tell' && lead) { g.sec = {}; g.ph = 'vote'; }
+    if (a === 'v' && g.ph === 'vote' && x.from !== g.teller) { g.sec[x.from] = d ? 1 : 0; if (allIn(g, tlVoters(g))) a = 'reveal'; else return; }
+    if (a === 'reveal' && g.ph === 'vote' && Object.keys(g.sec).length) { g.prev = Object.assign({}, g.pts); g.res = tlScore(g.pts, g.st, g.teller, g.truth, g.sec); g.ph = 'rev'; return; }
+    if (a === 'next' && g.ph === 'rev' && lead) { if (g.n >= g.total) g.ph = 'end'; else turn(); }
+    if (a === 'skip' && x.host && (g.ph === 'pick' || g.ph === 'tell')) { if (g.n >= g.total) g.ph = 'end'; else turn(); }
+    if (a === 'end' && x.host) g.ph = 'end';
+    if (a === 'again' && x.host) Object.assign(g, { ph: 'start', n: 0, pts: {}, st: { fool: {}, det: {} }, total: 0 });
   }
 };
-function ttSend() {
-  const st = [0, 1, 2].map(i => $('#tt' + i).value.trim()), l = document.querySelector('input[name=lie]:checked');
-  const bad = st.findIndex(s => !s); if (bad >= 0) return shake($('#tt' + bad));
-  if (!l) { toast('סמנו בעיגול איזה משפט הוא השקר'); return shake($('.ttrow')); }
-  roomA('send', { st, lie: +l.value });
-}
 
 /* ---------- זוגות ---------- */
 const coupleIds = () => P().slice(0, 2).map(p => p.id);

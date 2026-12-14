@@ -321,7 +321,7 @@ const GAMES = {
     { id: 'likely', n: 'מי הכי סביר ש...', d: 'כל אחד מצביע בסוד, ומי שנבחר הכי הרבה זוכה', f: likely },
     { id: 'spy', n: 'המרגל', d: 'לכולם אותו מקום, חוץ ממרגל אחד', f: spy },
     { id: 'taspir', n: 'שואו טיים', d: 'מסבירים מילים נגד השעון ומגיעים ביחד ליעד', f: taspir },
-    { id: 'tt', n: 'שתי אמיתות ושקר', d: 'מי יצליח לעבוד על כולם?', f: twoTruths },
+    { id: 'tt', n: 'אמת ושקר', d: 'שני קלפים, סיפור אחד אמיתי ואחד בלוף. מי יעבוד על כולם?', f: twoTruths },
     { id: 'charades', n: 'פנטומימה', d: 'בלי מילים, רק תנועות, 60 שניות', f: () => wordGame('charades') }
   ]
 };
@@ -335,7 +335,7 @@ const GM_IC = {
   likely: '<path d="M7 3h10v5a5 5 0 0 1-10 0zM10.5 13.5h3v3.5h-3zM7.5 18h9v3h-9z"/><path d="M7 5H4v1.5A3.5 3.5 0 0 0 7.5 10M17 5h3v1.5A3.5 3.5 0 0 1 16.5 10" fill="none" stroke="currentColor" stroke-width="1.8"/>',
   spy: '<path d="M3 11.5c3 1.2 15 1.2 18 0l-2.5-1.2-1.6-5c-.6-1.8-2.5-1.6-4.9-.5-2.4-1.1-4.3-1.3-4.9.5l-1.6 5z"/><circle cx="8" cy="17" r="3.3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="17" r="3.3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11.3 16.6h1.4" stroke="currentColor" stroke-width="2"/>',
   taspir: '<rect x="8.5" y="2" width="7" height="12" rx="3.5"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8 21.5h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
-  tt: '<circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M14.5 14.5l6 6" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>',
+  tt: '<rect x="2.5" y="5" width="11" height="15.5" rx="2" transform="rotate(-12 8 12.7)"/><rect x="10.5" y="3.5" width="11" height="15.5" rx="2" transform="rotate(10 16 11)" fill="none" stroke="currentColor" stroke-width="2"/>',
   charades: '<path d="M3 10h18v10a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 20z"/><path d="M3 8.5L19.6 4l.8 3L3.8 11.4z"/><path d="M7 5l2.6 3.8M11.5 3.8l2.6 3.8M16 2.6l2.6 3.8" stroke="#1a1035" stroke-width="1.4"/>'
 };
 function menu() {
@@ -1114,28 +1114,155 @@ function spReveal() {
   <button class="btn gold" onclick="spSettings()">סיבוב חדש</button>`);
 }
 
-/* שתי אמיתות ושקר: עיצוב "הבלש" (body.ttx). זכוכית מגדלת, תיק חקירה, עדויות וחותמות */
-function ttArt(sm) {
-  return `<div class="tt-art ${sm ? 'sm' : ''}" aria-hidden="true"><svg viewBox="0 0 170 120">
-  <path d="M100 84l44 30" stroke="#3b2414" stroke-width="15" stroke-linecap="round"/><path d="M104 87l38 26" stroke="#7a4a24" stroke-width="9" stroke-linecap="round"/>
-  <circle cx="70" cy="56" r="40" fill="#fff6e0" fill-opacity=".22" stroke="#2b1a0e" stroke-width="10"/><circle cx="70" cy="56" r="40" fill="none" stroke="#c9963f" stroke-width="3"/>
-  <g fill="none" stroke="#8a5a2b" stroke-width="2.4" stroke-linecap="round" opacity=".85"><path d="M58 70q-6-14 2-26t20-6"/><path d="M63 74q-6-12 0-24t16-8q10 2 10 14"/><path d="M69 76q-4-10 0-20t10-6q6 2 5 12"/><path d="M76 77q-2-8 0-14"/><path d="M86 70q4-8 2-16"/></g>
-  <path d="M48 36q8-10 20-11" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".6" fill="none"/></svg></div>`;
+/* ===== אמת ושקר: "שולחן הבלוף" (body.ttx) =====
+   בתורו כל שחקן מקבל 2 קלפי נושא, בוחר בסוד על איזה יספר אמת ועל איזה בלוף, ומספר את שניהם כאילו הם אמת.
+   כל השאר מצביעים בסוד איזה סיפור הוא הבלוף. ניקוד: המספר +1 על כל מי שנפל בפח (+1 בונוס אם עבד על כולם),
+   מי שזיהה את הבלוף +1. בסוף מכתירים את אלופ/ת הבלוף. */
+const TL_DEF = { cats: [], rounds: 1 };
+const TL_L = ['א', 'ב'], TL_SUIT = ['♠', '♥'];
+const tlCats = () => window.TL_CATS || [{ id: 'all', n: 'נושאים', ic: '🃏', q: C.ttTopics || [] }];
+const tlCat = id => tlCats().find(c => c.id === id) || tlCats()[0];
+function tlList(sel) { const all = tlCats(), use = sel && sel.length ? all.filter(c => sel.includes(c.id)) : all; return (use.length ? use : all).flatMap(c => c.q.map(l => c.id + '#' + l)); }
+const tlKey = sel => 'tl:' + (sel && sel.length ? sel.slice().sort().join(',') : 'all');
+function tlToggle(sel, id) { if (id === 'all') return []; sel = sel.includes(id) ? sel.filter(x => x !== id) : [...sel, id]; return sel.length === tlCats().length ? [] : sel; }
+// שני קלפים שונים מהחפיסות שנבחרו
+function tlPair(sel) {
+  const k = tlKey(sel), l = tlList(sel), a = lkParse(draw(k, l));
+  let b = lkParse(draw(k, l)); if (b.q === a.q) b = lkParse(draw(k, l));
+  return [a, b];
 }
-const ttFile = name => `<div class="tt-file"><span>תיק חקירה</span><b>${name}</b></div>`;
-const ttAskLine = seed => { const a = C.ttAsk || ['מתי זה קרה?']; return `<div class="tt-ask"><span>🔎 שאלת חקירה</span><b id="ttq">${esc(seed == null ? rnd(a) : a[seed % a.length])}</b><button type="button" onclick="document.getElementById('ttq').textContent=rnd(C.ttAsk)">שאלה אחרת</button></div>`; };
-function twoTruths() { G = { id: 'tt', i: 0, pts: {} }; ttTurn(); }
-function ttTurn() {
+function tlChips(sel, on) {
+  return `<div class="tr-cats tl-cats"><button class="${sel.length ? '' : 'on'}" onclick="${on('all')}">🎲 הכול</button>${tlCats().map(c => `<button class="${sel.includes(c.id) ? 'on' : ''}" onclick="${on(c.id)}">${c.ic} ${c.n}</button>`).join('')}</div>`;
+}
+// קלף משחק. o: on (לחיצה), cls, tag ('t' אמת / 'l' בלוף, רק למספר), stamp ('t'/'l' בחשיפה), foot (שורה תחתונה)
+function tlPC(i, c, o = {}) {
+  const tg = o.on ? 'button' : 'div', ct = tlCat(c.cat);
+  return `<${tg} class="tl-pc s${i} ${o.cls || ''}" ${o.on ? `onclick="${o.on}" type="button"` : ''}>
+  <span class="ix">${TL_L[i]}<i>${TL_SUIT[i]}</i></span><span class="ix r">${TL_L[i]}<i>${TL_SUIT[i]}</i></span>
+  <small class="tl-cat">${ct.ic} ${ct.n}</small><b>${esc(c.q)}</b>
+  ${o.tag ? `<em class="tl-tag ${o.tag}">${o.tag === 't' ? '✓ אמת' : '🎭 בלוף'}</em>` : ''}
+  ${o.stamp ? `<span class="tl-stamp ${o.stamp}">${o.stamp === 't' ? 'אמת' : 'שקר'}</span>` : ''}${o.foot || ''}</${tg}>`;
+}
+const tlBacks = () => `<div class="tl-pair backs">${[0, 1].map(i => `<div class="tl-pc back s${i}"><span class="tl-bk"><i>${TL_SUIT[i]}</i></span></div>`).join('')}</div>`;
+const TL_ART = `<svg class="tl-art" viewBox="0 0 200 120" aria-hidden="true"><defs><radialGradient id="tlL" cx=".5" cy="0" r="1"><stop offset="0" stop-color="#ffe7a8" stop-opacity=".55"/><stop offset="1" stop-color="#ffe7a8" stop-opacity="0"/></radialGradient><linearGradient id="tlG" x1="0" x2="1"><stop offset="0" stop-color="#9c6b28"/><stop offset=".5" stop-color="#ffe3a3"/><stop offset="1" stop-color="#9c6b28"/></linearGradient></defs>
+  <path d="M60 0h80l40 120H20z" fill="url(#tlL)"/>
+  <g transform="rotate(-14 84 84)"><rect x="52" y="26" width="58" height="82" rx="8" fill="#fbf5e6" stroke="url(#tlG)" stroke-width="2.5"/><text x="60" y="44" font-family="Secular One,Heebo,sans-serif" font-size="15" fill="#13261d">א</text><text x="81" y="77" text-anchor="middle" font-size="26" fill="#13261d">♠</text></g>
+  <g transform="rotate(12 116 84)"><rect x="90" y="24" width="58" height="82" rx="8" fill="#fbf5e6" stroke="url(#tlG)" stroke-width="2.5"/><text x="98" y="42" font-family="Secular One,Heebo,sans-serif" font-size="15" fill="#b3122e">ב</text><text x="119" y="75" text-anchor="middle" font-size="26" fill="#b3122e">♥</text></g>
+  <g class="tl-chipst"><ellipse cx="160" cy="108" rx="18" ry="6" fill="#7a0f22"/><rect x="142" y="100" width="36" height="8" fill="#b3122e"/><ellipse cx="160" cy="100" rx="18" ry="6" fill="#d8263f" stroke="#fff" stroke-width="2" stroke-dasharray="4 5"/>
+  <ellipse cx="40" cy="110" rx="16" ry="5.5" fill="#8a6a12"/><rect x="24" y="103" width="32" height="7" fill="#c99a2e"/><ellipse cx="40" cy="103" rx="16" ry="5.5" fill="#f5c84a" stroke="#fff" stroke-width="2" stroke-dasharray="4 5"/></g></svg>`;
+// לוח ז׳יטונים: list = [[מפתח, שם מוגן]]
+function tlBoard(list, pts, me) {
+  const all = list.map(([k, n]) => [k, n, pts[k] || 0]).sort((a, b) => b[2] - a[2]);
+  return `<div class="scores tl-board">${all.map(([k, n, p], i) => `<span class="sc ${k === me ? 'me' : ''}">${i === 0 && p ? '👑 ' : ''}${n}<em>${p}</em></span>`).join('')}</div>`;
+}
+// חישוב תור: votes = {מצביע: אינדקס הקלף שלדעתו בלוף}. truth = אינדקס קלף האמת
+function tlScore(pts, st, teller, truth, votes) {
+  const ids = Object.keys(votes), fooled = ids.filter(v => votes[v] === truth), right = ids.filter(v => votes[v] !== truth);
+  const perfect = ids.length >= 2 && fooled.length === ids.length;
+  pts[teller] = (pts[teller] || 0) + fooled.length + (perfect ? 1 : 0);
+  right.forEach(v => pts[v] = (pts[v] || 0) + 1);
+  st.fool[teller] = (st.fool[teller] || 0) + fooled.length;
+  right.forEach(v => st.det[v] = (st.det[v] || 0) + 1);
+  return { fooled, right, perfect };
+}
+// כרטיס החשיפה: שני הקלפים עם חותמת ומי הצביע על כל אחד
+function tlRevCards(cards, truth, votes, name) {
+  return `<div class="tl-pair rev">${cards.map((c, i) => tlPC(i, c, { cls: 'tl-flip ' + (i === truth ? 'is-t' : 'is-l'), stamp: i === truth ? 't' : 'l',
+    foot: `<span class="tl-who">${Object.keys(votes).filter(v => votes[v] === i).map(name).join(' · ')}</span>` })).join('')}</div>`;
+}
+function tlRevHead(res, tellerName) {
+  return res.perfect ? `<div class="tl-res big">🎭 בלוף מושלם! ${tellerName} עבד/ה על כולם<small>+${res.fooled.length + 1} כולל בונוס</small></div>`
+    : res.fooled.length ? `<div class="tl-res">${tellerName} עבד/ה על ${res.fooled.length}! <small>+${res.fooled.length} ל${tellerName}${res.right.length ? ` · +1 לכל מי שזיהה` : ''}</small></div>`
+    : `<div class="tl-res caught">🔍 כולם עלו על הבלוף!<small>+1 לכל מי שזיהה</small></div>`;
+}
+// טקס סיום: אלופ/ת הבלוף + שני פרסים צדדיים
+function tlEndHtml(list, pts, st) {
+  const all = list.map(([k, n]) => [k, n, pts[k] || 0]).sort((a, b) => b[2] - a[2]);
+  const best = all.length ? all[0][2] : 0, champs = best ? all.filter(x => x[2] === best) : [];
+  const top = m => { const r = list.map(([k, n]) => [n, m[k] || 0]).filter(x => x[1]).sort((a, b) => b[1] - a[1]); return r.length ? r.filter(x => x[1] === r[0][1]) : []; };
+  const liar = top(st.fool), eye = top(st.det);
+  const pod = all.slice(0, 3), order = [1, 0, 2].filter(i => pod[i]);
+  return `<div class="card g tl-end">${TL_ART}<span class="who">${champs.length > 1 ? 'תיקו על הכתר!' : '👑 אלופ/ת הבלוף של הערב'}</span>
+  <div class="q huge">${champs.length ? champs.map(x => x[1]).join(' ו') : 'אף אחד'}</div>${best ? `<p class="hint">${best} ז׳יטונים</p>` : ''}
+  <div class="tl-pod">${order.map(i => `<div class="p${i}"><span>${pod[i][1]}</span><i>${pod[i][2]}</i><em>${i + 1}</em></div>`).join('')}</div>
+  <div class="tl-awards">${liar.length ? `<div><span>🎭</span><b>השקרן/ית הכי משכנע/ת</b><small>${liar.map(x => x[0]).join(', ')} · עבד/ה על ${liar[0][1]}</small></div>` : ''}
+  ${eye.length ? `<div><span>🔍</span><b>העין החדה</b><small>${eye.map(x => x[0]).join(', ')} · ${eye[0][1]} זיהויים</small></div>` : ''}</div></div>`;
+}
+const TL_HOW = `<ol class="tl-how"><li>מי שבתור מקבל/ת <b>2 קלפי נושא</b> ובוחר/ת בסוד: על אחד מספרים <b>אמת</b>, על השני ממציאים <b>בלוף</b>.</li><li>מספרים את שני הסיפורים, כאילו שניהם אמת.</li><li>כל השאר מצביעים בסוד: איזה סיפור הוא הבלוף?</li><li>חושפים! <b>+1</b> למספר/ת על כל מי שנפל בפח, <b>+1</b> לכל מי שזיהה.</li></ol>`;
+
+function twoTruths() { G = { id: 'tt', cfg: Object.assign({}, TL_DEF, LS.get('tlCfg', {})) }; tlSetup(); }
+function tlSet(k, v) { if (k === 'cat') G.cfg.cats = tlToggle(G.cfg.cats, v); else G.cfg[k] = v; LS.set('tlCfg', G.cfg); tlSetup(); }
+function tlSetup() {
+  const c = G.cfg, n = S.players.length;
+  render(`${bar('אמת ושקר')}
+  <div class="card g tl-hero">${TL_ART}<b class="tl-logo">אמת <i>ושקר</i></b><small>שני קלפים. סיפור אחד אמיתי, אחד בלוף. ${tlList(c.cats).length} קלפים</small></div>
+  <h2 class="sec">נושאים</h2>${tlChips(c.cats, id => `tlSet('cat','${id}')`)}
+  <h2 class="sec">כמה תורות לכל שחקן?</h2><div class="opts" style="justify-content:flex-start">${[1, 2, 3].map(k => `<button class="${c.rounds === k ? 'on' : ''}" onclick="tlSet('rounds',${k})">${k}</button>`).join('')}<span class="hint" style="align-self:center">${n * c.rounds} תורות בסך הכול</span></div>
+  <div class="tl-howbox"><b>איך משחקים?</b>${TL_HOW}</div>
+  <button class="btn gold" onclick="tlStart()">🃏 לחלק קלפים</button>`);
+}
+function tlStart() { Object.assign(G, { pts: {}, st: { fool: {}, det: {} }, n: 0, order: shuffle(S.players) }); G.total = G.order.length * G.cfg.rounds; tlTurn(); }
+function tlTurn() {
+  if (G.n >= G.total) return tlEnd();
   gate('tt', 'card', () => {
-    const topic = draw('tt', C.ttTopics), p = esc(curPlayer());
-    render(`${bar('שתי אמיתות ושקר')}${playerBoard()}
-    <div class="card g tt-card">${ttArt()}${ttFile(p)}<p class="hint">נושא החקירה</p><div class="q">${esc(topic)}</div>
-    <ol class="tt-steps"><li><b>${p}</b> מספר/ת 3 עדויות על עצמו/ה: 2 אמיתיות ו־1 שקר</li><li>כולם חוקרים ושואלים שאלות</li><li>כל אחד מצביע איזו עדות היא השקר</li></ol>
-    ${ttAskLine()}</div>
-    <div class="two"><button class="btn ok" onclick="ttDone(1)">🤥 השקר עבר</button><button class="btn ghost" onclick="ttDone(0)">🔍 נתפס/ה</button></div>`);
+    const k = G.n % G.order.length, teller = G.order[k];
+    Object.assign(G, { teller, cards: tlPair(G.cfg.cats), swap: 0, truth: null, votes: {}, vi: 0, res: null, ph: 'pass',
+      voters: G.order.slice(k + 1).concat(G.order.slice(0, k)) });
+    G.n++; tlRender();
   });
 }
-function ttDone(ok) { if (ok) { const p = curPlayer(); G.pts[p] = (G.pts[p] || 0) + 1; fxOk(); } else { SFX.stamp(); buzz(60); } G.i++; ttTurn(); }
+function tlPick(i) { G.truth = i; SFX.flip(); buzz(20); tlRender(); }
+function tlSwap() { if (G.swap) return; G.swap = 1; G.truth = null; G.cards = tlPair(G.cfg.cats); SFX.flip(); tlRender(); }
+function tlVote(i) {
+  G.votes[G.voters[G.vi]] = i; G.vi++; beep(760, .06); buzz(25);
+  G.ph = G.vi < G.voters.length ? 'vpass' : 'drum'; tlRender();
+}
+function tlReveal() {
+  G.res = tlScore(G.pts, G.st, G.teller, G.truth, G.votes); G.ph = 'rev';
+  SFX.reveal(); buzz([60, 40, 120]);
+  setTimeout(() => { if (G.res && G.res.perfect) fxConfetti(50); else if (G.res && G.res.fooled.length) SFX.boing(); else SFX.stamp(); }, 700);
+  tlRender();
+}
+function tlRender() {
+  const p = esc(G.teller), ph = G.ph, list = S.players.map(x => [x, esc(x)]);
+  const dots = `<div class="tr-dots">${Array.from({ length: G.total }, (_, k) => `<i class="${k < G.n - 1 || (k === G.n - 1 && ph === 'rev') ? 'done' : ''} ${k === G.n - 1 ? 'cur' : ''}"></i>`).join('')}</div>`;
+  let body = '', btns = '';
+  if (ph === 'pass') {
+    body = `<div class="card g tl-turn"><span class="who">🃏 תור ${G.n} מתוך ${G.total}</span><p class="hint">מעבירים את הטלפון ל־</p><div class="q huge">${p}</div><p class="hint">ורק ${p} מסתכל/ת על המסך 🤫</p>${tlBacks()}</div>`;
+    btns = `<button class="btn gold" onclick="G.ph='pick';tlRender()">אני ${p}, להציץ בקלפים</button>`;
+  } else if (ph === 'pick') {
+    const t = G.truth;
+    body = `<div class="card g tl-turn"><span class="who">🤫 רק ${p} רואה את זה</span><div class="q">על איזה קלף תספר/י את <u>האמת</u>?</div>
+    <div class="tl-pair">${G.cards.map((c, i) => tlPC(i, c, { on: `tlPick(${i})`, cls: t == null ? '' : i === t ? 'pk-t' : 'pk-l', tag: t == null ? '' : i === t ? 't' : 'l' })).join('')}</div>
+    <p class="hint">${t == null ? 'לוחצים על קלף האמת. על השני ממציאים סיפור משכנע' : `על קלף ${TL_L[t]} אמת, ועל קלף ${TL_L[1 - t]} בלוף. תכינו סיפור טוב 😏`}</p></div>`;
+    btns = `<button class="btn gold" ${t == null ? 'disabled' : ''} onclick="G.ph='tell';tlRender()">🔒 נעלתי, להסתיר ולספר</button>${G.swap ? '' : `<button class="btn ghost" onclick="tlSwap()">🔄 קלפים אחרים (פעם אחת)</button>`}`;
+  } else if (ph === 'tell') {
+    body = `<div class="card g tl-turn"><span class="who">🎤 ${p} מספר/ת</span><div class="q">שני סיפורים, אחד מהם בלוף</div>
+    <div class="tl-pair">${G.cards.map((c, i) => tlPC(i, c)).join('')}</div>
+    <p class="hint">${p} מספר/ת על קלף א ואז על קלף ב, בביטחון מלא. אסור לשאול, רק להקשיב טוב 👀</p></div>`;
+    btns = `<button class="btn gold" onclick="G.ph='vpass';tlRender()">🗳️ סיימנו לשמוע, להצבעה סודית</button>`;
+  } else if (ph === 'vpass' || ph === 'vote') {
+    const who = esc(G.voters[G.vi]);
+    const prog = `<div class="lk-prog">${G.voters.map((v, i) => `<i class="${i < G.vi ? 'done' : i === G.vi ? 'cur' : ''}"></i>`).join('')}</div>`;
+    body = ph === 'vpass' ? `<div class="card g tl-turn"><span class="who">🗳️ הצבעה סודית · ${G.vi}/${G.voters.length}</span>${prog}<p class="hint">${G.vi ? 'מעבירים את הטלפון ל' : 'הטלפון עובר ל'}</p><div class="q huge">${who}</div><p class="hint">בלי להציץ 🙈</p></div>`
+      : `<div class="card g tl-turn"><span class="who">🤫 ${who} מצביע/ה</span><div class="q">איזה סיפור של ${p} הוא <u>הבלוף</u>?</div>
+      <div class="tl-pair">${G.cards.map((c, i) => tlPC(i, c, { on: `tlVote(${i})`, cls: 'vote' })).join('')}</div><p class="hint">לוחצים על הקלף שלדעתך הומצא</p></div>`;
+    if (ph === 'vpass') btns = `<button class="btn gold" onclick="G.ph='vote';tlRender()">אני ${who}, להצבעה</button>`;
+  } else if (ph === 'drum') {
+    body = `<div class="card g tl-turn tl-drum"><span class="who">כל הקולות בפנים</span><div class="q">מה ${p} המציא/ה?</div>${tlBacks()}<p class="hint">מחזירים את הטלפון למרכז השולחן</p></div>`;
+    btns = `<button class="btn gold tl-go" onclick="tlReveal()">🃏 לחשוף את הקלפים</button>`;
+  } else {
+    const last = G.n >= G.total;
+    body = dots + `<div class="card g tl-turn">${tlRevHead(G.res, p)}${tlRevCards(G.cards, G.truth, G.votes, esc)}</div>` + tlBoard(list, G.pts);
+    btns = `<button class="btn gold" onclick="tlTurn()">${last ? '👑 להכתרה' : 'התור הבא'}</button>${last ? '' : `<button class="btn ghost" onclick="tlEnd()">סיום והכתרה</button>`}`;
+  }
+  render(`${bar('אמת ושקר')}${ph === 'rev' ? '' : dots}${ph === 'rev' || ph === 'pass' ? '' : tlBoard(list, G.pts)}${body}${btns}`);
+}
+function tlEnd() {
+  render(`${bar('אמת ושקר')}${tlEndHtml(S.players.map(x => [x, esc(x)]), G.pts, G.st)}${tlBoard(S.players.map(x => [x, esc(x)]), G.pts)}
+  <button class="btn gold" onclick="tlStart()">עוד משחק!</button><button class="btn ghost" onclick="tlSetup()">הגדרות</button>`);
+  fxWin(true);
+}
 
 
 /* ================= זוגות 18+ ================= */
