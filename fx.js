@@ -4,11 +4,12 @@
 (function () {
   let ctx = null, last = 0, muted = !!LS.get('mute', false);
   const now = () => (ctx ? ctx.currentTime : 0);
+  function wake() { try { const r = ctx && ctx.resume(); r && r.catch && r.catch(() => {}); } catch (e) {} }
   function ac() {
     if (muted) return null;
     try {
       ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
-      if (ctx.state === 'suspended') ctx.resume();
+      if (ctx.state !== 'running') wake();
       return ctx;
     } catch (e) { return null; }
   }
@@ -108,6 +109,7 @@
   }
   window.fxToggleMute = function () {
     muted = !muted; LS.set('mute', muted);
+    if (muted) { sil && sil.pause(); } else unlock();
     document.querySelectorAll('.fx-mute').forEach(b => { b.textContent = muted ? '🔇' : '🔊'; b.setAttribute('aria-pressed', muted); b.setAttribute('aria-label', muted ? 'הפעלת צלילים' : 'השתקת צלילים'); });
     if (!muted) SFX.pop();
     toast(muted ? 'הצלילים כבויים' : 'הצלילים פועלים');
@@ -158,9 +160,36 @@
     };
   }
 
-  /* ---------- טאץ' עדין בלחיצה על כפתורים, ופתיחת הקול ב־iOS ---------- */
+  /* ---------- פתיחת הקול ב־iOS ----------
+     1. iOS מאשר קול רק בתוך touchend/click, לא ב־pointerdown: שם יוצרים ומעירים את ה־AudioContext.
+     2. מתג השקט באייפון משתיק Web Audio. audioSession 'playback' (iOS 17+) עוקף אותו,
+        ובגרסאות ישנות מנגנים לופ שקט ב־<audio>, שמעביר את הדף למצב "ניגון". כפתור ההשתקה שלנו נשאר הקובע. */
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+  const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let sil = null;
+  function silentWav() {
+    const n = 4410, b = new ArrayBuffer(44 + n * 2), v = new DataView(b), w = (o, t) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+    w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, 44100, true); v.setUint32(28, 88200, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+    return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+  }
+  function unlock() {
+    if (muted) return;
+    const a = ac(); if (!a) return;
+    try { const s = a.createBufferSource(); s.buffer = a.createBuffer(1, 1, 22050); s.connect(a.destination); s.start(0); } catch (e) {}
+    if (isIOS && !navigator.audioSession && !sil) {
+      try { sil = new Audio(silentWav()); sil.loop = true; sil.setAttribute('playsinline', ''); sil.setAttribute('x-webkit-airplay', 'deny'); sil.volume = 0.01; sil.play().catch(() => { sil = null; }); } catch (e) { sil = null; }
+    } else if (sil && sil.paused) sil.play().catch(() => {});
+  }
+  ['touchend', 'click', 'keydown'].forEach(t => document.addEventListener(t, unlock, { passive: true, capture: true }));
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { sil && sil.pause(); }
+    else if (ctx && ctx.state !== 'running' && !muted) wake();
+  });
+
+  /* ---------- טאץ' עדין בלחיצה על כפתורים ---------- */
   document.addEventListener('pointerdown', e => {
-    if (!muted && ctx && ctx.state === 'suspended') ctx.resume();
+    if (!muted && ctx && ctx.state !== 'running') wake();
     const b = e.target.closest && e.target.closest('.btn,.game,.choice,.opts button,.chip[onclick]');
     if (b && !b.disabled && !b.classList.contains('fx-mute')) SFX.tap();
   }, { passive: true });
