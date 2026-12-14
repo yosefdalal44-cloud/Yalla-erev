@@ -1339,3 +1339,4 @@ body.room-still .lw-big{animation:none}
 .lw-src span{display:block;font-size:36px;line-height:1.1}
 .lw-src b{display:block;margin-top:6px;font-size:17px}
 .lw-src small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.lw-demo{margin:0 0 10px;text-align:center}

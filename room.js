@@ -922,7 +922,8 @@ RG.whisper = {
   init: g => Object.assign(g, { ph: 'start', mode: LS.get('lwMode', 'nice') === 'hot' ? 'spicy' : LS.get('lwMode', 'nice'), chs: LS.get('lwCh', Object.keys(LW_CH)), hist: [], rc: {}, cnt: {}, bag: [], chBag: [], n: 0 }),
   view(g) {
     const me = myId(), M = LW_MODES.find(m => m[0] === g.mode), duelist = [g.cur, g.t].includes(me);
-    const hero = `<div class="lw-hero"><div class="lw-logo">🤫</div><div><b>לחישות</b><small>${M[1]} ${M[2]}</small></div></div>`;
+    const demo = R.demo ? '<p class="note warn lw-demo">🤖 מצב הדגמה: נועה, רון ומאיה הם בוטים. בערב אמיתי כל אחד משחק מהטלפון שלו.</p>' : '';
+    const hero = demo + `<div class="lw-hero"><div class="lw-logo">🤫</div><div><b>לחישות</b><small>${M[1]} ${M[2]}</small></div></div>`;
     if (g.ph === 'start') {
       const rules = `<div class="card g lw-rules"><span class="who">איך משחקים</span><ol>
         <li>האפליקציה לוחשת שאלה לטלפון של מישהו אחד. רק הוא רואה אותה.</li>
@@ -1055,6 +1056,7 @@ RG.whisper = {
     if (g.ch === 'finger' && g.pickAt && g.hold[g.cur] && g.hold[g.t]) return lwResolve(g, Math.random() < .5 ? g.cur : g.t);
   },
   tick(g) {
+    lwBots(g);
     if (g.ph !== 'duel') return;
     if (g.ch === 'color' && !R.ui.lwRaf && document.getElementById('lwc')) R.ui.lwRaf = requestAnimationFrame(lwLoop);
     if (g.ch === 'taps' && [g.cur, g.t].includes(myId())) {
@@ -1065,6 +1067,44 @@ RG.whisper = {
   }
 };
 
+
+/* ---------- לחישות: מצב הדגמה מטלפון אחד, עם 3 שחקנים בוטים (בלי חדר ובלי אינטרנט) ---------- */
+function lwDemo() {
+  const name = LS.get('roomName', '') || 'אני', me = { id: 'hme', name, g: LS.get('myG', null), host: true };
+  const bots = [['bnoa', 'נועה 🤖', 'f'], ['bron', 'רון 🤖', 'm'], ['bmay', 'מאיה 🤖', 'f']].map(([id, n, g]) => ({ id, name: n, g }));
+  const players = [{ id: me.id, name, g: me.g }].concat(bots);
+  R = { role: 'host', code: '000000', me, demo: 1, online: players.map(p => p.id), ui: {}, skew: 0, conn: { send() {}, close() {} },
+    s: { host: me.id, ph: 'open', players, game: null, g: null } };
+  roomTicker(); roomHostAct(me.id, '_game', 'whisper');
+}
+const lwIsBot = id => !!R && !!R.demo && id && id[0] === 'b';
+function lwBotLater(key, ms, fn) {
+  const k = R.ui.bk || (R.ui.bk = {}); if (k[key]) return; k[key] = 1;
+  setTimeout(() => { if (R && R.demo && R.s.game === 'whisper') fn(); }, Math.max(0, ms));
+}
+function lwBots(g) {
+  if (!R || !R.demo || R.role !== 'host') return;
+  const act = (id, a, d) => roomHostAct(id, a, d), rnd = (a, b) => a + Math.random() * (b - a), K = g.n + ':' + g.ph + ':' + (g.k || '');
+  if (g.ph === 'pick' && lwIsBot(g.cur)) lwBotLater(K + 'p', rnd(1800, 3200), () => {
+    const gg = R.s.g; if (gg.ph !== 'pick') return;
+    act(gg.cur, 'src', 'bank');
+    const others = P().filter(p => p.id !== gg.cur).map(p => p.id), pick = Math.random() < .5 ? myId() : rnd2(others);
+    act(gg.cur, 'name', pick);
+  });
+  if (g.ph === 'named' && lwIsBot(g.cur) && lwIsBot(g.t)) lwBotLater(K + 'n', 2500, () => R.s.g.ph === 'named' && act(R.s.g.cur, 'duel'));
+  if (g.ph !== 'duel') return;
+  [g.cur, g.t].filter(lwIsBot).forEach(id => {
+    if (g.ch === 'color') {
+      const first = g.seq.indexOf(g.tc), wrong = Math.random() < .12;
+      const slot = wrong ? Math.max(0, first - 1) : first, ms = rnd(260, 700);
+      lwBotLater(K + id, g.go + slot * LW_SLOT + ms - Date.now(), () => { const gg = R.s.g; if (gg.ph === 'duel' && gg.k === g.k) act(id, 'd', wrong ? { x: 1 } : { s: slot, ms: Math.round(ms) }); });
+    }
+    if (g.ch === 'taps') lwBotLater(K + id, g.go + LW_LEN + 200 - Date.now(), () => { const gg = R.s.g; if (gg.ph === 'duel' && gg.k === g.k) act(id, 'd', Math.round(rnd(32, 62))); });
+    if (g.ch === 'rps' && !g.sec[id]) lwBotLater(K + id + (g.draw || 0), rnd(700, 2200), () => { const gg = R.s.g; if (gg.ph === 'duel' && gg.k === g.k && !gg.sec[id]) act(id, 'rps', rnd2(['r', 'p', 's'])); });
+    if (g.ch === 'finger' && !g.hold[id]) lwBotLater(K + id + 'h', rnd(500, 1200), () => { const gg = R.s.g; if (gg.ph === 'duel' && gg.k === g.k && !gg.hold[id]) act(id, 'h', 1); });
+  });
+}
+const rnd2 = a => a[Math.floor(Math.random() * a.length)];
 const ROOM_ORDER = [['flow', ['flow']], ['groups', ['gtod', 'whisper', 'whoami', 'trivia', 'likely', 'spy', 'taspir', 'tt', 'charades']], ['couples', ['wheel', 'knowme', 'deep', 'ctod', 'cwyr', 'mem']], ['spicy', ['spicy']]];
 
 /* ================= מנוע החדר ================= */
@@ -1094,7 +1134,7 @@ function roomHostAct(from, a, d) {
 /* ---------- מסכים משותפים ---------- */
 function roomBar(t) {
   const back = amHost() && R.s && R.s.game ? `onclick="roomA('_menu')" aria-label="לבחירת משחק"` : `onclick="roomLeaveAsk()" aria-label="יציאה מהחדר"`;
-  return `<header class="bar"><button class="icon" ${back}>→</button><h1>${t}</h1><span class="pill room-pill">חדר <bdi dir="ltr">${fmtCode(R.code)}</bdi></span></header>`;
+  return `<header class="bar"><button class="icon" ${back}>→</button><h1>${t}</h1><span class="pill room-pill">${R.demo ? '🤖 הדגמה' : `חדר <bdi dir="ltr">${fmtCode(R.code)}</bdi>`}</span></header>`;
 }
 function roomTestNote() {
   return rtLive() ? '' : `<p class="note warn">מצב בדיקה: השרת עוד לא מחובר, אז החדר עובד רק בין לשוניות באותו מכשיר.</p>`;

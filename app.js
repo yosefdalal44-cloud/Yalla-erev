@@ -354,7 +354,9 @@ function lwSolo() {
   render(`${bar('לחישות')}<div class="card g lw-solo"><div class="lw-ear">🤫</div><div class="q">לחישות משחקים כל אחד מהטלפון שלו</div>
   <p>האפליקציה לוחשת שאלה לטלפון של מישהו אחד, הוא אומר שם בקול, ושניהם נכנסים לדו־קרב על חשיפת השאלה.</p>
   <p class="hint">פותחים חדר, החברים סורקים את הברקוד, ובוחרים "לחישות" ברשימת המשחקים.</p></div>
-  <button class="btn gold" onclick="go(roomHostSetup)">📱 לפתוח חדר</button>`);
+  <button class="btn gold" onclick="go(roomHostSetup)">📱 לפתוח חדר</button>
+  <button class="btn ghost" onclick="lwDemo()">🤖 לנסות הדגמה מהטלפון הזה</button>
+  <p class="hint" style="text-align:center">בהדגמה משחקים נגד 3 בוטים, כדי לראות איך זה עובד</p>`);
 }
 function startGame(id) { const g = GAMES[S.mode].find(x => x.id === id); G = {}; CPID = S.mode === 'couples' ? id : 0; go(g.f); }
 
