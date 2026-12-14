@@ -197,7 +197,7 @@ function pay() {
   const k = G._plan || 'life', o = own();
   if (k === 'month') o.month = Math.max(o.month || 0, Date.now()) + 30 * 864e5; else o[k] = 1;
   LS.set('own', o);
-  closeModal(); beep(880, .15); setTimeout(() => beep(1320, .2), 150);
+  closeModal(); fxWin();
   toast(k === 'month' ? 'נפתח לחודש! תהנו' : 'נפתח לתמיד! תהנו');
   const c = G._after; G._after = null; if (c) c();
 }
@@ -440,7 +440,7 @@ function kmReveal() {
   <p class="hint" style="margin-top:14px">${esc(s)}, זה נחשב?</p></div>
   <div class="two"><button class="btn ok" onclick="kmScore(1)">בול! נקודה</button><button class="btn ghost" onclick="kmScore(0)">פספוס</button></div>`);
 }
-function kmScore(ok) { if (ok) { G.score[1 - G.turn]++; beep(990, .12); } G.turn = 1 - G.turn; kmNext(); }
+function kmScore(ok) { if (ok) { G.score[1 - G.turn]++; fxOk(); } else SFX.boing(); G.turn = 1 - G.turn; kmNext(); }
 
 /* שאלות עומק */
 const LV = ['קליל', 'מעמיק', 'הכי עמוק'];
@@ -470,7 +470,7 @@ function ctCard(t) {
     <div class="two"><button class="btn ok" onclick="ctDone(1)">בוצע</button><button class="btn ghost" onclick="ctDone(0)">ויתור</button></div>`);
   });
 }
-function ctDone(ok) { if (ok) { G.score[G.turn]++; beep(990, .12); } G.turn = 1 - G.turn; ctChoose(); }
+function ctDone(ok) { if (ok) { G.score[G.turn]++; fxOk(); } else SFX.slideDown(); G.turn = 1 - G.turn; ctChoose(); }
 
 /* מה הייתם מעדיפים */
 function cWyr() { G = { match: 0, total: 0 }; cwNext(); }
@@ -483,7 +483,7 @@ function cwPick(i) {
 function cwChoose(i, c) {
   G.pick[i] = c;
   if (i === 0) return pass(S.couple[1], 'מה הייתם מעדיפים', () => cwPick(1));
-  G.total++; const m = G.pick[0] === G.pick[1]; if (m) { G.match++; beep(990, .12); }
+  G.total++; const m = G.pick[0] === G.pick[1]; if (m) { G.match++; fxOk(); fxConfetti(40); } else SFX.cuckoo();
   render(`${bar('מה הייתם מעדיפים')}<div class="scores"><span class="sc">התאמות<em>${G.match}/${G.total}</em></span></div>
   <div class="card c"><div class="q">${m ? 'מתואמים!' : 'דעות שונות'}</div>
   <div class="reveal">${S.couple.map((n, k) => `<div><small>${esc(n)}</small><b>${esc(gc(G.q[G.pick[k]], k))}</b></div>`).join('')}</div>
@@ -502,7 +502,7 @@ function mmNext() {
     <div class="two"><button class="btn ok" onclick="mmScore(2)">שנינו</button><button class="btn ghost" onclick="mmScore(-1)">אף אחד</button></div>`);
   });
 }
-function mmScore(w) { if (w === 2) { G.score[0]++; G.score[1]++; } else if (w >= 0) G.score[w]++; if (w >= 0) beep(990, .12); mmNext(); }
+function mmScore(w) { if (w === 2) { G.score[0]++; G.score[1]++; } else if (w >= 0) G.score[w]++; if (w >= 0) fxOk(); else SFX.boing(); mmNext(); }
 
 /* גלגל הלב: כל אחד בתורו מסובב, הגלגל בוחר סוג משימה (כל הסוגים יוצאים לפני שסוג חוזר, אף פעם לא פעמיים ברצף) */
 const WH_MS = 4800;
@@ -626,6 +626,7 @@ function gtGo() {
   spinTicks(SPIN_MS); gtChoose();
 }
 function gtChoose() {
+  if (todStreak(G.tc, G.cur) >= TOD_MAX_T) setTimeout(() => SFX.cuckoo(), spinLeft(G.t0) + 300);
   render(`${bar('אמת או חובה')}${gtTabs()}${gtRing()}
   <div ${afterAttr(spinLeft(G.t0))}>${todPick(esc(G.cur), 'אמת או חובה?')}
   ${todBtns("gtCard('t')", "gtCard('d')", todStreak(G.tc, G.cur) >= TOD_MAX_T ? G.n || 0 : null)}
@@ -706,7 +707,7 @@ function wgStart() {
   });
 }
 function wgMark(ok) {
-  G.got.push([G.word, ok]); ok ? beep(990, .1) : beep(260, .12); buzz(30);
+  G.got.push([G.word, ok]); ok ? (beep(990, .1), fxFlash('ok')) : SFX.slideDown(); buzz(30);
   G.word = draw(G.id, G.cfg.list());
   const b = $('#wbox'); if (b) { b.innerHTML = wgWordHtml(G.word); return; }
   const w = $('#wd'); if (w) { w.textContent = G.word; w.style.animation = 'none'; void w.offsetWidth; w.style.animation = ''; }
@@ -714,6 +715,7 @@ function wgMark(ok) {
 function wgEnd() {
   const pts = G.got.filter(x => x[1]).length, rec = pts > G.best && G.round > 0, ch = isCh();
   G.score += pts; G.best = Math.max(G.best, pts);
+  setTimeout(() => rec ? fxWin() : pts ? SFX.chime() : SFX.sadTrombone(), 700);
   render(`${bar(G.cfg.title)}
   <div class="card g ${isWa() ? 'wa-sum' : ch ? 'ch-sum' : ''}">${isWa() ? waArt(1) : ''}${ch ? '<div class="ch-end">סוף</div>' : '<span class="who">נגמר הזמן</span>'}<div class="q">${isWa() ? (pts ? `גיליתם ביחד ${pts === 1 ? 'זהות אחת' : pts + ' זהויות'}` : 'הזהות נשארה בגדר תעלומה 🕵️') : ch ? (pts ? `${pts === 1 ? 'סצנה אחת פוצחה' : pts + ' סצנות פוצחו'} 🎞️` : 'הקהל לא הבין כלום... קאט! 🎞️') : `ניחשתם ביחד ${pts} ${pts === 1 ? 'מילה' : 'מילים'}`}</div>
   <p class="hint">${rec ? '🔥 שיא חדש לסיבוב!' : `סך הכול הערב: ${G.score}`}</p>
@@ -795,7 +797,7 @@ function trAns(i) {
   }
   trRender();
 }
-function trFx(ok) { if (ok) { beep(880, .1); setTimeout(() => beep(1320, .18), 110); } else { beep(220, .3); buzz(200); } }
+function trFx(ok) { if (ok) fxOk(); else { fxNo(true); buzz(200); } }
 function trRender() {
   const c = G.cur, tm = G.cfg.mode === 'teams', ph = G.ph, last = G.n >= G.cfg.len, t = G.turn, o = 1 - t;
   const board = tm ? `<div class="tr-vs sm">${trTeamBox(0, G.ts[0], (ph === 'steal' ? o : t) === 0 && ph !== 'rev')}<span class="vs">${G.n}/${G.cfg.len}</span>${trTeamBox(1, G.ts[1], (ph === 'steal' ? o : t) === 1 && ph !== 'rev')}</div>`
@@ -842,7 +844,7 @@ function trEnd() {
   <button class="btn gold" onclick="trStart()">עוד סבב!</button>
   ${tm ? `<button class="btn ghost" onclick="G.teams=trSplit(S.players);trStart()">🔀 קבוצות חדשות וסבב</button>` : ''}
   <button class="btn ghost" onclick="trSetup()">הגדרות</button>`);
-  if (tm || G.score / Math.max(1, n) >= .7) { beep(660, .12); setTimeout(() => beep(880, .12), 140); setTimeout(() => beep(1320, .3), 280); }
+  if (tm || G.score / Math.max(1, n) >= .7) fxWin(); else SFX.sadTrombone();
 }
 
 /* ===== מי הכי סביר ש...: טקס פרסים =====
@@ -937,7 +939,7 @@ function lkPick(i) {
 }
 function lkOpen() {
   G.ph = 'rev'; G.res.win.forEach(n => { G.aw[n] = (G.aw[n] || 0) + 1; (G.hist[n] = G.hist[n] || []).push(G.q); });
-  [0, 160, 320].forEach((t, i) => setTimeout(() => beep([660, 880, 1320][i], i === 2 ? .3 : .1), t)); buzz([60, 40, 120]);
+  SFX.reveal(); setTimeout(() => G.res.win.length && fxConfetti(45), 650); buzz([60, 40, 120]);
   lkRender();
 }
 function lkNames(cls, click, dis = []) {
@@ -992,7 +994,7 @@ function lkEnd() {
   <button class="btn gold" onclick="lkStart()">עוד טקס!</button>
   ${tm ? `<button class="btn ghost" onclick="G.teams=trSplit(S.players);lkStart()">🔀 קבוצות חדשות וטקס</button>` : ''}
   <button class="btn ghost" onclick="lkSetup()">הגדרות</button>`);
-  [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, i === 3 ? .4 : .12), i * 150));
+  fxWin(true);
 }
 
 /* המרגל: האפליקציה משחקת עם שני הצדדים.
@@ -1047,6 +1049,7 @@ function spPass() {
 }
 function spShow() {
   const isSpy = G.spyIdx.includes(G.i);
+  isSpy ? SFX.sting() : SFX.chime();
   render(`${bar('המרגל')}<div class="card g dossier ${isSpy ? 'is-spy' : ''}">${spyStamp(isSpy ? 'מרגל' : 'סוכן')}<span class="who">${esc(S.players[G.i])}</span>
   ${isSpy ? `${SPY_ICON}<div class="q huge">את/ה המרגל/ת</div><p class="hint">אל תיחשף! הקשב/י לשאלות ונסה/י לנחש את המקום.${G.ai ? ' המפקדה תשלח לך רמזים בדרך.' : ''}</p>` : `<p class="hint">המקום הוא</p><div class="q huge place">${esc(G.place)}</div><p class="hint">אל תגלו אותו. שאלו שאלות כדי לתפוס את המרגל.${G.ai ? ' בדרך תקבלו מלכודות.' : ''}</p>`}</div>
   <button class="btn" onclick="G.i++;spPass()">הסתרתי, להעביר הלאה</button>`);
@@ -1092,7 +1095,7 @@ function spDropShow() {
   <button class="btn" onclick="spTalk()">הסתרתי, ממשיכים לחקור</button>`);
 }
 function spReveal() {
-  stopTimer();
+  stopTimer(); SFX.reveal();
   const names = G.spyIdx.map(i => S.players[i]);
   render(`${bar('המרגל')}<div class="card g dossier spy-rev">${spyStamp('נחשף')}${SPY_ICON}<p class="hint">${names.length > 1 ? 'המרגלים היו' : 'המרגל היה'}</p><div class="q huge">${names.map(esc).join(' ו')}</div>
   <p class="hint">והמקום היה</p><div class="q place">${esc(G.place)}</div>${G.ai && G.got ? `<p class="hint">המרגל קיבל ${G.got} ${G.got === 1 ? 'רמז' : 'רמזים'} מהמפקדה</p>` : ''}</div>
@@ -1120,7 +1123,7 @@ function ttTurn() {
     <div class="two"><button class="btn ok" onclick="ttDone(1)">🤥 השקר עבר</button><button class="btn ghost" onclick="ttDone(0)">🔍 נתפס/ה</button></div>`);
   });
 }
-function ttDone(ok) { if (ok) { const p = curPlayer(); G.pts[p] = (G.pts[p] || 0) + 1; beep(990, .12); } else { beep(330, .2); buzz(60); } G.i++; ttTurn(); }
+function ttDone(ok) { if (ok) { const p = curPlayer(); G.pts[p] = (G.pts[p] || 0) + 1; fxOk(); } else { SFX.stamp(); buzz(60); } G.i++; ttTurn(); }
 
 
 /* ================= זוגות 18+ ================= */
@@ -1271,7 +1274,7 @@ function spFxA(i, v) {
   SP.fx[i] = v;
   if (i === 0) return pass(S.couple[1], 'התאמת פנטזיות', () => spFx(1));
   const m = SP.fx[0] && SP.fx[1];
-  if (m) { beep(880, .15); setTimeout(() => beep(1320, .25), 150); buzz([60, 40, 120]); }
+  if (m) { SFX.kiss(); setTimeout(() => SFX.chime(), 160); buzz([60, 40, 120]); }
   render(`${spBar()}<div class="card s match${m ? ' yes' : ''}">${m ? `<span class="tag kf">יש התאמה</span><div class="q">${esc(gx(SP.q))}</div><p class="hint">שניכם אמרתם כן. מתי מתכננים?</p>` : `<div class="q">לא הפעם</div><p class="hint">אין התאמה בפנטזיה הזאת. ממשיכים הלאה, בלי שאלות.</p>`}</div>
   <button class="btn" onclick="spNext(0)">לקלף הבא</button>`);
 }
@@ -1386,7 +1389,7 @@ function tsStart() {
 }
 function tsMark(ok, swiped) {
   if (!T) return;
-  G.got.push([G.word, ok]); ok ? beep(990, .1) : beep(260, .12); buzz(25);
+  G.got.push([G.word, ok]); ok ? (beep(990, .1), fxFlash('ok')) : SFX.slideDown(); buzz(25);
   G.word = tsWord();
   const c = $('#wc'), w = $('#wd');
   if (w) w.textContent = G.word;
@@ -1413,7 +1416,7 @@ function tsApply(pts) {
 }
 // ניצחון משותף: הגעתם ליעד ביחד. שוברים את השיא של עצמכם, לא אחד את השני
 function tsWin() {
-  beep(880, .15); setTimeout(() => beep(1175, .15), 160); setTimeout(() => beep(1568, .35), 320); buzz([80, 60, 200]);
+  fxWin(true); buzz([80, 60, 200]);
   const r = LS.get('ts_rec', {}), old = r[TS.target] || 0, rec = !old || G.round < old;
   if (rec) { r[TS.target] = G.round; LS.set('ts_rec', r); }
   render(`${bar('שואו טיים')}<div class="card g ts-win">${tsArt()}<span class="who">קידה! עשיתם את זה ביחד 🎉</span><div class="q huge">${G.round} סיבובים</div>
@@ -1521,7 +1524,7 @@ function flReveal() {
   const maj = yes.length > no.length ? 1 : no.length > yes.length ? 0 : null;
   const win = maj == null ? [] : (maj ? yes : no);
   win.forEach(n => G.pts[n] = (G.pts[n] || 0) + 1);
-  if (win.length) { beep(990, .12); setTimeout(() => beep(1320, .15), 120); }
+  SFX.reveal(); if (win.length) setTimeout(() => fxConfetti(40), 650);
   const head = p.length === 2 ? (maj == null ? 'לא מתואמים!' : 'יש התאמה! +1 לשניכם') : maj == null ? 'תיקו! אין נקודות' : `הרוב ${maj ? v.yesP : v.noP}`;
   render(`${bar(v.title)}${flBoard()}
   <div class="card f"><div class="q">${head}</div>

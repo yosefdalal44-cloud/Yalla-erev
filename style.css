@@ -1346,3 +1346,22 @@ body.room-still .lw-big{animation:none}
 .lw-chs.pick button small{flex-basis:100%;font-weight:500;color:var(--muted);font-size:13px;padding-inline-start:40px;margin-top:-4px}
 .lw-chs.pick button.rnd{border-style:dashed}
 .lw-chs.pick button[disabled]{opacity:.6}
+
+/* ===== צלילים ואפקטים (fx.js) ===== */
+.icon.fx-mute{width:34px;height:34px;font-size:16px;border-radius:12px;opacity:.9}
+.fx-mute-float{position:absolute;top:calc(10px + env(safe-area-inset-top));inset-inline-end:12px;z-index:6}
+#app{position:relative}
+.card.fx-in{animation:fxIn .38s cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes fxIn{from{opacity:0;transform:perspective(700px) rotateY(-28deg) translateY(10px) scale(.96)}to{opacity:1;transform:none}}
+.fx-conf{position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden}
+.fx-conf i{position:absolute;top:-14px;width:9px;height:14px;border-radius:2px;animation:fxFall linear both}
+@keyframes fxFall{to{transform:translate(var(--dx),108vh) rotate(var(--r))}}
+.fx-flash{position:fixed;inset:0;pointer-events:none;z-index:59;animation:fxFl .55s ease-out both}
+.fx-flash.ok{background:radial-gradient(circle at 50% 45%,rgba(46,204,113,.28),transparent 65%)}
+.fx-flash.no{background:radial-gradient(circle at 50% 45%,rgba(232,67,47,.24),transparent 65%)}
+@keyframes fxFl{from{opacity:1}to{opacity:0}}
+@media (prefers-reduced-motion:reduce){.card.fx-in{animation:none}}
+.bar:has(.fx-mute){gap:7px}
+.bar:has(.fx-mute) .pill{font-size:11px;padding:4px 8px}
+.bar:has(.fx-mute .pill) h1,.bar:has(.pill):has(.fx-mute) h1{font-size:20px}
+@media (max-width:380px){.bar:has(.fx-mute) .pill{max-width:30vw;overflow:hidden;text-overflow:ellipsis}}

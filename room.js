@@ -856,7 +856,7 @@ function lwTap(e) {
   const g = R.s.g; if (!g || g.ph !== 'duel' || g.ch !== 'taps') return;
   const u = lwUi(g), t = lwHostNow() - g.go;
   if (t < 0 || t > LW_LEN || u.sent) return;
-  u.n = (u.n || 0) + 1; buzz(6);
+  u.n = (u.n || 0) + 1; buzz(6); window.SFX && SFX.pop();
   const el = document.getElementById('lwn'); if (el) el.textContent = u.n;
   const b = document.getElementById('lwt'); if (b) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
 }
