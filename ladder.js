@@ -172,7 +172,7 @@ function ldEnd() {
   ${G.prize == null ? `<p class="hint">${ldName(w)}, ${gi(w, 'בחר', 'בחרי')} פרס. ${ldName(l)} ${gi(l, 'חייב', 'חייבת')} לשלם:</p>
   <div class="ld-pz">${G.pz.map((p, i) => `<button onclick="G.prize=${i};SFX.reveal();ldEnd()"><i>🎁</i>${ldTx(p, w)}</button>`).join('')}</div>`
     : `<div class="ld-got"><small>${ldName(l)} ${gi(l, 'חייב', 'חייבת')} ל${ldName(w)}:</small><b>${ldTx(G.pz[G.prize], w)}</b></div>`}</div>
-  ${G.prize == null ? '' : `<button class="btn" onclick="ldStart(0)">🎲 עוד משחק</button><button class="btn ghost" onclick="go(menu)">לתפריט המשחקים</button>`}`);
+  ${G.prize == null ? '' : `<button class="btn dc-cta" onclick="dcOpen(${w}, 'ladder', 'ldEnd()')">💌 ${ldName(w)}, ${gi(w, 'חתום', 'חתמי')} על הדייט הבא</button><button class="btn ghost" onclick="ldStart(0)">🎲 עוד משחק</button><button class="btn ghost" onclick="go(menu)">לתפריט המשחקים</button>`}`);
 }
 
 /* איור הפתיחה: נחש מתפתל סביב סולם זהב, עם תפוח */

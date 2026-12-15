@@ -345,7 +345,7 @@ function menu() {
   if (S.mode === 'flow') return home();
   const c = S.mode === 'couples';
   render(`<header class="bar"><button class="icon" onclick="go(${c ? 'couplesSetup' : 'groupsSetup'})" aria-label="עריכת שמות">→</button><h1>${c ? esc(S.couple[0]) + ' ו' + esc(S.couple[1]) : 'בוחרים משחק'}</h1><span class="pill ${ownMain() ? 'open' : ''}">${pillTxt()}</span></header>
-  ${c ? CP_HERO : `<div class="together"><span class="gm-av">${S.players.slice(0, 5).map(p => `<i>${esc(p.slice(0, 1))}</i>`).join('')}${S.players.length > 5 ? `<i>+${S.players.length - 5}</i>` : ''}</span><span><b>${S.players.length} משחקים ביחד</b>${S.players.map(esc).join(' · ')}</span></div><h2 class="hm-h">בוחרים משחק</h2>`}
+  ${c ? CP_HERO + (typeof dcBanner === 'function' ? dcBanner() : '') : `<div class="together"><span class="gm-av">${S.players.slice(0, 5).map(p => `<i>${esc(p.slice(0, 1))}</i>`).join('')}${S.players.length > 5 ? `<i>+${S.players.length - 5}</i>` : ''}</span><span><b>${S.players.length} משחקים ביחד</b>${S.players.map(esc).join(' · ')}</span></div><h2 class="hm-h">בוחרים משחק</h2>`}
   <div class="games ${c ? 'c-mode' : 'g-mode'}">${GAMES[S.mode].map((g, i) => `<button class="game" data-g="${g.id}" onclick="startGame('${g.id}')"><span class="n">${c || !GM_IC[g.id] ? i + 1 : `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${GM_IC[g.id]}</svg>`}</span><span><b>${g.n}</b><small>${g.d}</small></span></button>`).join('')}</div>
   ${ownMain() ? '' : `<button class="btn ${c ? 'pink' : 'gold'}" onclick="paywall(menu)">לפתוח את הכל לתמיד ב־${PLANS.life.p} ₪</button>`}`);
 }
@@ -414,14 +414,14 @@ const CP_HERO = `<div class="cp-hero" aria-hidden="true"><svg viewBox="0 0 300 9
 
 
 /* כמה את/ה מכיר/ה אותי */
-function knowMe() { G = { turn: 0, score: [0, 0] }; kmNext(); }
+function knowMe() { G = { turn: 0, score: [0, 0], rounds: 0 }; kmNext(); }
 function kmNext() { gate('knowme', 'card', () => { G.q = draw('km', C.knowMe); kmAnswer(); }); }
 function kmAnswer() {
   const s = S.couple[G.turn], g = S.couple[1 - G.turn];
   render(`${bar('כמה את/ה מכיר/ה אותי')}${coupleScores()}
   <div class="card c"><span class="who">${esc(s)} עונה בסתר</span><p class="hint">${esc(g)}, לא להציץ!</p>
   <div class="q">${esc(G.q)}</div><input id="in" class="inp" placeholder="התשובה שלך" autocomplete="off" maxlength="40"></div>
-  <button class="btn pink" onclick="kmSave()">שמרתי, להעביר ל${esc(g)}</button>`);
+  <button class="btn pink" onclick="kmSave()">שמרתי, להעביר ל${esc(g)}</button>${G.rounds >= 2 ? `<button class="btn ghost" onclick="kmEnd()">🏁 לסיים ולהכתיר</button>` : ''}`);
 }
 function kmSave() {
   const v = $('#in').value.trim(); if (!v) return shake($('#in'));
@@ -440,7 +440,7 @@ function kmReveal() {
   <p class="hint" style="margin-top:14px">${esc(s)}, זה נחשב?</p></div>
   <div class="two"><button class="btn ok" onclick="kmScore(1)">בול! נקודה</button><button class="btn ghost" onclick="kmScore(0)">פספוס</button></div>`);
 }
-function kmScore(ok) { if (ok) { G.score[1 - G.turn]++; fxOk(); } else SFX.boing(); G.turn = 1 - G.turn; kmNext(); }
+function kmScore(ok) { G.rounds = (G.rounds || 0) + 1; if (ok) { G.score[1 - G.turn]++; fxOk(); } else SFX.boing(); G.turn = 1 - G.turn; kmNext(); }
 
 /* שאלות עומק */
 const LV = ['קליל', 'מעמיק', 'הכי עמוק'];
@@ -511,8 +511,8 @@ const WH_EASE = [.14, .78, .06, 1];
 // נקודות על עקומת ההאטה, כדי שהתקתוקים יתאימו בדיוק למעבר בין הפלחים
 const WH_CURVE = (() => { const [a, b, c, d] = WH_EASE, o = []; for (let i = 0; i <= 600; i++) { const t = i / 600, u = 1 - t; o.push([3 * u * u * t * a + 3 * u * t * t * c + t * t * t, 3 * u * u * t * b + 3 * u * t * t * d + t * t * t]); } return o; })();
 function whRot(from, idx, n) { const st = 360 / n; return Math.ceil(from / 360) * 360 + 360 * 6 + (360 - idx * st) % 360 + (Math.random() - .5) * st * .6; }
-function whTicks(from, to, el) {
-  const st = 360 / WH().length; let last = Math.floor((from + st / 2) / st), prev = -99;
+function whTicks(from, to, el, n = WH().length) {
+  const st = 360 / n; let last = Math.floor((from + st / 2) / st), prev = -99;
   for (const [x, y] of WH_CURVE) {
     const k = Math.floor((from + (to - from) * y + st / 2) / st);
     if (k !== last) { last = k; const t = x * WH_MS - el; if (t > 0 && t - prev > 38) { prev = t; setTimeout(() => { beep(1500, .018); buzz(6); whFlick(); }, t); } }
@@ -539,9 +539,9 @@ function whSvg() {
 const WH_HEART = 'M0 9C0-3-18-5-18 7c0 11 18 19 18 25 0-6 18-14 18-25C18-5 0-3 0 9z';
 /* o: {from, to, el, spun, on} */
 function whWheel(o) {
-  const left = Math.max(0, WH_MS - o.el), go = o.spun && left > 0, st = 360 / WH().length, h = st / 2 * Math.PI / 180;
+  const left = Math.max(0, WH_MS - o.el), go = o.spun && left > 0, st = 360 / (o.n || WH().length), h = st / 2 * Math.PI / 180;
   return `<div class="wh ${o.spun ? (left > 0 ? 'spun' : 'done') : ''}" style="--d:${o.spun ? left : 0}ms">
-  <div class="wh-disc ${go ? 'go' : ''}" style="--from:${o.from}deg;--to:${o.to}deg;${go ? `animation-delay:-${o.el}ms` : ''}">${whSvg()}</div>
+  <div class="wh-disc ${go ? 'go' : ''}" style="--from:${o.from}deg;--to:${o.to}deg;${go ? `animation-delay:-${o.el}ms` : ''}">${o.svg || whSvg()}</div>
   ${o.spun ? `<svg class="wh-glow" viewBox="-112 -112 224 224" aria-hidden="true"><path d="M0 0L${(-100 * Math.sin(h)).toFixed(2)} ${(-100 * Math.cos(h)).toFixed(2)}A100 100 0 0 1 ${(100 * Math.sin(h)).toFixed(2)} ${(-100 * Math.cos(h)).toFixed(2)}Z"/></svg>` : ''}
   ${o.spun && left > 0 ? `<div class="wh-burst" aria-hidden="true">${WH_BURST}</div>` : ''}
   <svg class="wh-ptr" viewBox="-22 -10 44 46" aria-hidden="true"><path d="${WH_HEART}" transform="translate(0 -4) scale(1.05)" fill="#f5c06a" stroke="#7a4a12" stroke-width="1.6"/></svg>
@@ -572,7 +572,7 @@ function wheel() {
 function whView() {
   const el = Date.now() - G.t0, left = Math.max(0, WH_MS - el), name = esc(S.couple[G.t]);
   const top = `${bar('גלגל הלב')}${whHead(G.hearts, name)}${whRule(G.rule)}${whWheel({ from: G.from, to: G.rot, el, spun: G.ph === 'card', on: G.ph === 'spin' ? 'whSpin()' : '' })}`;
-  if (G.ph === 'spin') return render(`${top}<p class="wh-call">${name}, ${gi(G.t, 'תורך', 'תורך')}. ${gi(G.t, 'מוכן', 'מוכנה')}?</p><button class="btn pink wh-go" onclick="whSpin()">סובב אותי</button>`);
+  if (G.ph === 'spin') return render(`${top}<p class="wh-call">${name}, ${gi(G.t, 'תורך', 'תורך')}. ${gi(G.t, 'מוכן', 'מוכנה')}?</p><button class="btn pink wh-go" onclick="whSpin()">סובב אותי</button>${G.n ? `<button class="btn ghost wh-end" onclick="whFinal()">🌙 סיום הערב: מי יוזם את הדייט הבא?</button>` : ''}`);
   const c = WH()[G.cat], q = gc(G.q, G.t), d = gc(c.d, G.t), who = `${name} ${gi(G.t, 'מבצע', 'מבצעת')}`;
   if (c.secret && !G.peek) return render(`${top}<div ${afterAttr(left)}>${whCard(c, who, null, `רק ${name} ${gi(G.t, 'מסתכל', 'מסתכלת')} עכשיו על המסך. ${esc(S.couple[1 - G.t])}, להסתובב!`)}
   <button class="btn pink" onclick="G.peek=1;G.t0=0;whView()">זה אני, להציץ</button></div>`);
