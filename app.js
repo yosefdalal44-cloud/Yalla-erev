@@ -157,7 +157,9 @@ function gate(id, kind, cont) {
 
 function bar(title) {
   const o = S.mode === 'spicy' ? ownSpicy() : ownMain();
-  return `<header class="bar"><button class="icon" onclick="go(${S.mode === 'flow' ? 'flowSetup' : 'menu'})" aria-label="חזרה">→</button><h1>${title}</h1><span class="pill ${o ? 'open' : ''}">${pillTxt()}</span></header>`;
+  // תגית ניסיון רק כשנשארו יומיים או פחות (או כשהניסיון נגמר)
+  const tl = trialLeft(), pill = !o && S.mode !== 'spicy' && tl <= 2 * 864e5;
+  return `<header class="bar"><button class="icon" onclick="go(${S.mode === 'flow' ? 'flowSetup' : 'menu'})" aria-label="חזרה">→</button><h1>${title}</h1>${pill ? `<span class="pill">${pillTxt()}</span>` : ''}</header>`;
 }
 
 /* ---------- חלונית תשלום (הדמיה) ---------- */
@@ -245,7 +247,7 @@ function home() {
   <h2 class="hm-h">מה משחקים הערב?</h2>
   <div class="choose">
     ${tile('c', 'couplesSetup', 'זוגות', 'ערב לאור נרות: 7 משחקים לדייט בבית או בחוץ', ['2 משתתפים', '7 משחקים'])}
-    ${tile('g', 'groupsSetup', 'קבוצות', 'אמת או חובה, מי אני, טריוויה, המרגל ועוד', ['3 עד 15', '8 משחקים'])}
+    ${tile('g', 'groupsSetup', 'קבוצות', 'אמת או חובה, מי אני, טריוויה, המרגל ועוד', ['3 עד 15', '9 משחקים'])}
     ${tile('f', 'flowSetup', 'זורמת או לא זורמת?', '"הוא מושלם, אבל..." כל אחד מחליט אם הוא זורם', ['2 עד 15', '360 קלפים'])}
     ${tile('s', 'spicyGate', 'זוגות 18+', 'אחרי חצות: אמת, חובה, אתגרים ומשימות טיזינג', ['18+ בלבד', '200+ קלפים'])}
   </div>
@@ -258,7 +260,7 @@ function home() {
     <li><i>3</i><b>אוהבים?</b><span>מארגן אחד פותח את כל הערב</span></li>
   </ol>
   <p class="foot lg-foot"><button onclick="legalSheet('terms')">תנאי שימוש</button> · <button onclick="legalSheet('privacy')">מדיניות פרטיות</button></p>
-  <p class="foot">גרסת אב טיפוס · <button onclick="resetDemo()">איפוס ניסיון ורכישות</button></p>`);
+`);
 }
 
 /* ---------- הרשמה ---------- */
@@ -315,7 +317,7 @@ const GAMES = {
   ],
   groups: [
     { id: 'gtod', n: 'אמת או חובה', d: 'מסובבים בקבוק שבוחר באקראי מי בתור', f: gTod },
-    { id: 'whisper', n: 'לחישות', d: 'כל אחד מהטלפון שלו: לחישה סודית, שם בקול ודו־קרב', f: lwSolo },
+    { id: 'whisper', n: 'לחישות', d: '📱 רק בחדר, כל אחד מהטלפון שלו: לחישה סודית ודו־קרב', f: lwSolo },
     { id: 'whoami', n: 'מי אני?', d: 'טלפון על המצח, כולם מתארים, 60 שניות', f: () => wordGame('whoami') },
     { id: 'trivia', n: 'טריוויה ישראלית', d: 'ביחד או בשתי קבוצות, מאות שאלות', f: trivia },
     { id: 'likely', n: 'מי הכי סביר ש...', d: 'כל אחד מצביע בסוד, ומי שנבחר הכי הרבה זוכה', f: likely },
@@ -917,10 +919,11 @@ function lkSetup() {
   </div>
   ${tm ? `<div class="tr-vs">${trTeamBox(0, G.teams[0].length, 0, G.teams[0].map(esc).join(' · '))}<span class="vs">VS</span>${trTeamBox(1, G.teams[1].length, 0, G.teams[1].map(esc).join(' · '))}</div>
   <button class="btn ghost tr-mix" onclick="G.teams=trSplit(S.players);lkSetup()">🔀 לערבב קבוצות</button>` : ''}
+  <button class="btn gold" onclick="lkStart()">יאללה, מתחילים את הטקס!</button>
+  <details class="cbox cfg" ${CFG_OPEN ? 'open' : ''} ontoggle="CFG_OPEN=this.open"><summary>⚙️ הגדרות · ${c.len} פרסים · ${c.cats.length ? c.cats.length + ' חפיסות' : 'כל החפיסות'}</summary>
   <h2 class="sec">חפיסות</h2>${lkCatChips(c.cats, id => `lkSet('cat','${id}')`)}
-  <h2 class="sec">כמה פרסים בטקס?</h2><div class="opts" style="justify-content:flex-start">${[5, 8, 12].map(k => `<button class="${c.len === k ? 'on' : ''}" onclick="lkSet('len',${k})">${k}</button>`).join('')}</div>
-  <div class="lk-how"><b>איך משחקים?</b> קוראים את הקלף בקול. הטלפון עובר מיד ליד, וכל אחד בתורו בוחר בסוד מי הכי סביר. בסוף פותחים את המעטפה ומגלים מי זכה.</div>
-  <button class="btn gold" onclick="lkStart()">יאללה, מתחילים את הטקס!</button>`);
+  <h2 class="sec">כמה פרסים בטקס?</h2><div class="opts" style="justify-content:flex-start">${[5, 8, 12].map(k => `<button class="${c.len === k ? 'on' : ''}" onclick="lkSet('len',${k})">${k}</button>`).join('')}</div></details>
+  <details class="cbox"><summary>איך משחקים?</summary><p class="note">קוראים את הקלף בקול. הטלפון עובר מיד ליד, וכל אחד בתורו בוחר בסוד מי הכי סביר. בסוף פותחים את המעטפה ומגלים מי זכה.</p></details>`);
 }
 function lkStart() { Object.assign(G, { n: 0, aw: {}, hist: {}, ts: [0, 0] }); lkNext(); }
 function lkNext() {
@@ -1196,10 +1199,11 @@ function tlSetup() {
   const c = G.cfg, n = S.players.length;
   render(`${bar('אמת ושקר')}
   <div class="card g tl-hero">${TL_ART}<b class="tl-logo">אמת <i>ושקר</i></b><small>שני קלפים. סיפור אחד אמיתי, אחד בלוף. ${tlList(c.cats).length} קלפים</small></div>
+  <button class="btn gold" onclick="tlStart()">🃏 לחלק קלפים</button>
+  <details class="cbox cfg" ${CFG_OPEN ? 'open' : ''} ontoggle="CFG_OPEN=this.open"><summary>⚙️ הגדרות · ${c.rounds} ${c.rounds === 1 ? 'תור' : 'תורות'} לשחקן · ${c.cats.length ? c.cats.length + ' נושאים' : 'כל הנושאים'}</summary>
   <h2 class="sec">נושאים</h2>${tlChips(c.cats, id => `tlSet('cat','${id}')`)}
-  <h2 class="sec">כמה תורות לכל שחקן?</h2><div class="opts" style="justify-content:flex-start">${[1, 2, 3].map(k => `<button class="${c.rounds === k ? 'on' : ''}" onclick="tlSet('rounds',${k})">${k}</button>`).join('')}<span class="hint" style="align-self:center">${n * c.rounds} תורות בסך הכול</span></div>
-  <div class="tl-howbox"><b>איך משחקים?</b>${TL_HOW}</div>
-  <button class="btn gold" onclick="tlStart()">🃏 לחלק קלפים</button>`);
+  <h2 class="sec">כמה תורות לכל שחקן?</h2><div class="opts" style="justify-content:flex-start">${[1, 2, 3].map(k => `<button class="${c.rounds === k ? 'on' : ''}" onclick="tlSet('rounds',${k})">${k}</button>`).join('')}<span class="hint" style="align-self:center">${n * c.rounds} תורות בסך הכול</span></div></details>
+  <details class="cbox tl-howbox"><summary>איך משחקים?</summary>${TL_HOW}</details>`);
 }
 function tlStart() { Object.assign(G, { pts: {}, st: { fool: {}, det: {} }, n: 0, order: shuffle(S.players) }); G.total = G.order.length * G.cfg.rounds; tlTurn(); }
 function tlTurn() {
@@ -1453,12 +1457,14 @@ function tsArt(sm) {
   <path class="ts-st s2" d="M164 46l2.4 5.4 5.6.6-4.2 3.8 1.2 5.6-5-2.9-5 2.9 1.2-5.6-4.2-3.8 5.6-.6z" fill="#ffd36b"/></svg></div>`;
 }
 function taspir() { G = { id: 'taspir', score: 0, round: 0, bag: [] }; tsSetup(); }
+let CFG_OPEN = false;
 function tsSetup() {
   const keys = Object.keys(W), mix = TS.cats.includes('mix'), cw = customWords();
   const chip = (k, label, extra = '') => `<button class="cat ${TS.cats.includes(k) ? 'on' : ''} ${extra}" onclick="tsCat('${k}')">${label}</button>`;
   render(`${bar('שואו טיים')}
-  <div class="card g ts-how" style="text-align:start">${tsArt(1)}<span class="who">איך משחקים</span>
-  <p style="margin:4px 0">כולם משחקים ביחד. בכל סיבוב מישהו אחר מסביר את המילה שעל המסך במילים או בתנועות, בלי להגיד אותה, וכל השאר מנחשים. החלקה ימינה = נכון, שמאלה = דילוג. כל הניחושים נכנסים לקופה משותפת, והמטרה: להגיע ליעד בכמה שפחות סיבובים ולשבור את השיא שלכם.</p></div>
+  <div class="card g ts-how" style="text-align:start">${tsArt(1)}<p style="margin:4px 0"><b>מסבירים בלי להגיד את המילה, וכולם מנחשים ביחד.</b></p></div>
+  <button class="btn gold" onclick="tsGo()">מתחילים</button>
+  <details class="cbox cfg" ${CFG_OPEN ? 'open' : ''} ontoggle="CFG_OPEN=this.open"><summary>⚙️ הגדרות · ${tsCatTxt()} · ${TS.sec} שנ׳ · יעד ${TS.target}</summary>
   <h2 class="sec">קטגוריות</h2>
   <div class="cats">${chip('mix', 'מיקס של הכול', 'mixc')}${keys.filter(k => !W[k].adult).map(k => chip(k, W[k].name)).join('')}${chip('adult', '18+', 'adultc')}${chip('custom', 'הקטגוריה שלנו' + (cw.length ? ` (${cw.length})` : ''), 'customc')}</div>
   <details class="cbox" ${TS.cats.includes('custom') && cw.length < 5 ? 'open' : ''}><summary>הקטגוריה שלנו: כותבים מילים משלכם</summary>
@@ -1467,8 +1473,14 @@ function tsSetup() {
   <h2 class="sec">אורך סיבוב</h2><div class="opts">${[30, 60, 90].map(k => `<button class="${TS.sec === k ? 'on' : ''}" onclick="TS.sec=${k};tsSave();tsSetup()">${k} שנ׳</button>`).join('')}</div>
   <h2 class="sec">היעד המשותף</h2><div class="opts">${[20, 30, 50].map(k => `<button class="${TS.target === k ? 'on' : ''}" onclick="TS.target=${k};tsSave();tsSetup()">${k} נק׳</button>`).join('')}</div>
   <label class="tg"><input type="checkbox" ${TS.blitz ? 'checked' : ''} onchange="TS.blitz=this.checked;tsSave()"><span><b>סיבובי בזק</b><small>כל סיבוב רביעי: 20 שניות וניקוד כפול</small></span></label>
-  <label class="tg"><input type="checkbox" ${TS.pen ? 'checked' : ''} onchange="TS.pen=this.checked;tsSave()"><span><b>מינוס על דילוג</b><small>כל דילוג מוריד נקודה</small></span></label>
-  <button class="btn gold" onclick="tsGo()">מתחילים</button>`);
+  <label class="tg"><input type="checkbox" ${TS.pen ? 'checked' : ''} onchange="TS.pen=this.checked;tsSave()"><span><b>מינוס על דילוג</b><small>כל דילוג מוריד נקודה</small></span></label></details>
+  <details class="cbox"><summary>איך משחקים?</summary><p class="note">בכל סיבוב מישהו אחר מסביר את המילה שעל המסך במילים או בתנועות, בלי להגיד אותה, וכל השאר מנחשים. החלקה ימינה = נכון, שמאלה = דילוג. כל הניחושים נכנסים לקופה משותפת, והמטרה: להגיע ליעד בכמה שפחות סיבובים ולשבור את השיא שלכם.</p></details>`);
+}
+function tsCatTxt() {
+  if (!TS.cats.length) return 'בלי קטגוריה';
+  if (TS.cats.includes('mix')) return 'מיקס' + (TS.cats.includes('adult') ? ' + 18+' : '');
+  const nm = k => k === 'custom' ? 'שלנו' : k === 'adult' ? '18+' : (W[k] ? W[k].name : k);
+  return TS.cats.length <= 2 ? TS.cats.map(nm).join(', ') : TS.cats.length + ' קטגוריות';
 }
 function tsCat(k) {
   if (k === 'adult' && !TS.cats.includes('adult') && !LS.get('age18', false)) return tsAge();
