@@ -76,7 +76,8 @@ function dcView() {
     <div class="dc-wit">${s ? `<b>✔</b> ${dcN(l)} ${gi(l, 'עד', 'עדה')} לחתימה, ומחכה להפתעה` : `עד/ה לחתימה: ${dcN(l)}`}</div>
     ${s ? `<div class="dc-stamp" aria-hidden="true">נחתם ✔</div>` : ''}
   </div>
-  ${s ? `<button class="btn dc-cta" onclick="dcShare()">📸 לשמור את החוזה כתמונה</button>
+  ${s ? `<button class="btn dc-cta" onclick="dcShare()">📸 שמירה כתמונה / שליחה</button>
+    <button class="btn ghost" onclick="dcShot()">🖼️ מסך נקי לצילום מסך</button>
     <div class="two"><button class="btn ghost" onclick="${DC.back}">חזרה למשחק</button><button class="btn ghost" onclick="go(menu)">לתפריט</button></div>`
     : `<button class="btn dc-cta" id="dcGo" onclick="dcSign()">✍️ ${gi(w, 'חתמתי', 'חתמתי')}! זה רשמי</button>
     <button class="btn ghost" onclick="${DC.back}">לא עכשיו</button>`}`);
@@ -124,6 +125,13 @@ function dcSign() {
   dcView();
 }
 
+/* מסך נקי: רק החוזה על המסך, כדי לצלם מסך רגיל. נגיעה מחזירה */
+function dcShot() {
+  document.body.classList.add('dc-shot'); window.scrollTo(0, 0);
+  const off = () => { document.body.classList.remove('dc-shot'); document.removeEventListener('click', off, true); };
+  setTimeout(() => document.addEventListener('click', off, true), 300);
+  toast('צלמו מסך עכשיו 📸 נגיעה כדי לחזור');
+}
 /* תמונה של החוזה לשמירה או לשליחה (1080×1350, כמו פוסט) */
 async function dcShare() {
   const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H;

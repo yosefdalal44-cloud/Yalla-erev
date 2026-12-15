@@ -1581,3 +1581,7 @@ body.cpx .btn.dc-cta{background:linear-gradient(180deg,#fff1d6,#f5c06a);color:#2
 .dc-bn.late small{color:#c81e46;font-weight:700}
 .dc-bn button{border:0;border-radius:999px;padding:7px 12px;background:#2b1220;color:#ffe9c4;font:800 13px Heebo,sans-serif;cursor:pointer;white-space:nowrap}
 @media (prefers-reduced-motion:reduce){.dc,.dc-seal,.dc-stamp,.dc-ph{animation:none}}
+/* מצב צילום מסך: בלי כותרת וכפתורים, החוזה ממורכז */
+body.dc-shot .bar,body.dc-shot #app>.btn,body.dc-shot #app>.two,body.dc-shot .fx-mute{display:none!important}
+body.dc-shot .dc{margin-top:46px}
+body.dc-shot .dc-stamp{animation:none}
