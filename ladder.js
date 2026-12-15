@@ -3,7 +3,18 @@
    לוח של 50 משבצות. מטילים קובייה בתורות. כל משבצת מקפיצה קלף (💬 שאלה, 💋 נשיקה, 🎯 משימה).
    סולם 🪜 = מפנקים את בן/בת הזוג ומטפסים. נחש 🐍 = פיתוי: עושים משימה נועזת ונשארים, או מוותרים ויורדים.
    6 בקובייה = עוד תור. מי שמגיע ראשון/ה ל־50 בוחר/ת פרס. עיצוב "גן הפיתויים" (body.cpx[data-cp=ladder]). */
-const LD = () => window.LADDER;
+const LD_SP = () => S.mode === 'spicy';
+/* ב־18+ (אחרי חצות) הלוח מערבב את קלפי הסולמות עם החפיסה הנועזת: 💬 אמת, 🔥 חובה, 💞 אתגר לשניכם */
+let LD_SPP = null;
+const LD = () => {
+  if (!LD_SP()) return window.LADDER;
+  if (LD_SPP) return LD_SPP;
+  const L = window.LADDER, P = C.spicy[0], fix = a => a.map(x => x.split('הקלף הבא').join('התור הבא'));
+  return LD_SPP = { q: L.q.concat(fix(P.t)), k: L.k.concat(fix(P.d)), t: L.t.concat(fix(P.c)), up: L.up, sn: L.sn, pz: L.pz };
+};
+const LD_KIND_SP = { q: { ic: '💬', n: 'אמת', col: '#b98cff' }, k: { ic: '🔥', n: 'חובה', col: '#ff4f7b' }, t: { ic: '💞', n: 'אתגר לשניכם', col: '#e6b66a' } };
+const ldK = k => (LD_SP() && LD_KIND_SP[k]) || LD_KIND[k];
+const ldBar = () => LD_SP() ? `<header class="bar"><button class="icon" onclick="go(spChoice)" aria-label="חזרה">→</button><h1>סולמות ופיתויים</h1><button class="pill stop" onclick="SP.back='ld';spStop()">עצירה</button></header>` : bar('סולמות ופיתויים');
 const LD_END = 50;
 const LD_UP = { 4: 16, 9: 32, 22: 38, 27: 46 };
 const LD_SN = { 19: 2, 26: 14, 36: 24, 43: 21, 49: 33 };
@@ -36,15 +47,16 @@ function ldLadder(a, b) {
   const n = Math.floor(L / 34), rungs = Array.from({ length: n }, (_, i) => { const t = (i + .7) / (n + .4), x = x1 + dx * t, y = y1 + dy * t; return `M${(x - nx).toFixed(1)} ${(y - ny).toFixed(1)}L${(x + nx).toFixed(1)} ${(y + ny).toFixed(1)}`; }).join('');
   return `<g class="ld-lad"><path d="${rail(1)}${rail(-1)}${rungs}" class="ld-lad-sh"/><path d="${rungs}" class="ld-lad-r"/><path d="${rail(1)}${rail(-1)}" class="ld-lad-s"/></g>`;
 }
-let LD_SVG = '';
+let LD_SVG = {};
 function ldBoardArt() {
-  if (LD_SVG) return LD_SVG;
+  const sk = LD_SP() ? 's' : 'c';
+  if (LD_SVG[sk]) return LD_SVG[sk];
   const cells = Array.from({ length: LD_END }, (_, i) => {
     const n = i + 1, [x, y] = ldXY(n), k = ldType(n), end = n === LD_END;
-    return `<div class="ld-c ld-${end ? 'end' : k}" style="left:${(x - 50) / 10}%;top:${(y - 60) / 6}%"><b>${n}</b><i>${end ? '👑' : k === 'up' || k === 'sn' ? '' : LD_KIND[k].ic}</i></div>`;
+    return `<div class="ld-c ld-${end ? 'end' : k}" style="left:${(x - 50) / 10}%;top:${(y - 60) / 6}%"><b>${n}</b><i>${end ? '👑' : k === 'up' || k === 'sn' ? '' : ldK(k).ic}</i></div>`;
   }).join('');
   const art = Object.entries(LD_UP).map(([a, b]) => ldLadder(+a, b)).join('') + Object.entries(LD_SN).map(([a, b], i) => ldSnake(+a, b, i)).join('');
-  return LD_SVG = `${cells}<svg class="ld-ov" viewBox="0 0 1000 600" aria-hidden="true"><defs>
+  return LD_SVG[sk] = `${cells}<svg class="ld-ov" viewBox="0 0 1000 600" aria-hidden="true"><defs>
     <linearGradient id="ldSn" x1="0" x2="1"><stop offset="0" stop-color="#0f7a52"/><stop offset=".5" stop-color="#3ff0a8"/><stop offset="1" stop-color="#0f7a52"/></linearGradient>
     <radialGradient id="ldHd" cx=".35" cy=".35"><stop offset="0" stop-color="#7dffc6"/><stop offset="1" stop-color="#0d6a47"/></radialGradient>
     <linearGradient id="ldLd" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#ffe3a3"/><stop offset=".5" stop-color="#f5c06a"/><stop offset="1" stop-color="#b47a26"/></linearGradient></defs>${art}</svg>`;
@@ -65,7 +77,7 @@ function ldMoveTok(i, p, cls) {
   el.classList.remove('hop', 'climb', 'slide'); void el.offsetWidth; if (cls) el.classList.add(cls);
   el.style.left = l + '%'; el.style.top = t + '%';
 }
-function ldHit() { const p = G.pos[G.t]; if (G.ph !== 'card' || !p) return ''; const [x, y] = ldXY(p); return `<div class="ld-hit" style="left:${(x - 50) / 10}%;top:${(y - 60) / 6}%;--lc:${LD_KIND[G.card.k].col}"></div>`; }
+function ldHit() { const p = G.pos[G.t]; if (G.ph !== 'card' || !p) return ''; const [x, y] = ldXY(p); return `<div class="ld-hit" style="left:${(x - 50) / 10}%;top:${(y - 60) / 6}%;--lc:${ldK(G.card.k).col}"></div>`; }
 const ldBoard = () => `<div class="ld-board"><div class="ld-grid">${ldBoardArt()}${ldHit()}<div class="ld-start">התחלה</div>${ldTok(0)}${ldTok(1)}</div></div>`;
 const ldHead = () => `<div class="ld-head">${[0, 1].map(i => `<span class="ld-pl t${i} ${G.t === i ? 'on' : ''}"><i>${esc(S.couple[i].slice(0, 1))}</i><b>${ldName(i)}</b><em>${G.pos[i] || 'התחלה'}${G.pos[i] ? `<small>/${LD_END}</small>` : ''}</em></span>`).join('<span class="ld-vs">💞</span>')}</div>`;
 /* קובייה: 3×3 נקודות */
@@ -76,17 +88,17 @@ const ldFace = v => Array.from({ length: 9 }, (_, i) => `<i class="${LD_PIPS[v].
 const ldSave = () => LS.set('ld', { pos: G.pos, t: G.t, st: G.st, n: G.n });
 function ladder() {
   const sv = LS.get('ld', null);
-  render(`${bar('סולמות ופיתויים')}<div class="ld-hero">${LD_HERO}<b>סולמות ופיתויים</b><small>לוח זוגי נועז · ${LD().q.length + LD().k.length + LD().t.length + LD().up.length + LD().sn.length} קלפים חדשים</small></div>
+  render(`${ldBar()}<div class="ld-hero">${LD_HERO}<b>סולמות ופיתויים</b><small>${LD_SP() ? 'לוח 18+ · ' : 'לוח זוגי נועז · '}${LD().q.length + LD().k.length + LD().t.length + LD().up.length + LD().sn.length} קלפים חדשים</small></div>
   <div class="ld-rules">
     <p><span>🎲</span>מטילים קובייה בתורות ומתקדמים על לוח של 50 משבצות. 6 = עוד תור.</p>
-    <p><span>💬💋🎯</span>כל משבצת מקפיצה קלף: שאלה, נשיקה או משימה.</p>
+    <p><span>${LD_SP() ? '💬🔥💞' : '💬💋🎯'}</span>${LD_SP() ? 'כל משבצת מקפיצה קלף מאחרי חצות: אמת, חובה או אתגר לשניכם.' : 'כל משבצת מקפיצה קלף: שאלה, נשיקה או משימה.'}</p>
     <p><span>🪜</span>נחתם על סולם? מפנקים את בן/בת הזוג ומטפסים למעלה.</p>
     <p><span>🐍</span>נחש = פיתוי. עושים משימה נועזת ונשארים, או מוותרים ויורדים.</p>
     <p><span>👑</span>מי שמגיע ראשון ל־50 בוחר פרס, והשני חייב לשלם.</p>
   </div>
   ${sv && sv.pos ? `<button class="btn" onclick="ldStart(1)">להמשיך: ${ldName(0)} ב־${sv.pos[0] || 'התחלה'}, ${ldName(1)} ב־${sv.pos[1] || 'התחלה'}</button><button class="btn ghost" onclick="ldStart(0)">משחק חדש</button>`
     : `<button class="btn ld-cta" onclick="ldStart(0)">🎲 מתחילים</button>`}
-  <p class="note" style="text-align:center">על כל קלף אפשר לוותר, בלי הסברים.</p>`);
+  <p class="note" style="text-align:center">על כל קלף אפשר לוותר, בלי הסברים.${LD_SP() ? ` מילת ביטחון: <b>${esc(SP.safe)}</b>` : ''}</p>`);
 }
 function ldStart(cont) {
   const sv = cont ? LS.get('ld', null) : null;
@@ -94,25 +106,25 @@ function ldStart(cont) {
   ldSave(); ldView();
 }
 function ldView() {
-  const nm = ldName(G.t), top = `${bar('סולמות ופיתויים')}${ldHead()}${ldBoard()}`;
+  const nm = ldName(G.t), top = `${ldBar()}${ldHead()}${ldBoard()}`;
   if (G.ph === 'roll' || G.ph === 'move') return render(`${top}<div class="ld-act"><p class="ld-call">${nm}, ${gi(G.t, 'תורך', 'תורך')} להטיל</p>
     <button class="ld-die ${G.ph === 'move' ? 'off' : ''}" id="ldDie" onclick="ldRoll()" aria-label="להטיל קובייה">${ldFace(G.die)}</button>
     <p class="ld-hint" id="ldHint">${G.ph === 'move' ? '' : 'לוחצים על הקובייה'}</p></div>`);
   if (G.ph === 'card') {
-    const c = G.card, K = LD_KIND[c.k], q = ldTx(c.q, G.t), p2 = ldName(1 - G.t);
+    const c = G.card, K = ldK(c.k), q = ldTx(c.q, G.t), p2 = ldName(1 - G.t);
     const head = c.k === 'up' ? `סולם! ${nm} ${gi(G.t, 'מפנק', 'מפנקת')} ומטפס${gi(G.t, '', 'ת')} ל־${LD_UP[G.pos[G.t]]}`
       : c.k === 'sn' ? `נחש! ${nm} ${gi(G.t, 'יכול', 'יכולה')} להחליק ל־${LD_SN[G.pos[G.t]]}... או לעמוד בפיתוי`
       : `${nm} ${gi(G.t, 'נחת', 'נחתה')} על ${G.pos[G.t]}`;
     const btns = c.k === 'up' ? `<button class="btn" onclick="ldUp(1)">פינקתי! לטפס 🪜</button><div class="two"><button class="btn ghost" onclick="ldOther()">קלף אחר</button><button class="btn ghost" onclick="ldUp(0)">מוותר${gi(G.t, '', 'ת')}, ${gi(G.t, 'נשאר', 'נשארת')}</button></div>`
       : c.k === 'sn' ? `<button class="btn" onclick="ldSn(1)">עשיתי! ${gi(G.t, 'נשאר', 'נשארת')} למעלה 💪</button><div class="two"><button class="btn ghost" onclick="ldOther()">קלף אחר</button><button class="btn ghost ld-slide" onclick="ldSn(0)">מוותר${gi(G.t, '', 'ת')}, יורד${gi(G.t, '', 'ת')} 🐍</button></div>`
       : `<button class="btn" onclick="ldNext()">עשינו! ${K.ic}</button><div class="two"><button class="btn ghost" onclick="ldOther()">קלף אחר</button><button class="btn ghost" onclick="ldNext()">ויתור</button></div>`;
-    return render(`${top}<p class="ld-land">${head}</p><div class="card c ld-card ld-k-${c.k}" style="--lc:${K.col}"><div class="ld-chip"><i>${K.ic}</i><b>${K.n}</b></div><span class="who">${c.k === 'up' ? `מפנקים את ${p2}` : `${nm} ${gi(G.t, 'מבצע', 'מבצעת')}`}</span><div class="q">${q}</div></div>${btns}`);
+    return render(`${top}<p class="ld-land">${head}</p><div class="card c ld-card ld-k-${c.k}" style="--lc:${K.col}"><div class="ld-chip"><i>${K.ic}</i><b>${K.n}</b></div><span class="who">${c.k === 'up' ? `מפנקים את ${p2}` : LD_SP() && c.k === 't' ? 'שניכם ביחד' : `${nm} ${gi(G.t, c.k === 'q' && LD_SP() ? 'עונה' : 'מבצע', c.k === 'q' && LD_SP() ? 'עונה' : 'מבצעת')}`}</span><div class="q">${q}</div></div>${btns}`);
   }
   if (G.ph === 'anim') return render(`${top}<div class="ld-act"><p class="ld-call">${G.msg || ''}</p></div>`);
 }
 function ldRoll() {
   if (G.ph !== 'roll') return;
-  gate('ladder', 'card', () => {
+  gate(LD_SP() ? 'spicy' : 'ladder', 'card', () => {
     G.ph = 'move'; const v = 1 + Math.floor(Math.random() * 6), el = $('#ldDie');
     if (el) el.classList.add('off', 'roll');
     let k = 0; const fl = setInterval(() => { if (el) el.innerHTML = ldFace(1 + Math.floor(Math.random() * 6)); if (++k % 2) SFX.tap(); }, 70);
@@ -136,7 +148,7 @@ function ldWalk(v) {
     ldView();
   }, 380 + (to - from) * 260 + 250);
 }
-function ldOther() { gate('ladder', 'card', () => { G.card.q = draw('ld' + G.card.k, LD()[G.card.k]); ldView(); }); }
+function ldOther() { gate(LD_SP() ? 'spicy' : 'ladder', 'card', () => { G.card.q = draw('ld' + G.card.k, LD()[G.card.k]); ldView(); }); }
 function ldNext() {
   const again = G.die === 6;
   G.ph = 'roll'; if (!again) G.t = 1 - G.t; else toast('🎲 יצא 6: עוד תור!');
@@ -167,12 +179,12 @@ function ldWin(w) {
 }
 function ldEnd() {
   const w = G.w, l = 1 - w, s = G.st;
-  render(`${bar('סולמות ופיתויים')}<div class="card c ld-win"><div class="ld-crown">👑</div><div class="q huge">${ldName(w)} ${gi(w, 'ניצח', 'ניצחה')}!</div>
+  render(`${ldBar()}<div class="card c ld-win"><div class="ld-crown">👑</div><div class="q huge">${ldName(w)} ${gi(w, 'ניצח', 'ניצחה')}!</div>
   <div class="ld-stats"><span>🪜 <b>${s.up[0] + s.up[1]}</b> סולמות</span><span>💪 <b>${s.sn[0] + s.sn[1]}</b> פיתויים שעמדו בהם</span><span>🐍 <b>${s.sl[0] + s.sl[1]}</b> החלקות</span></div>
   ${G.prize == null ? `<p class="hint">${ldName(w)}, ${gi(w, 'בחר', 'בחרי')} פרס. ${ldName(l)} ${gi(l, 'חייב', 'חייבת')} לשלם:</p>
   <div class="ld-pz">${G.pz.map((p, i) => `<button onclick="G.prize=${i};SFX.reveal();ldEnd()"><i>🎁</i>${ldTx(p, w)}</button>`).join('')}</div>`
     : `<div class="ld-got"><small>${ldName(l)} ${gi(l, 'חייב', 'חייבת')} ל${ldName(w)}:</small><b>${ldTx(G.pz[G.prize], w)}</b></div>`}</div>
-  ${G.prize == null ? '' : `<button class="btn dc-cta" onclick="dcOpen(${w}, 'ladder', 'ldEnd()')">💌 ${ldName(w)}, ${gi(w, 'חתום', 'חתמי')} על הדייט הבא</button><button class="btn ghost" onclick="ldStart(0)">🎲 עוד משחק</button><button class="btn ghost" onclick="go(menu)">לתפריט המשחקים</button>`}`);
+  ${G.prize == null ? '' : `<button class="btn dc-cta" onclick="dcOpen(${w}, 'ladder', 'ldEnd()')">💌 ${ldName(w)}, ${gi(w, 'חתום', 'חתמי')} על הדייט הבא</button><button class="btn ghost" onclick="ldStart(0)">🎲 עוד משחק</button><button class="btn ghost" onclick="go(${LD_SP() ? 'spChoice' : 'menu'})">${LD_SP() ? 'לאחרי חצות' : 'לתפריט המשחקים'}</button>`}`);
 }
 
 /* איור הפתיחה: נחש מתפתל סביב סולם זהב, עם תפוח */
@@ -188,5 +200,4 @@ const LD_HERO = `<svg viewBox="0 0 200 150" aria-hidden="true"><defs><linearGrad
   <path class="cp-tw" d="M36 30l2 5 5 1-4 3 1 5-4-3-4 3 1-5-4-3 5-1z" fill="#f5c06a"/><path class="cp-tw t2" d="M170 40l1.5 3.5 3.5.5-2.6 2.4.7 3.6-3.1-1.8-3.1 1.8.7-3.6-2.6-2.4 3.5-.5z" fill="#f5c06a"/>
   <text x="40" y="104" font-size="18">💋</text></svg>`;
 
-/* נכנס לתפריט הזוגות, שני אחרי גלגל הלב */
-GAMES.couples.splice(1, 0, { id: 'ladder', n: 'סולמות ופיתויים', d: 'חדש! לוח זוגי נועז: קובייה, סולמות ונחשים מפתים', f: ladder });
+/* מאז 15.12 המשחק נמצא רק באחרי חצות (18+), לא בתפריט הזוגות. נכנסים דרך spChoice */
