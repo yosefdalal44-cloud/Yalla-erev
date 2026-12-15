@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">יאללה ערב</string>
+    <string name="title_activity_main">יאללה ערב</string>
+    <string name="package_name">com.yallaerev.app</string>
+    <string name="custom_url_scheme">com.yallaerev.app</string>
+</resources>

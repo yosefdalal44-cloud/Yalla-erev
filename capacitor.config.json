@@ -1,0 +1,13 @@
+{
+  "appId": "com.yallaerev.app",
+  "appName": "יאללה ערב",
+  "webDir": "www",
+  "backgroundColor": "#2a2170",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#2a2170"
+  },
+  "android": {
+    "backgroundColor": "#2a2170"
+  }
+}

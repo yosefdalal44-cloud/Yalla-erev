@@ -1,0 +1,59 @@
+# בנייה בענן של יאללה ערב לאייפון ולאנדרואיד, בלי מק.
+# מריצים ידנית מ־codemagic.io (Start new build) ובוחרים workflow.
+# שמות שצריכים להתאים להגדרות ב־Codemagic:
+#   yalla-erev-asc        מפתח App Store Connect API (Team settings > Integrations > Developer Portal)
+#   yalla_erev_upload     מפתח החתימה של אנדרואיד (Team settings > Code signing identities > Android keystores)
+workflows:
+  ios-testflight:
+    name: iOS → TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: yalla-erev-asc
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.yallaerev.app
+      node: 22
+      xcode: latest
+    scripts:
+      - name: התקנה
+        script: npm ci
+      - name: בניית האתר לתוך האפליקציה
+        script: npm run www && npx cap sync ios
+      - name: חתימה
+        script: xcode-project use-profiles
+      - name: מספר בנייה
+        script: |
+          sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*;/CURRENT_PROJECT_VERSION = $BUILD_NUMBER;/g" ios/App/App.xcodeproj/project.pbxproj
+      - name: בניית IPA
+        script: xcode-project build-ipa --project "ios/App/App.xcodeproj" --scheme "App"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+
+  android-aab:
+    name: Android → AAB ל־Google Play
+    instance_type: linux_x2
+    max_build_duration: 60
+    environment:
+      android_signing:
+        - yalla_erev_upload
+      node: 22
+      java: 21
+    scripts:
+      - name: התקנה
+        script: npm ci
+      - name: בניית האתר לתוך האפליקציה
+        script: npm run www && npx cap sync android
+      - name: בניית AAB חתום
+        script: |
+          cd android
+          chmod +x gradlew
+          ./gradlew bundleRelease
+    artifacts:
+      - android/app/build/outputs/**/*.aab

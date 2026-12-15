@@ -34,3 +34,10 @@
 החיבור בזמן אמת עובר דרך Supabase Realtime (בלי טבלאות). הכתובת והמפתח הציבורי נמצאים בקובץ room-config.js.
 אם מרוקנים אותו, החדר עובד רק בין לשוניות באותו מכשיר (מצב בדיקה).
 הקוד נמצא ב-room.js: כל משחק מוגדר שם עם המסך שלו (view) והפעולות שלו (act). הספריות vendor/supabase.js ו-vendor/qrcode.js (רישיון MIT).
+
+## אפליקציה לאייפון ולאנדרואיד (Capacitor)
+- האתר נשאר כמו שהוא. `npm run www` מעתיק את הקבצים לתיקייה www, ו־`npx cap sync` מכניס אותם לפרויקטים ios/ ו־android/.
+- הבנייה נעשית בענן ב־Codemagic לפי codemagic.yaml: iOS נשלח ל־TestFlight, אנדרואיד יוצא כקובץ AAB להעלאה ל־Google Play.
+- רכישות: store.js (רק באפליקציה, לא באתר). מזהי מוצרים: ye_trial7 (אייפון, חינם), ye_month, ye_life, ye_spicy, ye_all.
+- אייקונים ומסך פתיחה: מקור בתיקייה assets, יצירה מחדש עם `npm run icons`.
+- הגופנים יושבים בתיקייה fonts (בלי Google Fonts).

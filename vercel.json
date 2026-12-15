@@ -1,4 +1,6 @@
 {
+  "buildCommand": "",
+  "installCommand": "",
   "rewrites": [
     {
       "source": "/r/:code",
