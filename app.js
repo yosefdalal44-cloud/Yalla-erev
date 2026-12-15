@@ -98,7 +98,7 @@ function render(html) {
   // זוגות 18+: "אחרי חצות" (body.spicy), גוון לפי רמת החום, מסכה בראש הקלף
   const sp = S.mode === 'spicy' || rg === 'spicy';
   document.body.classList.toggle('spicy', sp);
-  const hl = sp ? (rg === 'spicy' ? (R.s.g && R.s.g.lvl) : SP.lvl) : null;
+  const hl = sp ? 1 : null;
   if (sp && hl != null) document.body.dataset.heat = hl; else delete document.body.dataset.heat;
   if (sp) html = html.replace(/<div class="card s(?: (?!sp-gate|sp-kc)[^"]*)?"[^>]*>/, m => m + `<div class="sp-art">${SP_MASK}</div>`);
   // זורמת או לא: "שקיעה בחוף" (body.flx), גלויה עם שמש וגלים בראש הקלף
@@ -126,7 +126,7 @@ let G = {};
 const PLANS = {
   month: { p: 15, t: 'חודש', d: 'כל המשחקים לזוגות, לקבוצות וזורמת, ל־30 יום' },
   life: { p: 25, t: 'לכל החיים', d: 'כל המשחקים לזוגות, לקבוצות וזורמת, לתמיד' },
-  spicy: { p: 30, t: '18+ לכל החיים', d: 'כל קלפי "אחרי חצות" בכל 3 רמות החום, לתמיד' },
+  spicy: { p: 30, t: '18+ לכל החיים', d: 'כל קלפי "אחרי חצות", לתמיד' },
   all: { p: 45, t: 'הכל לכל החיים', d: 'כל המשחקים וגם 18+, לתמיד. חוסכים 10 ₪' }
 };
 const TRIAL_DAYS = 7;
@@ -247,7 +247,7 @@ function home() {
     ${tile('c', 'couplesSetup', 'זוגות', 'ערב לאור נרות: 6 משחקים לדייט בבית או בחוץ', ['2 משתתפים', '6 משחקים'])}
     ${tile('g', 'groupsSetup', 'קבוצות', 'אמת או חובה, מי אני, טריוויה, המרגל ועוד', ['3 עד 15', '8 משחקים'])}
     ${tile('f', 'flowSetup', 'זורמת או לא זורמת?', '"הוא מושלם, אבל..." כל אחד מחליט אם הוא זורם', ['2 עד 15', '360 קלפים'])}
-    ${tile('s', 'spicyGate', 'זוגות 18+', 'אחרי חצות: שלוש רמות חום ומשימות טיזינג', ['18+ בלבד', '300+ קלפים'])}
+    ${tile('s', 'spicyGate', 'זוגות 18+', 'אחרי חצות: אמת, חובה, אתגרים ומשימות טיזינג', ['18+ בלבד', '200+ קלפים'])}
   </div>
   <button class="hm-room" onclick="go(roomHostSetup)"><span class="hm-art">${hmArt('r')}</span><span><em>חדש</em><b>כל אחד מהטלפון שלו</b><small>פותחים חדר, החברים סורקים ברקוד ומשחקים ביחד. בכל המשחקים.</small></span></button>
   <button class="join-link" onclick="go(()=>roomJoinScreen(''))">קיבלתם קוד חדר מחברים? <b>להצטרפות</b></button>
@@ -1326,14 +1326,14 @@ function spicySetup() {
   <h2 class="sec">שם ראשון</h2><input id="n1" class="inp" value="${esc(a)}" placeholder="שם" maxlength="16" autocomplete="off">${gSel(0)}
   <h2 class="sec">שם שני</h2><input id="n2" class="inp" value="${esc(b)}" placeholder="שם" maxlength="16" autocomplete="off">${gSel(1)}
   <h2 class="sec">מילת ביטחון</h2><input id="sw" class="inp" value="${esc(SP.safe)}" maxlength="16" autocomplete="off">
-  <button class="btn" onclick="spSave()">לבחור רמת חום</button>`);
+  <button class="btn" onclick="spSave()">לחפיסה</button>`);
 }
 function spSave() {
   const a = $('#n1').value.trim(), b = $('#n2').value.trim(), w = $('#sw').value.trim();
   if (!a) return shake($('#n1')); if (!b || a === b) return shake($('#n2')); if (!w) return shake($('#sw'));
   if (!gOk()) return;
   S.couple = [a, b]; LS.set('couple', S.couple); SP.safe = w; LS.set('safe', w); SP.mis = null;
-  SP.pick = []; pass(a, 'בוחרים רמה בסתר', () => spPick(0));
+  SP.pick = [0, 0]; SP.lvl = 0; go(spDeck);
 }
 const spHeatBtns = (on, fn) => HEAT.map((h, k) => `<button class="choice heat${k} ${on === k ? 'picked' : ''}" onclick="${fn(k)}">${spFlames(k)}<b>${h}</b><small>${HEAT_D[k]}</small></button>`).join('');
 function spPick(i) {
@@ -1350,13 +1350,12 @@ function spChoose(i, k) {
   <button class="btn" onclick="go(spDeck)">לחפיסה</button>`);
 }
 function spBar() {
-  return `<header class="bar"><button class="icon" onclick="go(home)" aria-label="יציאה">→</button><h1>${HEAT[SP.lvl]}</h1><button class="pill stop" onclick="spStop()">עצירה</button></header>`;
+  return `<header class="bar"><button class="icon" onclick="go(home)" aria-label="יציאה">→</button><h1>אחרי חצות</h1><button class="pill stop" onclick="spStop()">עצירה</button></header>`;
 }
 function spDeck() {
   if (!S.couple[0] || SP.pick == null) return spicySetup();
   render(`${spBar()}${spMisBar(SP.mis)}<div class="deck" onclick="spDraw()">${spBack()}</div>
-  <div class="opts">${HEAT.map((h, k) => `<button class="${k === SP.lvl ? 'on' : ''}" ${k > Math.max(...SP.pick) ? 'disabled style="opacity:.35"' : ''} onclick="SP.lvl=${k};spDeck()">${h}</button>`).join('')}</div>
-  <p class="hint" style="text-align:center">אפשר לעלות רק עד הרמה שהשני בחר. מילת ביטחון: ${esc(SP.safe)}</p>`);
+  <p class="hint" style="text-align:center">מרימים קלף: אמת, חובה, אתגר לשניכם, פנטזיה או משימה. מילת ביטחון: ${esc(SP.safe)}</p>`);
 }
 function spDraw() {
   gate('spicy', 'card', () => {
@@ -1422,8 +1421,7 @@ function spStop() {
   render(`${barHome('עצרנו')}<div class="card s"><div class="q">עצרנו. הכול בסדר.</div>
   <p>מילת הביטחון שלכם היא <b>${esc(SP.safe)}</b>. היא עובדת תמיד, גם באמצע קלף.</p>
   <p class="hint">רגע לנשום, לשתות מים ולשאול אחד את השני מה שלומו. ממשיכים רק אם שניכם באמת רוצים.</p></div>
-  <button class="btn" onclick="go(spDeck)">ממשיכים ברמה הזאת</button>
-  ${SP.lvl > 0 ? `<button class="btn ghost" onclick="SP.lvl--;go(spDeck)">ממשיכים ברמה ${HEAT[SP.lvl - 1]}</button>` : ''}
+  <button class="btn" onclick="go(spDeck)">ממשיכים</button>
   <button class="btn ghost" onclick="go(home)">מספיק להערב</button>`);
 }
 

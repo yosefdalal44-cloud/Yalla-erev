@@ -774,7 +774,7 @@ RG.mem = {
 
 /* ---------- זוגות 18+ ---------- */
 RG.spicy = {
-  tr: 'spicy', n: 'זוגות 18+', d: 'בחירת רמה והתאמת פנטזיות בסוד, כל אחד בטלפון שלו', min: 2, max: 2,
+  tr: 'spicy', n: 'זוגות 18+', d: 'אמת, חובה, אתגרים ופנטזיות בסוד, כל אחד בטלפון שלו', min: 2, max: 2,
   init: g => Object.assign(g, { ph: 'age', sec: {}, n: 0, t: 0, kept: 0, safe: SP.safe }),
   view(g) {
     const ids = coupleIds();
@@ -789,27 +789,26 @@ RG.spicy = {
         <p class="hint">${mine == null ? '' : 'בחרת! מחכים לבחירה השנייה'}</p>`);
     }
     if (g.ph === 'stop') return card(`<div class="q">עצרנו. הכול בסדר.</div><p>מילת הביטחון: <b>${esc(g.safe)}</b>. היא עובדת תמיד, גם באמצע קלף.</p><p class="hint">רגע לנשום, לשתות מים ולשאול אחד את השני מה שלומו. ממשיכים רק אם שניכם באמת רוצים.</p>`) +
-      mainBtn('ממשיכים ברמה הזאת', A('deck')) + (g.lvl > 0 ? ghostBtn(`ממשיכים ברמה ${HEAT[g.lvl - 1]}`, A('down')) : '') + (amHost() ? ghostBtn('מספיק להערב', A('_menu')) : '');
-    if (g.ph === 'deck') return head(HEAT[g.lvl]) + spMisBar(g.mis) + `<div class="deck" onclick="${A('draw')}">${spBack()}</div>
-      <div class="opts">${HEAT.map((h, k) => `<button class="${k === g.lvl ? 'on' : ''}" ${k > g.max ? 'disabled style="opacity:.35"' : `onclick="${A('set', k)}"`}>${h}</button>`).join('')}</div>
-      <p class="hint" style="text-align:center">אפשר לעלות רק עד הרמה שהשני בחר. מילת ביטחון: ${esc(g.safe)}</p>`;
+      mainBtn('ממשיכים', A('deck')) + (amHost() ? ghostBtn('מספיק להערב', A('_menu')) : '');
+    if (g.ph === 'deck') return head('אחרי חצות') + spMisBar(g.mis) + `<div class="deck" onclick="${A('draw')}">${spBack()}</div>
+      <p class="hint" style="text-align:center">מרימים קלף: אמת, חובה, אתגר לשניכם, פנטזיה או משימה. מילת ביטחון: ${esc(g.safe)}</p>`;
     if (g.ph === 'card') {
       const who = g.kind === 'c' ? 'שניכם' : nm(ids[g.t]);
-      return head(HEAT[g.lvl]) + spMisBar(g.mis) + `<div class="card s sp-kc">${spKind(g.kind)}<span class="tag k${g.kind}">${KIND[g.kind]} · ${who}</span>${g.kind === 'c' ? '' : `<p class="hint">${roleLine(g.kind, nm(ids[g.t]), nm(other(ids[g.t])), pgen(ids[g.t]), pgen(other(ids[g.t])))}</p>`}${g.kind === 'm' ? `<p class="hint">לשלושת הקלפים הבאים</p>` : ''}<div class="q">${esc(g.kind === 'c' ? gx(g.q) : rgc(g.q, ids[g.t]))}</div>${timerEl(g, 10)}</div>
+      return head('אחרי חצות') + spMisBar(g.mis) + `<div class="card s sp-kc">${spKind(g.kind)}<span class="tag k${g.kind}">${KIND[g.kind]} · ${who}</span>${g.kind === 'c' ? '' : `<p class="hint">${roleLine(g.kind, nm(ids[g.t]), nm(other(ids[g.t])), pgen(ids[g.t]), pgen(other(ids[g.t])))}</p>`}${g.kind === 'm' ? `<p class="hint">לשלושת הקלפים הבאים</p>` : ''}<div class="q">${esc(g.kind === 'c' ? gx(g.q) : rgc(g.q, ids[g.t]))}</div>${timerEl(g, 10)}</div>
         ${g.kind === 'c' && !g.end ? ghostBtn('טיימר דקה', A('timer')) : ''}
         <div class="two"><button class="btn ghost" onclick="${A('next', 0)}">דילוג</button><button class="btn" onclick="${A('next', 1)}">${g.kind === 'm' ? 'קיבלתי' : 'עשינו'}</button></div>`;
     }
     if (g.ph === 'fx') {
       const mine = g.sec[myId()];
-      return head(HEAT[g.lvl]) + card(`<span class="tag kf">התאמת פנטזיות</span><div class="q">${esc(rgc(g.q, myId()))}</div><p class="hint">בא לך לנסות את זה איתי? עונים בסתר. אם אין התאמה, לא נגלה מי אמר לא.</p>
+      return head('אחרי חצות') + card(`<span class="tag kf">התאמת פנטזיות</span><div class="q">${esc(rgc(g.q, myId()))}</div><p class="hint">בא לך לנסות את זה איתי? עונים בסתר. אם אין התאמה, לא נגלה מי אמר לא.</p>
         ${mine == null ? `<div class="two"><button class="btn ghost" onclick="${A('fx', 0)}">לא בשבילי</button><button class="btn" onclick="${A('fx', 1)}">כן</button></div>` : '<p class="me-res">✓ ענית. מחכים לתשובה השנייה</p>'}`);
     }
-    if (g.ph === 'fxr') return head(HEAT[g.lvl]) + `<div class="card s match${g.match ? ' yes' : ''}">${g.match ? `<span class="tag kf">יש התאמה</span><div class="q">${esc(gx(g.q))}</div><p class="hint">שניכם אמרתם כן. מתי מתכננים?</p>` : `<div class="q">לא הפעם</div><p class="hint">אין התאמה בפנטזיה הזאת. ממשיכים הלאה, בלי שאלות.</p>`}</div>` + mainBtn('לקלף הבא', A('next', 0));
+    if (g.ph === 'fxr') return head('אחרי חצות') + `<div class="card s match${g.match ? ' yes' : ''}">${g.match ? `<span class="tag kf">יש התאמה</span><div class="q">${esc(gx(g.q))}</div><p class="hint">שניכם אמרתם כן. מתי מתכננים?</p>` : `<div class="q">לא הפעם</div><p class="hint">אין התאמה בפנטזיה הזאת. ממשיכים הלאה, בלי שאלות.</p>`}</div>` + mainBtn('לקלף הבא', A('next', 0));
   },
   act(g, a, d, x) {
     const ids = coupleIds();
     if (a === 'stop' && g.ph !== 'age' && g.ph !== 'lvl') { g.end = 0; g.ph = 'stop'; return; }
-    if (a === 'age' && g.ph === 'age' && x.host) { LS.set('age18', true); if (d) { g.safe = String(d).slice(0, 16); SP.safe = g.safe; LS.set('safe', g.safe); } g.sec = {}; g.ph = 'lvl'; return; }
+    if (a === 'age' && g.ph === 'age' && x.host) { LS.set('age18', true); if (d) { g.safe = String(d).slice(0, 16); SP.safe = g.safe; LS.set('safe', g.safe); } g.sec = {}; g.lvl = 0; g.max = 0; g.ph = 'deck'; return; }
     if (a === 'lvl' && g.ph === 'lvl' && ids.includes(x.from)) {
       g.sec[x.from] = d; if (allIn(g, ids)) { g.lvl = Math.min(...ids.map(id => g.sec[id])); g.max = Math.max(...ids.map(id => g.sec[id])); g.sec = {}; g.ph = 'deck'; } return;
     }
