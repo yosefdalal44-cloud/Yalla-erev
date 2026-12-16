@@ -32,9 +32,20 @@ workflows:
           xcode-project use-profiles --project "ios/App/App.xcodeproj" || true
       - name: חיבור הפרופיל לפרויקט (ידני ומפורש)
         script: |
+          echo "מחפש פרופילים..."
+          ls -la ~/Library/MobileDevice/Provisioning\ Profiles/ 2>/dev/null || true
+          ls -la ~/Library/Developer/Xcode/UserData/Provisioning\ Profiles/ 2>/dev/null || true
+          PROFILE=""
+          for f in ~/Library/MobileDevice/Provisioning\ Profiles/*.mobileprovision ~/Library/Developer/Xcode/UserData/Provisioning\ Profiles/*.mobileprovision; do
+            [ -f "$f" ] || continue
+            if security cms -D -i "$f" 2>/dev/null | grep -q "$BUNDLE_ID"; then PROFILE="$f"; break; fi
+          done
+          if [ -z "$PROFILE" ]; then echo "לא נמצא פרופיל עבור $BUNDLE_ID"; exit 1; fi
+          echo "נמצא: $PROFILE"
+          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles ~/Library/Developer/Xcode/UserData/Provisioning\ Profiles
+          cp "$PROFILE" ~/Library/MobileDevice/Provisioning\ Profiles/ 2>/dev/null || true
+          cp "$PROFILE" ~/Library/Developer/Xcode/UserData/Provisioning\ Profiles/ 2>/dev/null || true
           set -e
-          PROFILE=$(grep -l "$BUNDLE_ID" ~/Library/MobileDevice/Provisioning\ Profiles/*.mobileprovision 2>/dev/null | head -1 || true)
-          if [ -z "$PROFILE" ]; then echo "לא נמצא פרופיל עבור $BUNDLE_ID"; ls -la ~/Library/MobileDevice/Provisioning\ Profiles/; exit 1; fi
           security cms -D -i "$PROFILE" > /tmp/profile.plist
           P_UUID=$(/usr/libexec/PlistBuddy -c 'Print UUID' /tmp/profile.plist)
           P_NAME=$(/usr/libexec/PlistBuddy -c 'Print Name' /tmp/profile.plist)
