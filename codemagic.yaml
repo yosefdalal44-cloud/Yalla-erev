@@ -26,6 +26,9 @@ workflows:
         script: npm run www && npx cap sync ios
       - name: חתימה (תעודה ופרופיל נוצרים אוטומטית)
         script: |
+          set -e
+          echo "מפתח פרטי קיים: $([ -n "$CERTIFICATE_PRIVATE_KEY" ] && echo כן || echo לא)"
+          echo "חיבור App Store Connect: $([ -n "$APP_STORE_CONNECT_KEY_IDENTIFIER" ] && echo כן || echo לא)"
           keychain initialize
           app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --create
           keychain add-certificates
