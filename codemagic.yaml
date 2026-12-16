@@ -3,6 +3,8 @@
 # שמות שצריכים להתאים להגדרות ב־Codemagic:
 #   yalla-erev-asc        מפתח App Store Connect API (Team settings > Integrations > Developer Portal)
 #   yalla_erev_upload     מפתח החתימה של אנדרואיד (Team settings > Code signing identities > Android keystores)
+#   ios_signing           קבוצת משתנים עם CERTIFICATE_PRIVATE_KEY (מפתח פרטי RSA לתעודת ההפצה של אפל).
+#                         התעודה והפרופיל נוצרים ונמשכים אוטומטית בכל בנייה, בלי מק ובלי אתר המפתחים.
 workflows:
   ios-testflight:
     name: iOS → TestFlight
@@ -11,9 +13,10 @@ workflows:
     integrations:
       app_store_connect: yalla-erev-asc
     environment:
-      ios_signing:
-        distribution_type: app_store
-        bundle_identifier: com.yallaerev.app
+      groups:
+        - ios_signing
+      vars:
+        BUNDLE_ID: com.yallaerev.app
       node: 22
       xcode: latest
     scripts:
@@ -21,8 +24,12 @@ workflows:
         script: npm ci
       - name: בניית האתר לתוך האפליקציה
         script: npm run www && npx cap sync ios
-      - name: חתימה
-        script: xcode-project use-profiles
+      - name: חתימה (תעודה ופרופיל נוצרים אוטומטית)
+        script: |
+          keychain initialize
+          app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --create
+          keychain add-certificates
+          xcode-project use-profiles
       - name: מספר בנייה
         script: |
           sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*;/CURRENT_PROJECT_VERSION = $BUILD_NUMBER;/g" ios/App/App.xcodeproj/project.pbxproj
