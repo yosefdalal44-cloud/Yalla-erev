@@ -34,7 +34,12 @@ workflows:
         script: |
           sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*;/CURRENT_PROJECT_VERSION = $BUILD_NUMBER;/g" ios/App/App.xcodeproj/project.pbxproj
       - name: בניית IPA
-        script: xcode-project build-ipa --project "ios/App/App.xcodeproj" --scheme "App"
+        script: |
+          if ! xcode-project build-ipa --project "ios/App/App.xcodeproj" --scheme "App"; then
+            echo "================ שגיאות Xcode (לצילום מסך) ================"
+            grep -hE "error:|fatal error|Failed to|could not|BUILD FAILED" /tmp/xcodebuild_logs/*.log | sort -u | head -40
+            exit 1
+          fi
     artifacts:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
