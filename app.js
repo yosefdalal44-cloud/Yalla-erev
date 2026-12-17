@@ -1624,7 +1624,7 @@ function flAdd(e) {
   if (S.flowPl.length >= 15) return;
   S.flowPl.push(v); LS.set('flowPl', S.flowPl); flowSetup(); const i = $('#pn'); if (i) i.focus();
 }
-function flow() { G = { v: null, i: 0, sc: LS.get('flowSc', false), pts: {}, votes: {} }; flChoose(); }
+function flow() { G = { v: null, i: 0, sc: LS.get('flowSc', true), pts: {}, votes: {} }; flChoose(); }
 function flChoose() {
   render(`${bar('זורמת או לא?')}<div class="card f"><span class="who">איך משחקים</span>
   <div class="q fl-q fl-demo">${flQ('הוא מושלם, אבל מתקשר לאמא שלו 4 פעמים ביום')}</div>
