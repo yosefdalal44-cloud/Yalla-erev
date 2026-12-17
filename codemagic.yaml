@@ -1,0 +1,112 @@
+# בנייה בענן של יאללה ערב לאייפון ולאנדרואיד, בלי מק.
+# מריצים ידנית מ־codemagic.io (Start new build) ובוחרים workflow.
+# שמות שצריכים להתאים להגדרות ב־Codemagic:
+#   yalla-erev-asc        מפתח App Store Connect API (Team settings > Integrations > Developer Portal)
+#   yalla_erev_upload     מפתח החתימה של אנדרואיד (Team settings > Code signing identities > Android keystores)
+#   ios_signing           קבוצת משתנים עם CERTIFICATE_PRIVATE_KEY (מפתח פרטי RSA לתעודת ההפצה של אפל).
+#                         התעודה והפרופיל נוצרים ונמשכים אוטומטית בכל בנייה, בלי מק ובלי אתר המפתחים.
+workflows:
+  ios-testflight:
+    name: iOS → TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: yalla-erev-asc
+    environment:
+      groups:
+        - ios_signing
+      vars:
+        BUNDLE_ID: com.yallaerev.app
+      node: 22
+      xcode: latest
+    scripts:
+      - name: התקנה
+        script: npm ci
+      - name: בניית האתר לתוך האפליקציה
+        script: npm run www && npx cap sync ios
+      - name: חתימה (תעודה ופרופיל נוצרים אוטומטית)
+        script: |
+          set -e
+          echo "מפתח פרטי קיים: $([ -n "$CERTIFICATE_PRIVATE_KEY" ] && echo כן || echo לא)"
+          echo "חיבור App Store Connect: $([ -n "$APP_STORE_CONNECT_KEY_IDENTIFIER" ] && echo כן || echo לא)"
+          keychain initialize
+          app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --create
+          keychain add-certificates
+          xcode-project use-profiles --project "ios/App/App.xcodeproj" || true
+      - name: חיבור הפרופיל לפרויקט (ידני ומפורש)
+        script: |
+          echo "מחפש פרופילים..."
+          ls -la ~/Library/MobileDevice/Provisioning\ Profiles/ 2>/dev/null || true
+          ls -la ~/Library/Developer/Xcode/UserData/Provisioning\ Profiles/ 2>/dev/null || true
+          PROFILE=""
+          for f in ~/Library/MobileDevice/Provisioning\ Profiles/*.mobileprovision ~/Library/Developer/Xcode/UserData/Provisioning\ Profiles/*.mobileprovision; do
+            [ -f "$f" ] || continue
+            if security cms -D -i "$f" 2>/dev/null | grep -q "$BUNDLE_ID"; then PROFILE="$f"; break; fi
+          done
+          if [ -z "$PROFILE" ]; then echo "לא נמצא פרופיל עבור $BUNDLE_ID"; exit 1; fi
+          echo "נמצא: $PROFILE"
+          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles ~/Library/Developer/Xcode/UserData/Provisioning\ Profiles
+          cp "$PROFILE" ~/Library/MobileDevice/Provisioning\ Profiles/ 2>/dev/null || true
+          cp "$PROFILE" ~/Library/Developer/Xcode/UserData/Provisioning\ Profiles/ 2>/dev/null || true
+          set -e
+          security cms -D -i "$PROFILE" > /tmp/profile.plist
+          P_UUID=$(/usr/libexec/PlistBuddy -c 'Print UUID' /tmp/profile.plist)
+          P_NAME=$(/usr/libexec/PlistBuddy -c 'Print Name' /tmp/profile.plist)
+          TEAM=$(/usr/libexec/PlistBuddy -c 'Print TeamIdentifier:0' /tmp/profile.plist)
+          echo "פרופיל: $P_NAME ($P_UUID), צוות: $TEAM"
+          PBX=ios/App/App.xcodeproj/project.pbxproj
+          export P_UUID P_NAME TEAM
+          perl -0pi -e 's/CODE_SIGN_STYLE = (Automatic|Manual);/CODE_SIGN_STYLE = Manual;\n\t\t\t\tDEVELOPMENT_TEAM = $ENV{TEAM};\n\t\t\t\tPROVISIONING_PROFILE = "$ENV{P_UUID}";\n\t\t\t\tPROVISIONING_PROFILE_SPECIFIER = "$ENV{P_NAME}";\n\t\t\t\t"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Distribution";\n\t\t\t\tCODE_SIGN_IDENTITY = "Apple Distribution";/g' "$PBX"
+          grep -nE "CODE_SIGN|DEVELOPMENT_TEAM|PROVISIONING" "$PBX"
+          cat > /tmp/export_options.plist <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store</string>
+            <key>teamID</key><string>$TEAM</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>signingCertificate</key><string>Apple Distribution</string>
+            <key>provisioningProfiles</key><dict><key>$BUNDLE_ID</key><string>$P_UUID</string></dict>
+            <key>uploadBitcode</key><false/>
+            <key>uploadSymbols</key><true/>
+          </dict></plist>
+          PLIST
+      - name: מספר בנייה
+        script: |
+          sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*;/CURRENT_PROJECT_VERSION = $BUILD_NUMBER;/g" ios/App/App.xcodeproj/project.pbxproj
+      - name: בניית IPA
+        script: |
+          if ! xcode-project build-ipa --project "ios/App/App.xcodeproj" --scheme "App" --config Release --export-options-plist /tmp/export_options.plist; then
+            echo "================ שגיאות Xcode (לצילום מסך) ================"
+            grep -hE "error:|fatal error|Failed to|could not|BUILD FAILED" /tmp/xcodebuild_logs/*.log | sort -u | head -40
+            exit 1
+          fi
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+
+  android-aab:
+    name: Android → AAB ל־Google Play
+    instance_type: linux_x2
+    max_build_duration: 60
+    environment:
+      android_signing:
+        - yalla_erev_upload
+      node: 22
+      java: 21
+    scripts:
+      - name: התקנה
+        script: npm ci
+      - name: בניית האתר לתוך האפליקציה
+        script: npm run www && npx cap sync android
+      - name: בניית AAB חתום
+        script: |
+          cd android
+          chmod +x gradlew
+          ./gradlew bundleRelease
+    artifacts:
+      - android/app/build/outputs/**/*.aab

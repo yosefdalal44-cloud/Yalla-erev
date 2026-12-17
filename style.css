@@ -1594,3 +1594,5 @@ body.dc-shot .dc-stamp{animation:none}
 .sp-g small{color:#d8a9b6;font-size:13.5px;line-height:1.35}
 .sp-g:active{transform:scale(.98)}
 body.spicy .ld-cta,body.spicy .btn.dc-cta{background:linear-gradient(180deg,#f0c98a,#e6b66a);color:#2a0f1b;box-shadow:0 6px 0 #a77a33}
+/* אפליקציה מהחנות: שחזור רכישות */
+.iap-restore{display:block;margin:10px auto 0;background:none;border:0;color:var(--muted);font:500 14px Heebo,sans-serif;text-decoration:underline;cursor:pointer}

@@ -19,7 +19,8 @@ function loadScript(src) {
 const rid = () => Math.random().toString(36).slice(2, 10);
 const fmtCode = c => c.slice(0, 3) + ' ' + c.slice(3);
 // קישור בצורת /r/123456: מתאים בהמשך גם לפתיחה ישירה באפליקציה (Universal Links / App Links)
-const roomUrl = c => location.origin + '/r/' + c;
+const webOrigin = () => window.YE_WEB_ORIGIN || location.origin;
+const roomUrl = c => webOrigin() + '/r/' + c;
 
 /* ---------- שכבת התקשורת ---------- */
 async function rtOpen(code, me, onMsg, onPres, onUp) {
@@ -1148,7 +1149,7 @@ function roomLobbyHost() {
   const big = R.ui.qr != null ? R.ui.qr : n < 2;
   return `${roomBar('החדר פתוח')}
   <div class="card f room-card"><span class="who">מזמינים חברים</span>
-  ${big ? `<div class="qr" aria-label="ברקוד להצטרפות">${qr}</div><p class="hint">סורקים עם המצלמה, או נכנסים ל־${esc(location.host)} ומקלידים את הקוד</p>` : ''}
+  ${big ? `<div class="qr" aria-label="ברקוד להצטרפות">${qr}</div><p class="hint">סורקים עם המצלמה, או נכנסים ל־<bdi dir="ltr" style="white-space:nowrap">${esc(webOrigin().replace(/^https?:\/\//, ''))}</bdi> ומקלידים את הקוד</p>` : ''}
   <div class="room-code" dir="ltr">${fmtCode(R.code)}</div>
   <div class="two"><button class="btn ghost" style="min-height:48px;font-size:16px" onclick="roomShare()">שליחה בוואטסאפ</button><button class="btn ghost" style="min-height:48px;font-size:16px" onclick="R.ui.qr=${!big};roomRender()">${big ? 'להסתיר ברקוד' : 'להציג ברקוד'}</button></div></div>
   ${roomTestNote()}

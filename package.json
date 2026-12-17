@@ -1,0 +1,20 @@
+{
+  "name": "yalla-erev",
+  "version": "1.0.0",
+  "private": true,
+  "description": "יאללה ערב: משחקי חברה בעברית. האתר הוא קבצים סטטיים; התיקייה www נבנית מהם לאפליקציות.",
+  "scripts": {
+    "www": "node scripts/build-www.mjs",
+    "sync": "node scripts/build-www.mjs && npx cap sync",
+    "icons": "npx @capacitor/assets generate --iconBackgroundColor '#3b2f8f' --splashBackgroundColor '#2a2170' --ios --android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.0.0",
+    "@capacitor/core": "^8.0.0",
+    "@capacitor/ios": "^8.0.0",
+    "cordova-plugin-purchase": "^13.20.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.0.0"
+  }
+}
